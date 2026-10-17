@@ -1,4 +1,4 @@
-package `in`.brainrecoding.android
+package com.troventia.android
 
 import android.app.Application
 import android.content.res.Configuration

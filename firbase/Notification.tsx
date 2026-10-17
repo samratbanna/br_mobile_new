@@ -54,7 +54,7 @@ export const sendIt = async (notification: any) => {
   // PushNotification.localNotification(notification);
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: notification?.title || 'BR Business',
+      title: notification?.title || 'Troventia Business',
       body: notification?.body || '',
       data: notification?.data,
       sound: 'default',

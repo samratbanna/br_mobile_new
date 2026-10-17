@@ -26,6 +26,44 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:169798453297:android:ec0878672a0d16924e6d10",
+        "android_client_info": {
+          "package_name": "com.troventia.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuOzgFkrAK8GrnjUzR4C9ZGr40AGgdGQc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169798453297:android:71459ba692f77c314e6d10",
+        "android_client_info": {
+          "package_name": "in.agrosmart.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuOzgFkrAK8GrnjUzR4C9ZGr40AGgdGQc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:169798453297:android:8ff08b43e2a925a04e6d10",
         "android_client_info": {
           "package_name": "in.brainrecoding.android"
@@ -48,6 +86,82 @@
         "mobilesdk_app_id": "1:169798453297:android:1ce0629037c0cc044e6d10",
         "android_client_info": {
           "package_name": "in.matrixedu.mof"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuOzgFkrAK8GrnjUzR4C9ZGr40AGgdGQc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169798453297:android:12328917f1ec58be4e6d10",
+        "android_client_info": {
+          "package_name": "in.robo.parentapp.lamatinaschool"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuOzgFkrAK8GrnjUzR4C9ZGr40AGgdGQc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169798453297:android:65d46866a3db8afc4e6d10",
+        "android_client_info": {
+          "package_name": "in.schoollog.android.transport"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuOzgFkrAK8GrnjUzR4C9ZGr40AGgdGQc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169798453297:android:2dd5b65b33b317ae4e6d10",
+        "android_client_info": {
+          "package_name": "in.schoollog.guardapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuOzgFkrAK8GrnjUzR4C9ZGr40AGgdGQc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169798453297:android:b5351a6273678ae34e6d10",
+        "android_client_info": {
+          "package_name": "in.schoollog.ivytms"
         }
       },
       "oauth_client": [],

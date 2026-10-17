@@ -91,10 +91,10 @@ export default function OnboardingScreen() {
         {!keyboardHeight ? (
           <Box className="mx-3">
             <Text className="w-[90%] text-2xl font-extrabold">
-              {item?.title ?? 'BR Business App'}
+              {item?.title ?? 'Troventia Business'}
             </Text>
             <Text className="mt-2 font-normal text-lg">
-              {item?.description ?? 'Brain Recoding'}
+              {item?.description ?? 'Troventia CRM'}
             </Text>
           </Box>
         ) : null}

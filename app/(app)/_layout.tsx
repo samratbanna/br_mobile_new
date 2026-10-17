@@ -91,7 +91,7 @@ function CustomDrawerContent(props: any) {
             </TouchableOpacity>
             <TouchableOpacity
               className="flex-row items-center"
-              onPress={() => openUrl('https://brainrecoding.in/policy')}>
+              onPress={() => openUrl('https://troventia.com/privacy/')}>
               <Icon icon="drawerPrivacyIcon" imgMode="contain" size={16} />
               <Text className="ml-[6px] text-sm">Privacy Policy</Text>
             </TouchableOpacity>
