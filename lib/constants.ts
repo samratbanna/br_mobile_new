@@ -1,6 +1,7 @@
 import {Href} from 'expo-router';
 import moment from 'moment';
 import {Dimensions} from 'react-native';
+import {APP_CONFIG} from './appConfig';
 
 export const NAV_THEME = {
   light: {
@@ -10,11 +11,11 @@ export const NAV_THEME = {
     notification: 'hsl(0 84.2% 60.2%)', // destructive
     primary: 'hsl(212 100% 49%)', // primary
     text: 'hsl(229 63% 4%)', // foreground
-    header: '#1C2840',
+    header: APP_CONFIG.colors.navBar,
     headerTint: '#fff',
   },
   dark: {
-    header: '#1C2840',
+    header: APP_CONFIG.colors.navBar,
     headerTint: '#fff',
     background: 'hsl(229 41% 4%)', // background
     border: 'hsl(215 27.9% 16.9%)', // border

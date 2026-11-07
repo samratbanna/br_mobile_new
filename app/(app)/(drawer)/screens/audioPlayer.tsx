@@ -5,6 +5,7 @@ import {Text} from '~/components/ui/text';
 import {Dimensions, TouchableOpacity} from 'react-native';
 import * as Progress from 'react-native-progress';
 import {Pause, Play} from 'lucide-react-native';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 const formatTime = (millis: number) => {
   const totalSeconds = Math.floor(millis / 1000);
@@ -84,16 +85,16 @@ export default function AudioPlayer({url}: any) {
           className="h-8 w-8 items-center justify-center rounded-full bg-lightBlue"
           onPress={handlePauseResume}>
           {isPlaying ? (
-            <Pause size={16} color="#0081F8" />
+            <Pause size={16} color={APP_CONFIG.colors.accent} />
           ) : (
-            <Play size={16} color="#0081F8" />
+            <Play size={16} color={APP_CONFIG.colors.accent} />
           )}
         </TouchableOpacity>
         <Progress.Bar
           progress={progress}
           width={windowWidth}
           height={10}
-          color="#0081F8"
+          color={APP_CONFIG.colors.accent}
           borderRadius={5}
           style={{marginLeft: 16}}
         />

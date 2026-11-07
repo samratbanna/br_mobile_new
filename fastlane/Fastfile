@@ -1,45 +1,149 @@
-# This file contains the fastlane.tools configuration
-# You can find the documentation at https://docs.fastlane.tools
+# White-label Business App lanes. Saari values ENV se aati hain —
+# CoachUniverse Builder (desktop) build config se set karta hai. Passwords
+# command line pe kabhi nahi (process list me dikhte hain), sirf ENV me.
 #
-# For a list of all available actions, check out
-#
-#     https://docs.fastlane.tools/actions
-#
-# For a list of all available plugins, check out
-#
-#     https://docs.fastlane.tools/plugins/available-plugins
-#
-# Uncomment the line if you want fastlane to automatically update itself
-# update_fastlane
+# Android:
+#   ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   GRADLE_TASK = assemble (APK) | bundle (AAB)
+#   upload_play: ANDROID_PACKAGE, PLAY_JSON_KEY_PATH, PLAY_TRACK (default internal),
+#                PLAY_RELEASE_STATUS (default completed; naye app ke liye draft)
+# iOS:
+#   IOS_BUNDLE_ID, IOS_TEAM_ID, IOS_PROFILE_PATH, IOS_PROFILE_NAME,
+#   IOS_P12_PATH, IOS_P12_PASSWORD, OUTPUT_DIR
+#   upload_testflight: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, IPA_PATH, ASC_APP_ID (optional)
+
+require "securerandom"
+
+def env!(name)
+  value = ENV[name].to_s
+  UI.user_error!("#{name} set nahi hai") if value.empty?
+  value
+end
+
+def project_root
+  File.expand_path("..", __dir__)
+end
+
 default_platform(:android)
+
 platform :android do
-  # desc "Runs all the tests"
-  # lane :test do
-  #   gradle(task: "test")
-  # end
-  # desc "Submit a new Beta Build to Crashlytics Beta"
-  # lane :beta do
-  #   gradle(task: "clean assembleRelease")
-  #   crashlytics
-  #   # sh "your_script.sh"
-  #   # You can also use other beta testing services here
-  # end
-  desc "build-apk"
-  lane :build_apk do
-      gradle(task: "assembleRelease", project_dir: "./android")
-  end
-  desc "build-bundle"
-  lane :build_bundle do
-      gradle(task: "bundleRelease", project_dir: "./android")
-  end
-  desc "build-bundle-and-upload"
-  lane :build_and_upload do
-    # Build the AAB
-    gradle(task: "bundleRelease", project_dir: "./android")
-    # Upload the AAB to Google Play
-    supply(
-      aab: "./android/app/build/outputs/bundle/release/app-release.aab", # Path to AAB
-      track: "internal"
+  desc "Release APK (GRADLE_TASK=assemble) ya AAB (GRADLE_TASK=bundle), apne keystore se signed"
+  lane :build do
+    task = ENV["GRADLE_TASK"].to_s.empty? ? "bundle" : ENV["GRADLE_TASK"]
+    UI.user_error!("GRADLE_TASK assemble ya bundle hona chahiye") unless %w[assemble bundle].include?(task)
+    # Signing Gradle ko ORG_GRADLE_PROJECT_* env se — `-P` flags process list
+    # me password dikha dete. android.injected.* AGP khud padhta hai.
+    {
+      "android.injected.signing.store.file" => "ANDROID_KEYSTORE_PATH",
+      "android.injected.signing.store.password" => "ANDROID_KEYSTORE_PASSWORD",
+      "android.injected.signing.key.alias" => "ANDROID_KEY_ALIAS",
+      "android.injected.signing.key.password" => "ANDROID_KEY_PASSWORD",
+    }.each { |prop, var| ENV["ORG_GRADLE_PROJECT_#{prop}"] = env!(var) }
+    gradle(
+      task: task,
+      build_type: "Release",
+      project_dir: File.join(project_root, "android")
     )
+  end
+
+  desc "AAB ko Play Console (internal track) pe bhejna. Pehle `build` with GRADLE_TASK=bundle."
+  lane :upload_play do
+    aab = ENV["AAB_PATH"].to_s.empty? ? lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH] : ENV["AAB_PATH"]
+    UI.user_error!("AAB nahi mili — AAB_PATH set karein ya pehle build lane chalayein") if aab.to_s.empty?
+    upload_to_play_store(
+      package_name: env!("ANDROID_PACKAGE"),
+      json_key: env!("PLAY_JSON_KEY_PATH"),
+      aab: aab,
+      track: ENV["PLAY_TRACK"].to_s.empty? ? "internal" : ENV["PLAY_TRACK"],
+      release_status: ENV["PLAY_RELEASE_STATUS"].to_s.empty? ? "completed" : ENV["PLAY_RELEASE_STATUS"],
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  desc "App Store IPA — manual signing (uploaded .p12 + provisioning profile)"
+  lane :build_ipa do
+    keychain_name = "cu-builder-#{Process.pid}"
+    keychain_password = SecureRandom.hex(16)
+    workspace = Dir[File.join(project_root, "ios", "*.xcworkspace")].first
+    UI.user_error!("ios/*.xcworkspace nahi mila — pehle `expo prebuild --platform ios` chalayein") unless workspace
+    scheme = File.basename(workspace, ".xcworkspace")
+    xcodeproj = File.join(project_root, "ios", "#{scheme}.xcodeproj")
+    bundle_id = env!("IOS_BUNDLE_ID")
+    profile_name = env!("IOS_PROFILE_NAME")
+
+    begin
+      create_keychain(
+        name: keychain_name,
+        password: keychain_password,
+        unlock: true,
+        timeout: 3600,
+        default_keychain: false,
+        add_to_search_list: true
+      )
+      import_certificate(
+        certificate_path: env!("IOS_P12_PATH"),
+        certificate_password: env!("IOS_P12_PASSWORD"),
+        keychain_name: keychain_name,
+        keychain_password: keychain_password
+      )
+      install_provisioning_profile(path: env!("IOS_PROFILE_PATH"))
+      update_code_signing_settings(
+        path: xcodeproj,
+        use_automatic_signing: false,
+        team_id: env!("IOS_TEAM_ID"),
+        bundle_identifier: bundle_id,
+        profile_name: profile_name,
+        code_sign_identity: "Apple Distribution",
+        targets: [scheme]
+      )
+      build_app(
+        workspace: workspace,
+        scheme: scheme,
+        configuration: "Release",
+        export_method: "app-store",
+        clean: true,
+        output_directory: ENV["OUTPUT_DIR"].to_s.empty? ? File.join(project_root, "build-output") : ENV["OUTPUT_DIR"],
+        output_name: "#{scheme}.ipa",
+        codesigning_identity: "Apple Distribution",
+        export_options: {
+          signingStyle: "manual",
+          teamID: ENV["IOS_TEAM_ID"],
+          provisioningProfiles: { bundle_id => profile_name }
+        }
+      )
+    ensure
+      # Temporary keychain hamesha hatao — certificate machine pe na rahe
+      begin
+        delete_keychain(name: keychain_name)
+      rescue => e
+        UI.important("Keychain #{keychain_name} delete nahi hua: #{e.message}")
+      end
+    end
+  end
+
+  desc "IPA ko TestFlight pe bhejna (App Store Connect API key se)"
+  lane :upload_testflight do
+    ipa = ENV["IPA_PATH"].to_s.empty? ? lane_context[SharedValues::IPA_OUTPUT_PATH] : ENV["IPA_PATH"]
+    UI.user_error!("IPA nahi mili — IPA_PATH set karein ya pehle build_ipa chalayein") if ipa.to_s.empty?
+    api_key = app_store_connect_api_key(
+      key_id: env!("ASC_KEY_ID"),
+      issuer_id: env!("ASC_ISSUER_ID"),
+      key_filepath: env!("ASC_KEY_PATH"),
+      in_house: false
+    )
+    options = {
+      api_key: api_key,
+      ipa: ipa,
+      app_identifier: env!("IOS_BUNDLE_ID"),
+      skip_waiting_for_build_processing: true
+    }
+    options[:apple_id] = ENV["ASC_APP_ID"] unless ENV["ASC_APP_ID"].to_s.empty?
+    upload_to_testflight(**options)
   end
 end

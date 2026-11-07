@@ -17,6 +17,7 @@ import {showErrorToast} from '~/lib/Toast';
 import {useSessionContext} from '~/providers/session/ctx';
 import {Platform} from 'react-native';
 import {useLogin} from '~/services/auth.service';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 export default function OnboardingScreen() {
   const {isLoggedIn, loginComplete} = useSessionContext();
@@ -91,10 +92,10 @@ export default function OnboardingScreen() {
         {!keyboardHeight ? (
           <Box className="mx-3">
             <Text className="w-[90%] text-2xl font-extrabold">
-              {item?.title ?? 'BR Business App'}
+              {item?.title ?? APP_CONFIG.name}
             </Text>
             <Text className="mt-2 font-normal text-lg">
-              {item?.description ?? 'Brain Recoding'}
+              {item?.description ?? APP_CONFIG.companyName}
             </Text>
           </Box>
         ) : null}

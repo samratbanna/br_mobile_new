@@ -9,6 +9,7 @@ import {Text} from '~/components/ui/text';
 import {Icon} from '~/components/navigation/TabBarIcon';
 import {useSessionContext} from '~/providers/session/ctx';
 import {openUrl} from '~/constants/helper';
+import {APP_CONFIG} from '~/lib/appConfig';
 import {
   Check,
   CircleUserRound,
@@ -91,7 +92,7 @@ function CustomDrawerContent(props: any) {
             </TouchableOpacity>
             <TouchableOpacity
               className="flex-row items-center"
-              onPress={() => openUrl('https://brainrecoding.in/policy')}>
+              onPress={() => openUrl(APP_CONFIG.privacyPolicyUrl)}>
               <Icon icon="drawerPrivacyIcon" imgMode="contain" size={16} />
               <Text className="ml-[6px] text-sm">Privacy Policy</Text>
             </TouchableOpacity>

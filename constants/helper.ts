@@ -1,4 +1,5 @@
 import {Linking} from 'react-native';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 export const getFileTypeIcon = (attachmentUrl: string) => {
   const extension = attachmentUrl.split('.').pop()?.toLowerCase();
@@ -61,7 +62,7 @@ export const getSubjectStyles = (subject: string) => {
     case 'Hindi':
       return {
         icon: 'hindi',
-        bgClr: '#0081F8',
+        bgClr: APP_CONFIG.colors.accent,
       };
     case 'English':
       return {

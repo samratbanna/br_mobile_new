@@ -20,6 +20,7 @@ import ImageViewer from 'react-native-image-zoom-viewer';
 import {Download, Share2} from 'lucide-react-native';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import Header from './header';
+import {APP_CONFIG} from '~/lib/appConfig';
 // import RNFetchBlob from 'rn-fetch-blob';
 
 export default function DocumentViewer(props: any) {
@@ -175,7 +176,7 @@ export default function DocumentViewer(props: any) {
                     url: params?.uri,
                   })
                 }>
-                <Share2 size={20} color="#0081F8" />
+                <Share2 size={20} color={APP_CONFIG.colors.accent} />
               </TouchableOpacity>
               {loading ? (
                 <ActivityIndicator size={'small'} />

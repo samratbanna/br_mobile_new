@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "organizationId": "",
+  "orgSlug": "",
+  "name": "BR Business App",
+  "androidLabel": "BR Business App",
+  "companyName": "Brain Recoding",
+  "scheme": "myapp",
+  "slug": "br-businessapp",
+  "version": "1.0.10",
+  "android": {
+    "package": "in.brainrecoding.android",
+    "versionCode": 10
+  },
+  "ios": {
+    "bundleIdentifier": "com.anonymous.slexpo",
+    "buildNumber": "10",
+    "teamId": ""
+  },
+  "colors": {
+    "primary": "#07988C",
+    "secondary": "#2E3343",
+    "header": "#25232F",
+    "accent": "#0081F8",
+    "splashBackground": "#FFFFFF",
+    "iconBackground": "#FFFFFF",
+    "navBar": "#1C2840"
+  },
+  "links": {
+    "baseUrl": "https://api.brainrecoding.in/api/r1",
+    "privacyPolicyUrl": "https://brainrecoding.in/policy",
+    "accountDeletionUrl": ""
+  },
+  "support": {
+    "phone": "+91 8448443326",
+    "email": "info@schoollog.in"
+  }
+}

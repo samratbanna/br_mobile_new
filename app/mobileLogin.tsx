@@ -71,7 +71,7 @@ export default function MobileLogin() {
       <Image
         className="mb-10"
         source={
-          appLogo ? {uri: appLogo} : require('../assets/images/sl-splash.png')
+          appLogo ? {uri: appLogo} : require('../assets/brand/logo.png')
         }
         style={{height: 130, width: '100%'}}
         resizeMode="stretch"

@@ -18,6 +18,7 @@ import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {BottomSheetProvider} from '~/components/BottomSheetProvider';
 import messaging from '@react-native-firebase/messaging';
 import { backgroundNotificationHandler } from '~/firbase/backGroundService';
+import UpdateGate from '~/components/UpdateGate';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -52,9 +53,10 @@ export default function RootLayout() {
     if (loaded) {
       SplashScreen.hideAsync();
     }
-    messaging().setBackgroundMessageHandler(backgroundNotificationHandler);
-    messaging().onMessage(backgroundNotificationHandler);
   }, [loaded]);
+
+  // Foreground message (app khula ho). Background handler index.js me hai.
+  useEffect(() => messaging().onMessage(backgroundNotificationHandler), []);
 
   useEffect(() => {
     if (platformScheme) {
@@ -107,6 +109,7 @@ export default function RootLayout() {
               <BottomSheetProvider>
                 <Slot />
               </BottomSheetProvider>
+              <UpdateGate />
             </SafeAreaView>
             <PortalHost />
           </SessionProvider>

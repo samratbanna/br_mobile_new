@@ -20,6 +20,7 @@ import {
 import {useSessionContext} from '~/providers/session/ctx';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {CircleHelp} from 'lucide-react-native';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 export default function OtpScreen() {
   const [otp, setOtp] = useState<string>('');
@@ -158,7 +159,7 @@ export default function OtpScreen() {
           inputCount={6}
           keyboardType="numeric"
           containerStyle={{marginTop: 20}}
-          tintColor="#0081F8"
+          tintColor={APP_CONFIG.colors.accent}
           offTintColor="#EBE7FF"
           ref={inputRef}
           textInputStyle={{

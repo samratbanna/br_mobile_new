@@ -149,7 +149,7 @@ export default function LoginScreen() {
             source={
               appLogo
                 ? {uri: appLogo}
-                : require('../assets/images/sl-splash.png')
+                : require('../assets/brand/logo.png')
             }
             style={{height: 130, width: '100%'}}
             resizeMode="stretch"

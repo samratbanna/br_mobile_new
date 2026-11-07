@@ -1,11 +1,11 @@
 import {create} from 'apisauce';
 import apiMonitor from './Monitor';
 import {showErrorToast} from '~/lib/Toast';
+import {APP_CONFIG} from '~/lib/appConfig';
 
-export const BASE_URL = 'https://api.brainrecoding.in/api/r1/';
-// export const BASE_URL = 'https://api.troventia.com/api/r1/';
-// export const BASE_URL = 'https://testapi.brainrecoding.in/api/r1/';
-// export const BASE_URL = 'http://10.112.150.170:4000/api/r1/';
+// Org ka API URL whitelabel/brand.json (links.baseUrl) se aata hai.
+// Local testing ke liye wahi badlein, yahan nahi.
+export const BASE_URL = APP_CONFIG.baseUrl;
 
 let api = create({
   baseURL: BASE_URL,
@@ -13,6 +13,8 @@ let api = create({
     Accept: 'application/json',
     'Cache-Control': 'no-cache',
     'Content-Type': 'application/json',
+    // Backend public routes isi se org pehchante hain
+    ...(APP_CONFIG.orgSlug ? {'x-org-slug': APP_CONFIG.orgSlug} : {}),
   },
   timeout: 45000,
 });

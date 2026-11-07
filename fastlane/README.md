@@ -1,32 +1,24 @@
-fastlane documentation
-----
+# Fastlane — white-label Business App
 
-# Installation
-
-Make sure you have the latest version of the Xcode command line tools installed:
-
-```sh
-xcode-select --install
-```
-
-For _fastlane_ installation instructions, see [Installing _fastlane_](https://docs.fastlane.tools/#installing-fastlane)
-
-# Available Actions
-
-## Android
-
-### android build
+CoachUniverse Builder in lanes ko chalata hai. Manually chalana ho to pehle
+`whitelabel/brand.json` aur `assets/brand/` me org ka data rakhein, phir
+`npx expo prebuild --clean --platform <android|ios>` chalayein. Har lane ke
+ENV variables `Fastfile` ke upar likhe hain.
 
 ```sh
-[bundle exec] fastlane android build
+bundle install
+
+# Android APK / AAB
+GRADLE_TASK=assemble bundle exec fastlane android build
+GRADLE_TASK=bundle   bundle exec fastlane android build
+# Play internal track
+AAB_PATH=android/app/build/outputs/bundle/release/app-release.aab bundle exec fastlane android upload_play
+
+# iOS IPA + TestFlight (sirf macOS)
+bundle exec fastlane ios build_ipa
+IPA_PATH=build-output/<Scheme>.ipa bundle exec fastlane ios upload_testflight
 ```
 
-build-apk
-
-----
-
-This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.
-
-More information about _fastlane_ can be found on [fastlane.tools](https://fastlane.tools).
-
-The documentation of _fastlane_ can be found on [docs.fastlane.tools](https://docs.fastlane.tools).
+Signing ke passwords sirf ENV se aate hain. Gradle ko ye `-P` properties ki
+tarah milte hain, isliye `android/` me signing config likhne ki zaroorat nahi
+(`expo prebuild --clean` waise bhi use mita deta hai).

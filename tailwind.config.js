@@ -1,4 +1,6 @@
 const {hairlineWidth} = require('nativewind/theme');
+// Org ke brand colors — whitelabel/brand.json (CoachUniverse Builder likhta hai)
+const brand = require('./whitelabel/brand.json');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -8,9 +10,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        main: '#07988C',
-        secondary: '#2E3343',
-        header: '#25232F',
+        main: brand.colors.primary,
+        secondary: brand.colors.secondary || '#2E3343',
+        header: brand.colors.header || '#25232F',
         active: 'hsl(var(--active))',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -20,7 +22,7 @@ module.exports = {
         border2: '#DFDFDF',
         border3: '#DBDBDB',
         greyTxt: '#373737',
-        blue: '#0081F8',
+        blue: brand.colors.accent || brand.colors.primary,
         blue100: '#E9F7FF',
         placeHolder: '#8F8F8F',
         grey: '#646464',
@@ -88,7 +90,7 @@ module.exports = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        primary: '#07988C',
+        primary: brand.colors.primary,
       },
       borderWidth: {
         hairline: hairlineWidth(),

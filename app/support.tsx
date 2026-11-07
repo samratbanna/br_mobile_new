@@ -8,6 +8,7 @@ import {Icon} from '~/components/navigation/TabBarIcon';
 import {ChevronRight} from 'lucide-react-native';
 import {openUrl} from '~/constants/helper';
 import Constants from 'expo-constants';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 interface ManifestExtra {
   supportNo: string;
@@ -32,7 +33,7 @@ export default function SupportScreen() {
       </Box>
       <Box className="mx-4 mt-[35%]">
         <Box className="items-center justify-center">
-          <Icon icon="support" size={40} imgMode="contain" color="#0081F8" />
+          <Icon icon="support" size={40} imgMode="contain" color={APP_CONFIG.colors.accent} />
           <Text className="mt-4 text-[24px] text-blue">
             Hello, How can we Help you?
           </Text>
