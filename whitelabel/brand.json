@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "organizationId": "",
-  "orgSlug": "",
+  "organizationId": "6ad6749ca60d5d1057cdda89",
+  "orgSlug": "brain",
   "name": "BR Business App",
   "androidLabel": "BR Business App",
   "companyName": "Brain Recoding",
@@ -27,7 +27,7 @@
     "navBar": "#1C2840"
   },
   "links": {
-    "baseUrl": "https://api.brainrecoding.in/api/r1",
+    "baseUrl": "https://api.coachuniverse.in/api/r1",
     "privacyPolicyUrl": "https://brainrecoding.in/policy",
     "accountDeletionUrl": ""
   },

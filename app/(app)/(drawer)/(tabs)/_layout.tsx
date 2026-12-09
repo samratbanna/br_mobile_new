@@ -8,12 +8,12 @@ import {useColorScheme} from '~/lib/useColorScheme';
 import {
   BellIcon,
   BookOpen,
+  GraduationCap,
   House,
   ListTodo,
   MenuIcon,
   Presentation,
   UserRound,
-  YoutubeIcon,
 } from 'lucide-react-native';
 
 function MyTabBar({state, descriptors, navigation}: BottomTabBarProps) {
@@ -205,13 +205,14 @@ export default function TabLayout() {
           ),
         }}
       />
+      {/* purana "Videos" — ab staff Trainings (route ka naam wahi) */}
       <Tabs.Screen
         name="videos"
         options={{
-          title: 'Videos',
-          headerTitle: 'Videos',
+          title: 'Trainings',
+          headerTitle: 'Trainings',
           tabBarIcon: ({color, focused, size}) => (
-            <YoutubeIcon color={color} strokeWidth={1.5} />
+            <GraduationCap color={color} strokeWidth={1.5} />
           ),
         }}
       />

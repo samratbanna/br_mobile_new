@@ -11,7 +11,9 @@ import {getTwoCharInitials} from '~/lib/constants';
 import useTailwindColors from '~/hooks/useThemeColorTailwind';
 import {Title} from '~/components/title';
 import {Card} from '~/components/card';
-import {getPdf, getRewards} from '~/services';
+import {getRewards} from '~/services';
+import {useResourceLibrary} from '~/services/training.service';
+import {useOpenResource} from '~/components/training/ResourceList';
 import {map, size} from 'lodash';
 
 export default function UpdatesScreen() {
@@ -43,25 +45,31 @@ export const Profile = () => {
   );
 };
 
+/** Org ki Resources library (purana "Files") — pehli kuch files, baaki "View all" me */
 const Files = () => {
-  const {data, isLoading} = getPdf({});
+  const {data} = useResourceLibrary();
   const router = useRouter();
-  return data && size(data) > 0 ? (
+  const openResource = useOpenResource();
+  const items = data || [];
+  return size(items) > 0 ? (
     <Box className="mt-3">
-      <Title title="Files" />
+      <Box className="flex-row items-center justify-between">
+        <Title title="Resources" />
+        {size(items) > 4 ? (
+          <TouchableOpacity onPress={() => router.push('/screens/resources')}>
+            <Text className="font-medium text-blue">View all ({items.length})</Text>
+          </TouchableOpacity>
+        ) : null}
+      </Box>
       <Card customStyle="py-0">
-        {map(data, d => (
+        {map(items.slice(0, 4), (d: any) => (
           <CardTab
+            key={d?._id}
             bgColor="lecturesBg"
             icon="class"
             title={d?.title}
-            value={'View File'}
-            onPress={() =>
-              router.push({
-                pathname: '/(app)/(drawer)/screens/documentViewer',
-                params: {uri: d?.image},
-              })
-            }
+            value={['PDF', 'IMAGE'].includes(d?.type) ? 'View' : 'Download'}
+            onPress={() => openResource(d)}
           />
         ))}
       </Card>
