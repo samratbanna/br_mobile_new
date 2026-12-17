@@ -15,6 +15,7 @@ import {getRewards} from '~/services';
 import {useResourceLibrary} from '~/services/training.service';
 import {useOpenResource} from '~/components/training/ResourceList';
 import {map, size} from 'lodash';
+import {useReferralMe} from '~/services/referral.service';
 
 export default function UpdatesScreen() {
   const {setIsLoggedIn} = useSessionContext();
@@ -36,11 +37,50 @@ export const Profile = () => {
         <AvatarImage />
         <PersonalInfo />
         <MyAttendance />
+        <ReferEarn />
         {/* <Others /> */}
         <Files />
         <Rewards />
         <Credentials />
       </ScrollView>
+    </Box>
+  );
+};
+
+/** Refer & Earn — sirf referral partner ko */
+const ReferEarn = () => {
+  const {user} = useSessionContext();
+  const {data} = useReferralMe(!!user?._id);
+  const router = useRouter();
+  if (!data?.enabled) return null;
+  return (
+    <Box className="mt-3">
+      <Title title="Refer & Earn" />
+      <Card customStyle="py-0">
+        <CardTab
+          bgColor="lecturesBg"
+          icon="class"
+          title={'My referral link & earnings'}
+          value={'Open'}
+          onPress={() => router.push('/screens/referral')}
+        />
+        <Box className="h-[1px] bg-border1" />
+        <CardTab
+          bgColor="visitorsBg"
+          icon="class"
+          title={'My leads'}
+          value={'View'}
+          onPress={() => router.push('/screens/referral/leads')}
+        />
+        <Box className="h-[1px] bg-border1" />
+        <CardTab
+          bgColor="lecturesBg"
+          icon="class"
+          title={'Wallet & payouts'}
+          value={'View'}
+          onPress={() => router.push('/screens/referral/wallet')}
+        />
+      </Card>
     </Box>
   );
 };

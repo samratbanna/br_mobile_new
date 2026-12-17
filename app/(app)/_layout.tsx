@@ -10,9 +10,11 @@ import {Icon} from '~/components/navigation/TabBarIcon';
 import {useSessionContext} from '~/providers/session/ctx';
 import {openUrl} from '~/constants/helper';
 import {APP_CONFIG} from '~/lib/appConfig';
+import {useReferralMe} from '~/services/referral.service';
 import {
   Check,
   CircleUserRound,
+  Gift,
   LayoutGrid,
   LogOut,
   User2Icon,
@@ -32,6 +34,8 @@ function CustomDrawerContent(props: any) {
   const [show, setShow] = useState(false);
   const router = useRouter();
   const {user, logout, sessions, activeSession} = useSessionContext();
+  // Refer & Earn — org pe Revenue Share on + staff referral ho tabhi
+  const referral = useReferralMe(!!user?._id);
 
   const currentSession = useMemo(() => {
     if (activeSession) {
@@ -53,6 +57,10 @@ function CustomDrawerContent(props: any) {
       }
       case 'home': {
         router.navigate('/(app)/(drawer)/(tabs)/');
+        return;
+      }
+      case 'referral': {
+        router.navigate('/screens/referral');
         return;
       }
     }
@@ -84,6 +92,14 @@ function CustomDrawerContent(props: any) {
               <LayoutGrid size={17} color="#646464" />
               <Text className="ml-[6px] text-sm">Home</Text>
             </TouchableOpacity>
+            {referral.data?.enabled ? (
+              <TouchableOpacity
+                className="flex-row items-center"
+                onPress={() => handleOnClick('referral')}>
+                <Gift size={17} color="#646464" />
+                <Text className="ml-[6px] text-sm">Refer & Earn</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
               className="flex-row items-center"
               onPress={() => handleOnClick('appSetting')}>

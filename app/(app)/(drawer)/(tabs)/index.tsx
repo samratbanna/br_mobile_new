@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import {Animated} from 'react-native';
 import { Dashboard } from '~/components/dashboard';
+import { ReferralHomeCard } from '~/components/referral/ReferralHomeCard';
 import {HelloWave} from '~/components/HelloWave';
 import {Box, HStack} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
@@ -67,7 +68,9 @@ export default function HomeScreen() {
             <HelloWave />
           </HStack>
           <Text className="font-semibold text-xl capitalize">{user?.name}</Text>
-         
+
+          {/* Refer & Earn — sirf referral partner ko dikhta hai */}
+          <ReferralHomeCard />
           <Dashboard />
         </Box>
       </Animated.ScrollView>
