@@ -1,12 +1,12 @@
 import React from 'react';
-import {TaskList} from '~/components/taskList';
+import {View} from 'react-native';
 import TaskTabs from '~/components/taskTabs';
-import {Box} from '~/components/ui/box';
+import {palette} from '~/lib/theme';
 
 export default function MyChild() {
   return (
-    <Box className="flex-1">
+    <View style={{flex: 1, backgroundColor: palette.canvas}}>
       <TaskTabs />
-    </Box>
+    </View>
   );
 }

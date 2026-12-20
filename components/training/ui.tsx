@@ -1,25 +1,27 @@
 import React from 'react';
-import {Dimensions, Modal, Pressable, ScrollView, TouchableOpacity} from 'react-native';
+import {Dimensions, Modal, Pressable, ScrollView, Text, View} from 'react-native';
 import {Image} from 'expo-image';
-import {CheckCircle2, ChevronRight, PlayCircle, X} from 'lucide-react-native';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
+import {Check, CheckCircle2, ChevronRight, GraduationCap, LucideIcon, PlayCircle, X} from 'lucide-react-native';
+import {Button, IconButton, T as DsT} from '~/components/ds';
+import {avatarTone, fonts, palette, radius, shadows, tones} from '~/lib/theme';
 
 /**
- * Trainings ke chhote UI tukde — web ke student portal (/learn) jaise:
- * wahi greys, 4px progress bar, session row ke states, complete modal.
+ * Trainings ke chhote UI tukde — redesign design system (palette / ds) pe:
+ * thumbnail tile, progress bar, session row ke states, sheet, complete modal.
  */
+
+/** Purane naam rakhe (doosri files import karti hain) — ab palette se */
 export const T = {
-  ink: '#0F131A',
-  ink2: '#41464F',
-  ink3: '#71767F',
-  ink4: '#979CA5',
-  line: '#DFE1E5',
-  panel: '#F3F4F6',
-  band: '#F6F7F8',
-  done: '#18C176',
-  okText: '#128C4B',
-  okBg: '#E7F5EE',
+  ink: palette.text,
+  ink2: palette.body,
+  ink3: palette.muted,
+  ink4: palette.faint,
+  line: palette.line,
+  panel: palette.field,
+  band: palette.canvas,
+  done: tones.success.solid,
+  okText: tones.success.fg,
+  okBg: tones.success.bg,
 };
 
 /** "12 mins" — web ka minsLabel */
@@ -28,13 +30,13 @@ export const minsLabel = (sec?: number) => {
   return m ? `${m} ${m === 1 ? 'min' : 'mins'}` : '';
 };
 
-/** Thumbnail, na ho to brand rang pe title (web ka Thumb) */
+/** Thumbnail, na ho to brand ke halke rang pe title */
 export const TrainingThumb = ({
   uri,
   title,
   width,
   height,
-  radius = 12,
+  radius: r = 16,
   titleSize = 16,
 }: {
   uri?: string;
@@ -43,162 +45,295 @@ export const TrainingThumb = ({
   height: number;
   radius?: number;
   titleSize?: number;
-}) =>
-  uri ? (
-    <Image
-      source={{uri}}
-      style={{width, height, borderRadius: radius, backgroundColor: T.panel}}
-      contentFit="cover"
-    />
-  ) : (
-    <Box
-      className="items-start justify-end bg-main"
-      style={{width, height, borderRadius: radius, padding: Math.min(14, width / 10), overflow: 'hidden'}}>
-      <Box style={{...StyleFill, backgroundColor: 'rgba(10,10,11,0.35)'}} />
+}) => {
+  if (uri)
+    return (
+      <Image
+        source={{uri}}
+        style={{width, height, borderRadius: r, backgroundColor: palette.field}}
+        contentFit="cover"
+      />
+    );
+  const tone = avatarTone(title);
+  return (
+    <View
+      style={{
+        width,
+        height,
+        borderRadius: r,
+        padding: Math.min(16, width / 10),
+        overflow: 'hidden',
+        backgroundColor: tone.bg,
+        justifyContent: 'flex-end',
+      }}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          right: -width * 0.15,
+          top: -width * 0.15,
+          width: width * 0.6,
+          height: width * 0.6,
+          borderRadius: width * 0.3,
+          backgroundColor: tone.solid,
+          opacity: 0.18,
+        }}
+      />
       <Text
         numberOfLines={3}
-        style={{color: 'white', fontWeight: '800', fontSize: titleSize, lineHeight: titleSize * 1.2}}>
+        style={{color: tone.fg, fontFamily: fonts.extrabold, fontSize: titleSize, lineHeight: titleSize * 1.25}}>
         {title || ''}
       </Text>
-    </Box>
+    </View>
   );
-
-const StyleFill = {position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0};
-
-/** 4px gol progress bar */
-export const ProgressBar = ({percent, done}: {percent: number; done?: boolean}) => (
-  <Box className="h-[4px] flex-1 overflow-hidden rounded-full" style={{backgroundColor: '#E4E6E8'}}>
-    <Box
-      className={done ? 'h-full' : 'h-full bg-main'}
-      style={{width: `${Math.max(0, Math.min(100, percent || 0))}%`, ...(done ? {backgroundColor: T.done} : {})}}
-    />
-  </Box>
-);
-
-/** Thumbnail ke upar chhota pill — "Completed" / "Not started" */
-export const Tag = ({label, tone}: {label: string; tone: 'ok' | 'brand' | 'dark'}) => (
-  <Box
-    className={`flex-row items-center rounded-full px-2.5 py-1 ${tone === 'brand' ? 'bg-white' : ''}`}
-    style={
-      tone === 'ok'
-        ? {backgroundColor: T.okBg}
-        : tone === 'dark'
-          ? {backgroundColor: 'rgba(0,0,0,0.6)'}
-          : undefined
-    }>
-    {tone === 'ok' ? <CheckCircle2 size={12} color={T.okText} /> : null}
-    <Text
-      className={tone === 'brand' ? 'text-main' : ''}
-      style={{
-        fontSize: 11.5,
-        fontWeight: '600',
-        marginLeft: tone === 'ok' ? 4 : 0,
-        ...(tone === 'ok' ? {color: T.okText} : tone === 'dark' ? {color: 'white'} : {}),
-      }}>
-      {label}
-    </Text>
-  </Box>
-);
-
-/** Phase ka heading — title upar, "x / y completed" neeche (web .sh) */
-export const SectionHeader = ({title, done, total, showCount}: any) => (
-  <Box className="px-4 pb-2 pt-5">
-    <Text style={{fontSize: 15, fontWeight: '600', color: T.ink}}>{title}</Text>
-    {showCount ? (
-      <Text style={{fontSize: 11, fontWeight: '500', color: T.ink3, marginTop: 2}}>
-        {done} / {total} completed
-      </Text>
-    ) : null}
-  </Box>
-);
+};
 
 /**
- * Session row (web .srow): 80×45 thumbnail, title, "Session 3 · 12 mins",
- * aakhir me state — complete pe hara tick, warna chevron. Chalu session
- * halka grey + baayein kaali patti.
+ * Chhota square tile (course card / continue card) — thumbnail ho to wo,
+ * warna title se nikla halka rang + icon.
+ */
+export const CourseTile = ({
+  uri,
+  title,
+  size = 76,
+  icon: Icon = GraduationCap,
+  play,
+}: {
+  uri?: string;
+  title?: string;
+  size?: number;
+  icon?: LucideIcon;
+  /** beech me gol play button */
+  play?: boolean;
+}) => {
+  const tone = avatarTone(title);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.24,
+        overflow: 'hidden',
+        backgroundColor: tone.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      {uri ? (
+        <Image source={{uri}} style={{position: 'absolute', width: size, height: size}} contentFit="cover" />
+      ) : (
+        <>
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: -size * 0.2,
+              bottom: -size * 0.2,
+              width: size * 0.65,
+              height: size * 0.65,
+              borderRadius: size * 0.33,
+              backgroundColor: tone.solid,
+              opacity: 0.22,
+            }}
+          />
+          {play ? null : <Icon size={size * 0.38} color={tone.fg} strokeWidth={1.9} />}
+        </>
+      )}
+      {play ? (
+        <View
+          style={{
+            width: size * 0.46,
+            height: size * 0.46,
+            borderRadius: size * 0.23,
+            backgroundColor: palette.ink,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <PlayCircle size={size * 0.26} color="#fff" strokeWidth={2} />
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+/** 6px gol progress bar (flex-1, row me lagta hai) */
+export const ProgressBar = ({percent, done, color}: {percent: number; done?: boolean; color?: string}) => (
+  <View style={{flex: 1, height: 6, borderRadius: 6, backgroundColor: palette.line, overflow: 'hidden'}}>
+    <View
+      style={{
+        width: `${Math.max(0, Math.min(100, percent || 0))}%`,
+        height: 6,
+        borderRadius: 6,
+        backgroundColor: color || (done ? tones.success.solid : palette.primary),
+      }}
+    />
+  </View>
+);
+
+/** Chhota pill — "Completed" / "Not started" */
+export const Tag = ({label, tone}: {label: string; tone: 'ok' | 'brand' | 'dark'}) => {
+  const c =
+    tone === 'ok'
+      ? {bg: tones.success.bg, fg: tones.success.fg}
+      : tone === 'dark'
+        ? {bg: 'rgba(0,0,0,0.6)', fg: '#fff'}
+        : {bg: tones.info.bg, fg: tones.info.fg};
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        alignSelf: 'flex-start',
+        borderRadius: 9,
+        paddingHorizontal: 9,
+        paddingVertical: 4,
+        backgroundColor: c.bg,
+      }}>
+      {tone === 'ok' ? <CheckCircle2 size={12} color={c.fg} /> : null}
+      <Text numberOfLines={1} style={{fontFamily: fonts.bold, fontSize: 11, color: c.fg}}>
+        {label}
+      </Text>
+    </View>
+  );
+};
+
+/** Phase ka heading — title upar, "x / y completed" neeche */
+export const SectionHeader = ({title, done, total, showCount}: any) => (
+  <View style={{paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6, flexDirection: 'row', alignItems: 'baseline', gap: 8}}>
+    <DsT variant="overline" style={{flex: 1}} numberOfLines={1}>
+      {title}
+    </DsT>
+    {showCount ? (
+      <DsT variant="caption" style={{fontSize: 11}}>
+        {done} / {total} completed
+      </DsT>
+    ) : null}
+  </View>
+);
+
+const badgeText = (label?: string, fallback?: number) => {
+  const m = String(label || '').match(/(\d+)\s*$/);
+  return m ? m[1] : fallback ? String(fallback) : '';
+};
+
+/**
+ * Session row: number badge (done = hara tick, chalu = ink), title,
+ * "Session 3 · 12 mins" + thumbnail. Chalu session halka brand rang.
  */
 export const SessionRow = ({
   lesson,
   label,
   current,
   fallbackThumb,
+  index,
   onPress,
 }: {
   lesson: any;
   label?: string;
   current?: boolean;
   fallbackThumb?: string;
+  index?: number;
   onPress: () => void;
 }) => {
   const done = !!lesson.progress?.isCompleted;
   const thumb = lesson.thumbnail || fallbackThumb;
   const meta = [label, minsLabel(lesson.durationSec)].filter(Boolean).join('  ·  ');
   return (
-    <TouchableOpacity
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{selected: !!current}}
+      accessibilityLabel={`${lesson.title}${done ? ', completed' : ''}${current ? ', current' : ''}`}
       onPress={onPress}
-      activeOpacity={0.7}
-      className="flex-row items-center px-4 py-3.5"
-      style={{
-        backgroundColor: current ? T.panel : 'white',
-        borderLeftWidth: 4,
-        borderLeftColor: current ? '#000' : 'transparent',
-      }}>
-      <Box
-        className="items-center justify-center overflow-hidden"
-        style={{width: 80, height: 45, borderRadius: 5, backgroundColor: T.panel}}>
-        {thumb ? (
-          <Image source={{uri: thumb}} style={{width: 80, height: 45}} contentFit="cover" />
+      style={({pressed}) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 10,
+        minHeight: 56,
+        borderRadius: 16,
+        backgroundColor: current ? palette.primarySoft : 'transparent',
+        opacity: pressed ? 0.75 : 1,
+      })}>
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 11,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: done ? tones.success.solid : current ? palette.ink : palette.field,
+        }}>
+        {done ? (
+          <Check size={15} color="#fff" strokeWidth={3} />
         ) : (
-          <PlayCircle size={20} color={T.ink4} strokeWidth={1.5} />
+          <Text style={{fontFamily: fonts.extrabold, fontSize: 12, color: current ? palette.highlight : palette.body}}>
+            {badgeText(label, index) || '•'}
+          </Text>
         )}
-      </Box>
-      <Box className="ml-3 flex-1">
-        <Text numberOfLines={2} style={{fontSize: 14, fontWeight: current ? '600' : '500', color: T.ink}}>
+      </View>
+      <View style={{flex: 1, minWidth: 0}}>
+        <Text
+          numberOfLines={2}
+          style={{
+            fontFamily: current ? fonts.extrabold : fonts.semibold,
+            fontSize: 14,
+            color: done && !current ? palette.muted : palette.text,
+          }}>
           {lesson.title}
         </Text>
-        {meta ? <Text style={{fontSize: 12, color: T.ink3, marginTop: 2}}>{meta}</Text> : null}
-      </Box>
-      <Box className="ml-2">
-        {done ? (
-          <CheckCircle2 size={22} color={T.done} />
-        ) : (
-          <ChevronRight size={22} color={T.ink4} strokeWidth={1.5} />
-        )}
-      </Box>
-    </TouchableOpacity>
+        {meta ? (
+          <Text style={{fontFamily: fonts.medium, fontSize: 12, color: palette.muted, marginTop: 2}}>{meta}</Text>
+        ) : null}
+      </View>
+      {thumb ? (
+        <View style={{width: 64, height: 36, borderRadius: 8, overflow: 'hidden', backgroundColor: palette.field}}>
+          <Image source={{uri: thumb}} style={{width: 64, height: 36}} contentFit="cover" />
+        </View>
+      ) : null}
+      {current ? (
+        <Text style={{fontFamily: fonts.extrabold, fontSize: 12, color: palette.primaryText}}>Now</Text>
+      ) : done ? null : (
+        <ChevronRight size={18} color={palette.faint} strokeWidth={2} />
+      )}
+    </Pressable>
   );
 };
 
-/** Poori curriculum — phases + bina phase wale sessions */
+/** Poori curriculum — phases + bina phase wale sessions (white card ke andar) */
 export const SessionList = ({
   data,
   numbers,
   currentId,
   onOpen,
+  flat,
 }: {
   data: any;
   numbers: Map<string, string>;
   currentId?: string;
   onOpen: (lesson: any) => void;
+  /** card ke bina (sheet ke andar) */
+  flat?: boolean;
 }) => {
   const fallback = data?.course?.thumbnail;
+  let n = 0;
   const row = (l: any) => (
     <SessionRow
       key={l._id}
       lesson={l}
+      index={++n}
       label={numbers.get(String(l._id))}
       current={!!currentId && String(l._id) === String(currentId)}
       fallbackThumb={fallback}
       onPress={() => onOpen(l)}
     />
   );
-  return (
-    <Box>
+  const body = (
+    <>
       {(data?.sections || []).map((s: any) => {
         const list = s.lessons || [];
         if (!list.length) return null;
         return (
-          <Box key={s._id}>
+          <View key={s._id}>
             <SectionHeader
               title={s.title}
               done={list.filter((l: any) => l.progress?.isCompleted).length}
@@ -206,12 +341,16 @@ export const SessionList = ({
               showCount={!s.isIntro}
             />
             {list.map(row)}
-          </Box>
+          </View>
         );
       })}
       {size(data?.lessons) && size(data?.sections) ? <SectionHeader title="More sessions" /> : null}
       {(data?.lessons || []).map(row)}
-    </Box>
+    </>
+  );
+  if (flat) return <View style={{paddingHorizontal: 10}}>{body}</View>;
+  return (
+    <View style={{backgroundColor: palette.surface, borderRadius: radius.lg, padding: 6, ...shadows.card}}>{body}</View>
   );
 };
 
@@ -234,33 +373,42 @@ export const SessionsSheet = ({
   children: React.ReactNode;
 }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-    <Pressable onPress={onClose} style={{flex: 1, backgroundColor: 'rgba(0,0,0,0.55)'}} />
-    <Box
-      className="bg-white"
+    <Pressable
+      accessibilityLabel="Close sessions"
+      onPress={onClose}
+      style={{flex: 1, backgroundColor: 'rgba(0,0,0,0.55)'}}
+    />
+    <View
       style={{
         maxHeight: Dimensions.get('window').height * 0.8,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
+        backgroundColor: palette.canvas,
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
         overflow: 'hidden',
       }}>
-      <Box className="flex-row items-center px-5 pb-3 pt-5" style={{borderBottomWidth: 1, borderColor: T.line}}>
-        <Box className="flex-1">
-          <Text numberOfLines={1} style={{fontSize: 17, fontWeight: '700', color: T.ink}}>
+      <View style={{alignItems: 'center', paddingTop: 10}}>
+        <View style={{width: 40, height: 5, borderRadius: 3, backgroundColor: palette.border}} />
+      </View>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14}}>
+        <View style={{flex: 1, minWidth: 0}}>
+          <DsT variant="heading" numberOfLines={1}>
             {title}
-          </Text>
-          <Box className="mt-2 flex-row items-center">
+          </DsT>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10}}>
             <ProgressBar percent={total ? (done / total) * 100 : 0} done={total > 0 && done >= total} />
-            <Text style={{fontSize: 12, fontWeight: '500', color: T.ink2, marginLeft: 10}}>
-              {done} / {total} sessions completed
-            </Text>
-          </Box>
-        </Box>
-        <TouchableOpacity onPress={onClose} hitSlop={10} className="ml-3 p-1">
-          <X size={22} color={T.ink} />
-        </TouchableOpacity>
-      </Box>
-      <ScrollView contentContainerStyle={{paddingBottom: 32}}>{children}</ScrollView>
-    </Box>
+            <DsT variant="caption">
+              {done} / {total} completed
+            </DsT>
+          </View>
+        </View>
+        <IconButton icon={X} label="Close" onPress={onClose} size={44} />
+      </View>
+      <ScrollView contentContainerStyle={{paddingHorizontal: 16, paddingBottom: 32}}>
+        <View style={{backgroundColor: palette.surface, borderRadius: radius.lg, paddingVertical: 6, ...shadows.card}}>
+          {children}
+        </View>
+      </ScrollView>
+    </View>
   </Modal>
 );
 
@@ -287,52 +435,66 @@ export const SessionCompleteModal = ({
   const w = Math.min(Dimensions.get('window').width - 40, 520);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Box className="flex-1 items-center justify-center px-5" style={{backgroundColor: 'rgba(0,0,0,0.55)'}}>
-        <Box
-          className="overflow-hidden bg-white"
-          style={{
-            width: w,
-            borderRadius: 16,
-            shadowColor: '#000',
-            shadowOpacity: 0.35,
-            shadowRadius: 30,
-            shadowOffset: {width: 0, height: 20},
-            elevation: 12,
-          }}>
-          <Box>
+      <View style={{flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, backgroundColor: 'rgba(0,0,0,0.55)'}}>
+        <View style={{width: w, borderRadius: 28, overflow: 'hidden', backgroundColor: palette.surface, ...shadows.floating}}>
+          <View>
             {thumbnail ? (
               <Image source={{uri: thumbnail}} style={{width: w, height: (w * 9) / 16}} contentFit="cover" />
             ) : (
-              <Box className="items-center justify-center bg-main" style={{width: w, height: (w * 9) / 16}}>
-                <CheckCircle2 size={56} color="white" strokeWidth={1.5} />
-              </Box>
+              <View
+                style={{
+                  width: w,
+                  height: (w * 9) / 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: palette.ink,
+                }}>
+                <CheckCircle2 size={56} color={palette.highlight} strokeWidth={1.5} />
+              </View>
             )}
-            <TouchableOpacity
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
               onPress={onClose}
-              className="absolute right-3 top-3 items-center justify-center rounded-full"
-              style={{width: 34, height: 34, backgroundColor: 'rgba(0,0,0,0.35)'}}>
-              <X size={18} color="white" />
-            </TouchableOpacity>
-          </Box>
-          <Box className="items-center px-6 pb-6 pt-5">
-            <CheckCircle2 size={28} color={T.done} />
-            <Text style={{fontSize: 22, fontWeight: '800', color: T.ink, textAlign: 'center', marginTop: 8}}>
+              hitSlop={6}
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: 12,
+                width: 40,
+                height: 40,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: 'rgba(0,0,0,0.4)',
+              }}>
+              <X size={18} color="#fff" />
+            </Pressable>
+          </View>
+          <View style={{alignItems: 'center', paddingHorizontal: 24, paddingTop: 22, paddingBottom: 22}}>
+            <View
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 18,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: tones.success.bg,
+              }}>
+              <Check size={26} color={tones.success.fg} strokeWidth={3} />
+            </View>
+            <DsT variant="title" style={{textAlign: 'center', marginTop: 12, fontSize: 21}}>
               Well done, {label ? `${label.toLowerCase()} ` : 'this session '}is complete.
-            </Text>
-            <TouchableOpacity
+            </DsT>
+            <Button
+              label={next ? `Continue to ${nextLabel ? nextLabel.toLowerCase() : 'next session'}` : "You've finished this training"}
               onPress={next ? onNext : onAll}
-              className="mt-5 w-full items-center justify-center rounded-full bg-black"
-              style={{height: 46}}>
-              <Text style={{color: 'white', fontSize: 15, fontWeight: '600'}}>
-                {next ? `Continue to ${nextLabel ? nextLabel.toLowerCase() : 'next session'}` : "You've finished this training"}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onAll} className="mt-4" hitSlop={8}>
-              <Text style={{fontSize: 15, fontWeight: '600', color: T.ink2}}>Back to all sessions</Text>
-            </TouchableOpacity>
-          </Box>
-        </Box>
-      </Box>
+              style={{alignSelf: 'stretch', marginTop: 20}}
+            />
+            <Button label="Back to all sessions" variant="soft" onPress={onAll} style={{alignSelf: 'stretch', marginTop: 8}} />
+          </View>
+        </View>
+      </View>
     </Modal>
   );
 };

@@ -1,19 +1,18 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, Dimensions, ScrollView, TouchableOpacity} from 'react-native';
+import {ActivityIndicator, Dimensions, Pressable, ScrollView, Text, View} from 'react-native';
 import YoutubePlayer, {YoutubeIframeRef} from 'react-native-youtube-iframe';
 import {Image} from 'expo-image';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {useQueryClient} from '@tanstack/react-query';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RefreshCw, VideoOff} from 'lucide-react-native';
+import {BookOpen, Check, ChevronLeft, ChevronRight, ListVideo, LucideIcon, RefreshCw, VideoOff} from 'lucide-react-native';
 import {size} from 'lodash';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
 import {CommonLoader} from '~/components/commonLoader';
+import {ActionBar, Button, Card, EmptyState, GlassButton, InkHeader, Screen, T} from '~/components/ds';
 import {ResourceList} from '~/components/training/ResourceList';
 import {HtmlBlock} from '~/components/training/HtmlBlock';
 import {MediaTick, MediaWebPlayer} from '~/components/training/MediaWebPlayer';
-import {SessionCompleteModal, SessionList, SessionsSheet, T} from '~/components/training/ui';
+import {SessionCompleteModal, SessionList, SessionsSheet} from '~/components/training/ui';
+import {fonts, palette, tones} from '~/lib/theme';
 import {flattenSessions, htmlToText, sessionNumbers} from '~/lib/training';
 import {
   TRAINING_QUERY_KEY,
@@ -22,11 +21,10 @@ import {
   useTrainingCurriculum,
   useTrainingResources,
 } from '~/services/training.service';
-import Header from '../header';
-import EmptyScreen from '../emptyScreen';
+import NetworkStatusBanner from '../networkStatus';
 
-// Player web jaisa — 16px andar, gol kone
-const W = Dimensions.get('screen').width - 32;
+// Player dark header ke andar — header ka 20px padding, gol kone
+const W = Dimensions.get('screen').width - 40;
 const PLAYER_H = Math.round((W * 9) / 16);
 const SAVE_EVERY = 15000;
 
@@ -215,13 +213,21 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
     router.replace({pathname: '/screens/trainings/session', params: {trainingId, lessonId: target._id}});
   };
 
-  if (isLoading) return <CommonLoader />;
+  if (isLoading)
+    return (
+      <Screen bottomInset={24} header={<InkHeader title="Training" onBack={() => router.back()} />}>
+        <CommonLoader />
+      </Screen>
+    );
   if (!lesson)
     return (
-      <SafeAreaView style={{flex: 1, backgroundColor: 'white'}}>
-        <Header title={data?.course?.title || 'Training'} />
-        <EmptyScreen title="Session not found" icon="noData" />
-      </SafeAreaView>
+      <Screen
+        scroll
+        bottomInset={24}
+        header={<InkHeader title={data?.course?.title || 'Training'} onBack={() => router.back()} />}
+        footer={<NetworkStatusBanner top={25} />}>
+        <EmptyState icon={ListVideo} title="Session not found" subtitle="It may have been moved or removed." />
+      </Screen>
     );
 
   const sessionResources = (resources || []).filter(
@@ -232,44 +238,64 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
   const renderStage = () => {
     if (lesson.type === 'TEXT') return null;
     return (
-      <Box className="mx-4 overflow-hidden bg-black" style={{borderRadius: 20}}>
+      <View style={{marginTop: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000'}}>
         {stage()}
-      </Box>
+      </View>
     );
   };
 
   const stage = () => {
     if (loadingPlayback || (!playback && !error))
       return (
-        <Box className="items-center justify-center bg-black" style={{height: PLAYER_H}}>
-          <ActivityIndicator color="white" />
-        </Box>
+        <View style={{height: PLAYER_H, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.inkSoft}}>
+          <ActivityIndicator color={palette.highlight} />
+        </View>
       );
     if (error)
       return (
-        <Box className="items-center justify-center bg-black px-6" style={{height: PLAYER_H}}>
-          <Text className="text-center text-sm color-white">{error}</Text>
-          <TouchableOpacity
-            onPress={() => loadPlayback(true)}
-            className="mt-3 flex-row items-center rounded-full bg-white px-4 py-2">
-            <RefreshCw size={16} color="black" />
-            <Text className="ml-2 font-semibold text-black">Try again</Text>
-          </TouchableOpacity>
-        </Box>
+        <View
+          style={{
+            height: PLAYER_H,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 24,
+            gap: 12,
+            backgroundColor: palette.inkSoft,
+          }}>
+          <Text style={{fontFamily: fonts.semibold, fontSize: 14, color: '#fff', textAlign: 'center'}}>{error}</Text>
+          <Button variant="highlight" size="sm" icon={RefreshCw} label="Try again" onPress={() => loadPlayback(true)} />
+        </View>
       );
     if (playback?.noVideo)
       return (
-        <Box className="items-center justify-center bg-black px-6" style={{height: PLAYER_H}}>
-          <VideoOff size={32} color="white" />
-          <Text className="mt-2 font-semibold color-white">Video not available</Text>
-          <Text className="mt-1 text-center text-xs text-border2">
+        <View
+          style={{
+            height: PLAYER_H,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 24,
+            backgroundColor: palette.inkSoft,
+          }}>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: palette.inkLine,
+            }}>
+            <VideoOff size={26} color="#fff" />
+          </View>
+          <Text style={{fontFamily: fonts.bold, fontSize: 15, color: '#fff', marginTop: 10}}>Video not available</Text>
+          <Text style={{fontFamily: fonts.medium, fontSize: 12, color: palette.inkMuted, marginTop: 4, textAlign: 'center'}}>
             This session doesn&apos;t have a video yet. Check back later.
           </Text>
-        </Box>
+        </View>
       );
     if (playback?.youtubeVideoId)
       return (
-        <Box className="bg-black" style={{height: PLAYER_H}}>
+        <View style={{height: PLAYER_H, backgroundColor: '#000'}}>
           <YoutubePlayer
             ref={ytRef}
             height={PLAYER_H}
@@ -284,22 +310,22 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
               if (state === 'ended') onEnded();
             }}
           />
-        </Box>
+        </View>
       );
     if (playback?.url && lesson.type === 'AUDIO')
       return (
-        <Box className="items-center bg-black pb-3 pt-5">
+        <View style={{alignItems: 'center', paddingTop: 20, paddingBottom: 12, backgroundColor: palette.inkSoft}}>
           {playback.audio?.cover || lesson.thumbnail ? (
             <Image
               source={{uri: playback.audio?.cover || lesson.thumbnail}}
-              style={{width: 160, height: 160, borderRadius: 16}}
+              style={{width: 160, height: 160, borderRadius: 22}}
               contentFit="cover"
             />
           ) : null}
-          <Box style={{width: W - 24, marginTop: 12}}>
+          <View style={{width: W - 24, marginTop: 12}}>
             <MediaWebPlayer kind="audio" url={playback.url} start={startRef.current} height={64} onEvent={onMedia} />
-          </Box>
-        </Box>
+          </View>
+        </View>
       );
     if (playback?.url)
       return (
@@ -313,9 +339,9 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
         />
       );
     return (
-      <Box className="items-center justify-center bg-black" style={{height: PLAYER_H}}>
-        <Text className="color-white">Nothing to play in this session</Text>
-      </Box>
+      <View style={{height: PLAYER_H, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.inkSoft}}>
+        <Text style={{fontFamily: fonts.semibold, fontSize: 14, color: '#fff'}}>Nothing to play in this session</Text>
+      </View>
     );
   };
 
@@ -325,78 +351,103 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
   const label = numbers.get(String(lesson._id));
   const doneCount = sessions.filter(l => l.progress?.isCompleted || (String(l._id) === String(lessonId) && completed)).length;
 
+  const openFromList = (l: any) => {
+    setSheetOpen(false);
+    if (String(l._id) !== String(lessonId)) go(l);
+  };
+
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: 'white'}} edges={['top']}>
-      <Header
+    <View style={{flex: 1, backgroundColor: palette.ink}}>
+      <InkHeader
+        compact
         title={data?.course?.title || 'Training'}
-        right={
-          <TouchableOpacity hitSlop={10} onPress={() => setSheetOpen(true)} accessibilityLabel="All sessions">
-            <BookOpen size={22} color={T.ink} />
-          </TouchableOpacity>
-        }
-      />
-      <ScrollView contentContainerStyle={{paddingBottom: 24}}>
-        {/* Web jaisa: session ka naam upar, phir player */}
-        <Box className="items-center px-5 pb-5 pt-6">
-          {label ? <Text style={{fontSize: 13, fontWeight: '600', color: T.ink3}}>{label}</Text> : null}
-          <Text style={{fontSize: 22, lineHeight: 28, fontWeight: '600', color: T.ink, textAlign: 'center', marginTop: 4}}>
-            {lesson.title}
-          </Text>
-        </Box>
-
+        subtitle={[label, sessions.length ? `${index + 1} of ${sessions.length}` : ''].filter(Boolean).join('  ·  ')}
+        onBack={() => router.back()}
+        right={<GlassButton icon={BookOpen} label="All sessions" onPress={() => setSheetOpen(true)} />}>
         {renderStage()}
+      </InkHeader>
 
-        <Box className="px-4 pt-5">
-          {lesson.type === 'TEXT' ? <HtmlBlock html={lesson.contentHtml || ''} /> : null}
-
+      {/* Light sheet — title, description, content, resources, sessions */}
+      <ScrollView
+        style={{flex: 1, backgroundColor: palette.canvas, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden'}}
+        contentContainerStyle={{paddingTop: 24, paddingHorizontal: 16, paddingBottom: 110, gap: 16}}
+        showsVerticalScrollIndicator={false}>
+        <View style={{paddingHorizontal: 4}}>
+          {label ? (
+            <T variant="overline" color={palette.primaryText}>
+              {label}
+            </T>
+          ) : null}
+          <T variant="title" style={{fontSize: 21, marginTop: label ? 4 : 0}}>
+            {lesson.title}
+          </T>
+          {completed ? (
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8}}>
+              <Check size={14} color={tones.success.fg} strokeWidth={3} />
+              <T variant="caption" color={tones.success.fg} style={{fontFamily: fonts.bold}}>
+                Completed
+              </T>
+            </View>
+          ) : null}
           {description ? (
-            <Text style={{fontSize: 15, lineHeight: 23, color: T.ink, letterSpacing: 0.2, marginTop: 4}}>{description}</Text>
+            <T variant="body" style={{marginTop: 8}}>
+              {description}
+            </T>
           ) : null}
+        </View>
 
-          {size(sessionResources) ? (
-            <Box className="mt-7">
-              <Text style={{fontSize: 18, fontWeight: '600', color: T.ink, marginBottom: 4}}>
-                {sessionResources.length} {sessionResources.length === 1 ? 'Resource' : 'Resources'}
-              </Text>
-              <ResourceList resources={sessionResources} grouped={false} />
-            </Box>
-          ) : null}
-        </Box>
+        {lesson.type === 'TEXT' ? (
+          <Card>
+            <HtmlBlock html={lesson.contentHtml || ''} />
+          </Card>
+        ) : null}
+
+        {size(sessionResources) ? (
+          <View style={{gap: 10}}>
+            <T variant="heading" style={{paddingHorizontal: 4}}>
+              {sessionResources.length} {sessionResources.length === 1 ? 'Resource' : 'Resources'}
+            </T>
+            <ResourceList resources={sessionResources} grouped={false} />
+          </View>
+        ) : null}
+
+        {sessions.length > 1 ? (
+          <View style={{gap: 10}}>
+            <View style={{flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4}}>
+              <T variant="heading">Sessions</T>
+              <T variant="caption">
+                {doneCount} / {sessions.length} completed
+              </T>
+            </View>
+            <SessionList data={data} numbers={numbers} currentId={lessonId} onOpen={openFromList} />
+          </View>
+        ) : null}
       </ScrollView>
 
-      {/* Neeche tiki patti — Previous | Mark complete | Next (web .lsnav) */}
-      <Box
-        className="flex-row items-center justify-between bg-white px-3"
-        style={{minHeight: 72, borderTopWidth: 1, borderColor: T.panel}}>
-        <TouchableOpacity
-          disabled={!prev}
-          onPress={() => go(prev)}
-          className="flex-row items-center rounded-full px-3 py-2"
-          style={{opacity: prev ? 1 : 0.35}}>
-          <ArrowLeft size={16} color={T.ink} />
-          <Text style={{marginLeft: 6, fontSize: 14, fontWeight: '500', color: T.ink}}>Previous</Text>
-        </TouchableOpacity>
-
+      {/* Floating bar — Previous | Mark as complete | Next */}
+      <ActionBar>
+        <NavButton icon={ChevronLeft} label="Previous session" disabled={!prev} onPress={() => go(prev)} />
         {completed ? (
-          <Box className="flex-row items-center px-3 py-3">
-            <CheckCircle2 size={18} color={T.done} />
-            <Text style={{marginLeft: 6, fontSize: 14, fontWeight: '500', color: T.ink2}}>Completed</Text>
-          </Box>
+          <View
+            accessibilityRole="text"
+            style={{
+              flex: 1,
+              height: 50,
+              borderRadius: 15,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              backgroundColor: tones.success.bg,
+            }}>
+            <Check size={18} color={tones.success.fg} strokeWidth={3} />
+            <Text style={{fontFamily: fonts.extrabold, fontSize: 14, color: tones.success.fg}}>Completed</Text>
+          </View>
         ) : (
-          <TouchableOpacity onPress={() => markComplete(false)} className="rounded-full bg-black px-4 py-3">
-            <Text style={{fontSize: 14, fontWeight: '500', color: 'white'}}>Mark as complete</Text>
-          </TouchableOpacity>
+          <Button label="Mark as complete" onPress={() => markComplete(false)} style={{flex: 1, height: 50, borderRadius: 15}} />
         )}
-
-        <TouchableOpacity
-          disabled={!next}
-          onPress={() => go(next)}
-          className="flex-row items-center rounded-full px-3 py-2"
-          style={{opacity: next ? 1 : 0.35}}>
-          <Text style={{marginRight: 6, fontSize: 14, fontWeight: '500', color: T.ink}}>Next</Text>
-          <ArrowRight size={16} color={T.ink} />
-        </TouchableOpacity>
-      </Box>
+        <NavButton icon={ChevronRight} label="Next session" disabled={!next} onPress={() => go(next)} />
+      </ActionBar>
 
       <SessionsSheet
         visible={sheetOpen}
@@ -404,15 +455,7 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
         title={data?.course?.title || 'Sessions'}
         done={doneCount}
         total={sessions.length}>
-        <SessionList
-          data={data}
-          numbers={numbers}
-          currentId={lessonId}
-          onOpen={l => {
-            setSheetOpen(false);
-            if (String(l._id) !== String(lessonId)) go(l);
-          }}
-        />
+        <SessionList data={data} numbers={numbers} currentId={lessonId} onOpen={openFromList} flat />
       </SessionsSheet>
 
       <SessionCompleteModal
@@ -431,9 +474,41 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
         }}
         onClose={() => setCelebrate(false)}
       />
-    </SafeAreaView>
+      <NetworkStatusBanner top={25} />
+    </View>
   );
 };
+
+/** ActionBar ka square Previous / Next button */
+const NavButton = ({
+  icon: Icon,
+  label,
+  disabled,
+  onPress,
+}: {
+  icon: LucideIcon;
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    accessibilityState={{disabled: !!disabled}}
+    disabled={disabled}
+    onPress={onPress}
+    style={({pressed}) => ({
+      width: 50,
+      height: 50,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: palette.field,
+      opacity: disabled ? 0.35 : pressed ? 0.75 : 1,
+    })}>
+    <Icon size={20} color={palette.text} strokeWidth={2} />
+  </Pressable>
+);
 
 /** Har session alag mount — Next / Previous pe player ka saara state naya */
 export default function SessionScreen() {

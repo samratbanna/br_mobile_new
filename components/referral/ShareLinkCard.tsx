@@ -1,21 +1,12 @@
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
-import {Globe, Link2, MessageCircle, QrCode, Share2, X} from 'lucide-react-native';
+import {Globe, Link2, MessageCircle, Share2, X} from 'lucide-react-native';
 import Modal from 'react-native-modal';
 import QRCode from 'react-native-qrcode-svg';
 import {useSessionContext} from '~/providers/session/ctx';
-import {
-  BRAND,
-  Btn,
-  C,
-  Card,
-  F,
-  leadInviteMessage,
-  shareOnWhatsApp,
-  shareText,
-  siteInviteMessage,
-  tint,
-} from './ui';
+import {Button, Card, IconButton, IconTile, T} from '~/components/ds';
+import {fonts, palette, tones} from '~/lib/theme';
+import {leadInviteMessage, shareOnWhatsApp, shareText, siteInviteMessage} from './ui';
 
 /**
  * Referral ki apni links. `leadForm` = Contact Us form (bhara to lead isi
@@ -31,11 +22,16 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
 
   if (!leadLink) {
     return (
-      <Card>
-        <Text style={st.title}>Your referral link</Text>
-        <Text style={st.sub}>
-          Your link isn't ready yet. Ask your admin to set up the website for your organization.
-        </Text>
+      <Card style={{flexDirection: 'row', gap: 14, alignItems: 'center'}}>
+        <IconTile icon={Link2} tone="neutral" />
+        <View style={{flex: 1}}>
+          <T variant="label" style={{fontSize: 15}}>
+            Your referral link
+          </T>
+          <T variant="caption" style={{marginTop: 3, lineHeight: 18}}>
+            Your link isn't ready yet. Ask your admin to set up the website for your organization.
+          </T>
+        </View>
       </Card>
     );
   }
@@ -43,61 +39,78 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
   const leadMsg = leadInviteMessage(leadLink, user?.name);
 
   return (
-    <Card style={{padding: 0, overflow: 'hidden'}}>
-      <View style={st.top}>
-        <View style={st.iconWrap}>
-          <Link2 size={18} color={BRAND} />
-        </View>
-        <View style={{flex: 1}}>
-          <Text style={st.title}>Your lead link</Text>
-          <Text style={st.sub}>Whoever fills this form lands in your leads.</Text>
-        </View>
-        {me?.code ? (
-          <View style={st.code}>
-            <Text style={st.codeText}>{me.code}</Text>
+    <Card padded={false} style={{overflow: 'hidden'}}>
+      <View style={{padding: 18}}>
+        <View style={{flexDirection: 'row', gap: 16, alignItems: 'center'}}>
+          {/* QR — tap karke bada */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show QR code"
+            onPress={() => setQrOpen(true)}
+            style={({pressed}) => [st.qrThumb, pressed && {opacity: 0.8}]}>
+            <QRCode value={leadLink} size={80} color={palette.ink} backgroundColor={palette.field} />
+          </Pressable>
+          <View style={{flex: 1, minWidth: 0}}>
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+              <T variant="heading" style={{fontSize: 16, flexShrink: 1}} numberOfLines={1}>
+                Your lead link
+              </T>
+              {me?.code ? (
+                <View style={st.code}>
+                  <Text style={st.codeText}>{me.code}</Text>
+                </View>
+              ) : null}
+            </View>
+            <T variant="caption" style={{marginTop: 4, lineHeight: 18, fontFamily: fonts.medium}}>
+              Whoever fills this form lands in your leads.
+            </T>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Share lead link"
+              onPress={() => shareText(leadLink)}
+              style={({pressed}) => [st.linkBox, pressed && {opacity: 0.8}]}>
+              <Text style={st.linkText} numberOfLines={1}>
+                {leadLink.replace(/^https?:\/\//, '')}
+              </Text>
+              <Share2 size={15} color={palette.primaryText} />
+            </Pressable>
           </View>
-        ) : null}
-      </View>
+        </View>
 
-      <View style={st.linkRow}>
-        <Pressable onPress={() => shareText(leadLink)} style={st.linkBox}>
-          <Text style={st.linkText} numberOfLines={1}>
-            {leadLink.replace(/^https?:\/\//, '')}
-          </Text>
-          <Share2 size={16} color={C.body} />
-        </Pressable>
-        <Pressable onPress={() => setQrOpen(true)} style={st.qrBtn} hitSlop={6}>
-          <QrCode size={20} color={BRAND} />
-        </Pressable>
-      </View>
-
-      <View style={st.actions}>
-        <Btn
-          label="WhatsApp"
-          variant="whatsapp"
-          icon={<MessageCircle size={18} color={C.white} />}
-          onPress={() => shareOnWhatsApp(leadMsg)}
-          style={{flex: 1}}
-        />
-        <Btn
-          label="Share"
-          variant="dark"
-          icon={<Share2 size={18} color={C.white} />}
-          onPress={() => shareText(leadMsg)}
-          style={{flex: 1}}
-        />
+        <View style={{flexDirection: 'row', gap: 8, marginTop: 16}}>
+          <Button
+            label="Share link"
+            icon={Share2}
+            variant="ink"
+            onPress={() => shareText(leadMsg)}
+            style={{flex: 1}}
+            size="md"
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => shareOnWhatsApp(leadMsg)}
+            style={({pressed}) => [st.whatsapp, pressed && {opacity: 0.85}]}>
+            <MessageCircle size={18} color={tones.green.fg} strokeWidth={2.2} />
+            <Text style={st.whatsappText}>WhatsApp</Text>
+          </Pressable>
+        </View>
       </View>
 
       {!compact && siteLink ? (
-        <Pressable onPress={() => shareText(siteInviteMessage(siteLink))} style={st.site}>
-          <Globe size={16} color={C.body} />
-          <View style={{flex: 1, marginLeft: 10}}>
-            <Text style={st.siteTitle}>Share website link</Text>
-            <Text style={st.siteSub} numberOfLines={1}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => shareText(siteInviteMessage(siteLink))}
+          style={({pressed}) => [st.site, pressed && {opacity: 0.8}]}>
+          <IconTile icon={Globe} tone="info" size={36} />
+          <View style={{flex: 1}}>
+            <T variant="label" style={{fontSize: 14}}>
+              Share website link
+            </T>
+            <T variant="caption" numberOfLines={1} style={{marginTop: 1, fontFamily: fonts.medium}}>
               Sign-ups and purchases through it count as yours
-            </Text>
+            </T>
           </View>
-          <Share2 size={16} color={BRAND} />
+          <Share2 size={16} color={palette.primaryText} />
         </Pressable>
       ) : null}
 
@@ -107,23 +120,28 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
         onBackButtonPress={() => setQrOpen(false)}
         style={{margin: 0, justifyContent: 'flex-end'}}>
         <View style={st.sheet}>
+          <View style={st.grabber} />
           <View style={st.sheetHead}>
-            <Text style={st.title}>Scan to fill the form</Text>
-            <Pressable onPress={() => setQrOpen(false)} hitSlop={10}>
-              <X size={22} color={C.body} />
-            </Pressable>
+            <View style={{flex: 1}}>
+              <T variant="title" style={{fontSize: 20}}>
+                Scan to fill the form
+              </T>
+              <T variant="caption" style={{marginTop: 4, fontFamily: fonts.medium, fontSize: 13}}>
+                Whoever scans and fills it lands in your leads.
+              </T>
+            </View>
+            <IconButton icon={X} label="Close" onPress={() => setQrOpen(false)} size={44} />
           </View>
-          <Text style={st.sub}>Whoever scans and fills it lands in your leads.</Text>
           <View style={st.qrWrap}>
-            <QRCode value={leadLink} size={220} color={C.ink} backgroundColor={C.white} quietZone={12} />
+            <QRCode value={leadLink} size={220} color={palette.ink} backgroundColor="#FFFFFF" quietZone={12} />
           </View>
           {me?.code ? <Text style={st.qrCode}>Code: {me.code}</Text> : null}
-          <Btn
+          <Button
             label="Share link"
-            variant="dark"
-            icon={<Share2 size={18} color={C.white} />}
+            variant="ink"
+            icon={Share2}
             onPress={() => shareText(leadMsg)}
-            style={{marginTop: 16}}
+            style={{marginTop: 20}}
           />
         </View>
       </Modal>
@@ -132,88 +150,86 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
 };
 
 const st = StyleSheet.create({
-  top: {flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 12},
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: tint(BRAND, 0.1),
+  qrThumb: {
+    width: 96,
+    height: 96,
+    borderRadius: 16,
+    backgroundColor: palette.field,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
   },
-  title: {fontFamily: F.bold, fontSize: 16, color: C.ink},
-  sub: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 2},
   code: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: tint(BRAND, 0.5),
-    backgroundColor: tint(BRAND, 0.06),
+    backgroundColor: palette.primarySoft,
     borderRadius: 8,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginLeft: 8,
+    paddingVertical: 3,
   },
-  codeText: {fontFamily: F.bold, fontSize: 12, color: BRAND, letterSpacing: 0.5},
-  linkRow: {flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16},
-  qrBtn: {
-    width: 44,
-    height: 44,
+  codeText: {fontFamily: fonts.extrabold, fontSize: 11, color: palette.primaryText, letterSpacing: 0.5},
+  linkBox: {
+    marginTop: 10,
+    height: 40,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: tint(BRAND, 0.35),
-    backgroundColor: tint(BRAND, 0.08),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheet: {
-    backgroundColor: C.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    paddingBottom: 32,
-  },
-  sheetHead: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  qrWrap: {
-    alignSelf: 'center',
-    marginTop: 20,
-    padding: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.line,
-    backgroundColor: C.white,
-  },
-  qrCode: {
-    textAlign: 'center',
-    marginTop: 12,
-    fontFamily: F.bold,
-    fontSize: 14,
-    color: BRAND,
-    letterSpacing: 0.5,
-  },
-  linkBox: {
-    flex: 1,
+    borderStyle: 'dashed',
+    borderColor: palette.border,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: C.soft,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 44,
+    gap: 8,
   },
-  linkText: {flex: 1, fontFamily: F.semibold, fontSize: 14, color: C.ink},
-  actions: {flexDirection: 'row', gap: 10, padding: 16},
+  linkText: {flex: 1, fontFamily: fonts.bold, fontSize: 12, color: palette.text},
+  whatsapp: {
+    flex: 1,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: tones.green.bg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  whatsappText: {fontFamily: fonts.extrabold, fontSize: 15, color: tones.green.fg},
   site: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     borderTopWidth: 1,
-    borderTopColor: C.line,
-    paddingHorizontal: 16,
+    borderTopColor: palette.line,
+    paddingHorizontal: 18,
     paddingVertical: 14,
-    backgroundColor: C.soft,
   },
-  siteTitle: {fontFamily: F.semibold, fontSize: 14, color: C.ink},
-  siteSub: {fontFamily: F.medium, fontSize: 12, color: C.body, marginTop: 1},
+  sheet: {
+    backgroundColor: palette.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: 20,
+    paddingTop: 10,
+    paddingBottom: 34,
+  },
+  grabber: {
+    alignSelf: 'center',
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: palette.border,
+    marginBottom: 14,
+  },
+  sheetHead: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
+  qrWrap: {
+    alignSelf: 'center',
+    marginTop: 22,
+    padding: 10,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: palette.line,
+  },
+  qrCode: {
+    textAlign: 'center',
+    marginTop: 14,
+    fontFamily: fonts.extrabold,
+    fontSize: 14,
+    color: palette.primaryText,
+    letterSpacing: 0.5,
+  },
 });

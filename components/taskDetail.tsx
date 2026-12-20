@@ -1,39 +1,27 @@
 import React, {useState} from 'react';
 import {useSessionContext} from '~/providers/session/ctx';
-import {getTwoCharInitials} from '~/lib/constants';
 import moment from 'moment';
-import {
-  Ban,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Clock,
-  Loader,
-} from 'lucide-react-native';
-import {ActivityIndicator, ScrollView, TouchableOpacity} from 'react-native';
-import SelectDropdown from 'react-native-select-dropdown';
-import {TASK_STATUS_COLORS} from './taskList';
-import {Box} from './ui/box';
-import {Text} from './ui/text';
+import {CalendarClock, CalendarDays, History} from 'lucide-react-native';
+import {ActivityIndicator, ScrollView, Text, View} from 'react-native';
 import {updateStatus} from '~/services/task.service';
 import {showSuccessToast} from '~/lib/Toast';
 import {getLead} from '~/services/lead.service';
 import {useRouter} from 'expo-router';
+import {
+  ActionBar,
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  InfoRow,
+  Pill,
+  T,
+} from '~/components/ds';
+import {fonts, palette, taskStatusMeta} from '~/lib/theme';
+import {dueMeta, TaskStatusMark} from './taskList';
 
-const TASK_ICONS = {
-  PENDING: (
-    <Clock size={18} strokeWidth={3} color={TASK_STATUS_COLORS.PENDING} />
-  ),
-  IN_PROGRESS: (
-    <Loader size={18} strokeWidth={3} color={TASK_STATUS_COLORS.IN_PROGRESS} />
-  ),
-  COMPLETED: (
-    <Check size={18} strokeWidth={3} color={TASK_STATUS_COLORS.COMPLETED} />
-  ),
-  CANCELLED: (
-    <Ban size={18} strokeWidth={3} color={TASK_STATUS_COLORS.CANCELLED} />
-  ),
-};
+const STATUS_OPTIONS = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'HOLD'];
+
 export const TaskDetail = () => {
   const router = useRouter();
   const [comment, setComment] = useState();
@@ -58,145 +46,110 @@ export const TaskDetail = () => {
     id: task?.leadId,
   });
 
+  const status = taskStatusMeta(task?.status);
+  const due = dueMeta(task?.dueDate, task?.status);
+  const locked = task.status === 'CANCELLED' || task.status === 'COMPLETED';
+
   return (
-    <ScrollView>
-      <Box className="flex-1">
-        <Box className="m-3 flex-1 rounded-lg bg-white p-3">
-          <Text className="text-md mb-2 self-end font-semibold text-blue">
-            <Text>Last Update At : </Text>
-            {moment(task.updatedAt).format('DD MMM, hh:mm A')}
-          </Text>
-          <Text className={'font-semibold text-xl capitalize'}>
+    <View style={{flex: 1}}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{padding: 16, gap: 16, paddingBottom: task?.leadId ? 110 : 32}}>
+        {/* Summary */}
+        <Card>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 10}}>
+            <TaskStatusMark status={task?.status} size={30} />
+            <Pill label={status.label} tone={status.tone} />
+            {due ? <Pill label={due.label} tone={due.tone} /> : null}
+          </View>
+          <T variant="title" style={{fontSize: 21, marginTop: 14, textTransform: 'capitalize'}}>
             {`${task.title}`}
-          </Text>
-          <Text
-            className={
-              'text-md text-gray mb-2 border-b-[1px] border-border1 pb-2 font-normal'
-            }>
-            {`${task.description}`}
-          </Text>
-          <Box className="mt-5 flex-row items-center justify-between">
-            <Box className="flex-1 flex-row">
-              <Box className="self-center rounded-full bg-[#90D5FF] p-2.5">
-                <Text className="text-md font-semibold color-white">
-                  {getTwoCharInitials(user?.name) || 'NA'}
-                </Text>
-              </Box>
-              <Box className="ml-2 flex-1">
-                <Text className="font-medium text-grey">Assigned To</Text>
-                <Text className="font-semibold text-lg">
-                  {user?.name || '-'}
-                </Text>
-              </Box>
-            </Box>
-            <Box className="flex-1 flex-row items-center">
-              <Box className="self-center rounded-full border-[1px] border-border1 p-2.5">
-                <CalendarDays size={20} strokeWidth={1} />
-              </Box>
-              <Box className="ml-2 flex-1">
-                <Text className="font-medium text-grey">Created At</Text>
-                <Text className="text-md font-semibold">
-                  {moment(task.createdAt).format('DD MMM, hh:mm A')}
-                </Text>
-              </Box>
-            </Box>
-          </Box>
-          <Box className="mt-8 flex-row items-center justify-between border-b-[0px] border-border1 pb-4">
-            <TouchableOpacity
-              onPress={() => {
-                // toggleDateVisible();
-              }}
-              className="flex-1 flex-row items-center">
-              <Box className="self-center rounded-full border-[1px] border-border1 p-2.5">
-                <CalendarDays size={20} strokeWidth={1} color={'red'} />
-              </Box>
-              <Box className="ml-2 flex-1">
-                <Text className="font-medium text-grey">Due Date At</Text>
-                <Text className="text-md font-semibold text-red">
-                  {task.dueDate
-                    ? moment(task.dueDate).format('DD MMM, YYYY')
-                    : '-'}
-                </Text>
-              </Box>
-            </TouchableOpacity>
-            <Box className="flex-1 flex-row items-center">
-              <Box
-                style={{
-                  borderColor: TASK_STATUS_COLORS[task?.status || 'PENDING'],
-                }}
-                className={`self-center rounded-full p-2.5`}>
-                {TASK_ICONS[task?.status]}
-              </Box>
-              <Box className="ml-2 flex-1">
-                <Text className="font-medium text-grey">Current Status</Text>
-                {task.status === 'CANCELLED' || task.status === 'COMPLETED' ? (
-                  <Text className="text-md font-semibold">{task.status}</Text>
-                ) : (
-                  <SelectDropdown
-                    data={[
-                      'PENDING',
-                      'IN_PROGRESS',
-                      'COMPLETED',
-                      'CANCELLED',
-                      'HOLD',
-                    ]}
-                    onSelect={(selectedItem, index) => {
-                      _onHandleStatusChange(selectedItem);
-                      // onChange(selectedItem);
-                    }}
-                    renderButton={() => {
-                      return (
-                        <Box className="mt-1 flex-row items-center justify-between rounded-lg border-[1px] border-input bg-white p-3">
-                          <Text className="text-md font-medium text-graniteGray">
-                            {task.status}
-                          </Text>
-                          <ChevronDown size={16} color={'#A4A4A5'} />
-                        </Box>
-                      );
-                    }}
-                    renderItem={(action, index, isSelected) => {
-                      return (
-                        <Box className="w-full border-b-[1px] border-border1 bg-white px-2 py-3">
-                          <Text
-                            style={{
-                              flex: 1,
-                              fontSize: 14,
-                              fontFamily: 'Poppins',
-                              color: '#151E26',
-                            }}>
-                            {action}
-                          </Text>
-                        </Box>
-                      );
-                    }}
-                    showsVerticalScrollIndicator={false}
-                    dropdownStyle={{
-                      backgroundColor: '#E9ECEF',
-                      borderRadius: 8,
-                    }}
-                  />
-                )}
-              </Box>
-            </Box>
-          </Box>
-        </Box>
-        {task?.leadId ? (
-          <TouchableOpacity
+          </T>
+          {task.description ? (
+            <T style={{marginTop: 6}}>{`${task.description}`}</T>
+          ) : null}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              marginTop: 14,
+              paddingTop: 12,
+              borderTopWidth: 1,
+              borderTopColor: palette.line,
+            }}>
+            <History size={14} color={palette.faint} />
+            <T variant="caption">
+              Last updated {moment(task.updatedAt).format('DD MMM, hh:mm A')}
+            </T>
+          </View>
+        </Card>
+
+        {/* Details */}
+        <Card style={{paddingVertical: 6}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12}}>
+            <Avatar name={user?.name || 'NA'} size={36} />
+            <View style={{flex: 1, minWidth: 0}}>
+              <T variant="caption">Assigned to</T>
+              <T variant="label" style={{marginTop: 1, textTransform: 'capitalize'}}>
+                {user?.name || '-'}
+              </T>
+            </View>
+          </View>
+          <InfoRow
+            icon={CalendarDays}
+            label="Created at"
+            value={moment(task.createdAt).format('DD MMM, hh:mm A')}
+          />
+          <InfoRow
+            icon={CalendarClock}
+            label="Due date"
+            value={task.dueDate ? moment(task.dueDate).format('DD MMM, YYYY') : '-'}
+          />
+        </Card>
+
+        {/* Status */}
+        <Card>
+          <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+            <T variant="heading">{locked ? 'Current status' : 'Update status'}</T>
+            {pending ? <ActivityIndicator color={palette.primary} /> : null}
+          </View>
+          {locked ? (
+            <View style={{marginTop: 12}}>
+              <Pill label={status.label} tone={status.tone} />
+              <Text style={{fontFamily: fonts.medium, fontSize: 12, color: palette.muted, marginTop: 8}}>
+                This task is closed, so its status can no longer be changed.
+              </Text>
+            </View>
+          ) : (
+            <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12}}>
+              {STATUS_OPTIONS.map(s => (
+                <Chip
+                  key={s}
+                  label={taskStatusMeta(s).label}
+                  active={task.status === s}
+                  onPress={() => _onHandleStatusChange(s)}
+                />
+              ))}
+            </View>
+          )}
+        </Card>
+      </ScrollView>
+
+      {task?.leadId ? (
+        <ActionBar>
+          <Button
+            label="View associated lead"
+            variant="ink"
+            loading={isLoading}
             onPress={() => {
               setLead(data);
               router.push('/screens/leadDetailFromTask');
             }}
-            className="mx-4 flex-1 items-center justify-between rounded-lg bg-blue px-4 py-3">
-            {isLoading ? (
-              <ActivityIndicator color={'white'} />
-            ) : (
-              <Text className="font-semibold text-white">
-                View Associated Lead
-              </Text>
-            )}
-          </TouchableOpacity>
-        ) : null}
-      </Box>
-    </ScrollView>
+            style={{flex: 1}}
+          />
+        </ActionBar>
+      ) : null}
+    </View>
   );
 };

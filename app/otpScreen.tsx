@@ -1,14 +1,16 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
-  TouchableOpacity,
-  ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextStyle,
+  View,
+  ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
-import {iconRegistry} from '~/components/navigation/TabBarIcon';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
 import {useLocalSearchParams, useRouter} from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import OTPTextInput from 'react-native-otp-textinput';
 import {useGetOtp, useVerifyOtp} from '~/services';
 import {
@@ -19,8 +21,10 @@ import {
 } from '~/lib/Toast';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {CircleHelp} from 'lucide-react-native';
-import {APP_CONFIG} from '~/lib/appConfig';
+import {CircleHelp, Clock, Smartphone, RotateCw} from 'lucide-react-native';
+import {fonts, palette, radius} from '~/lib/theme';
+import {Button, InkHeader, T} from '~/components/ds';
+import {FIELD_BG, TextLink} from '~/components/auth/AuthKit';
 
 export default function OtpScreen() {
   const [otp, setOtp] = useState<string>('');
@@ -127,84 +131,141 @@ export default function OtpScreen() {
     mutate(payload);
   }
   const insets = useSafeAreaInsets();
+  const {width} = useWindowDimensions();
+  // 6 boxes + 5 gaps (8px) inside 24px side padding
+  const boxWidth = Math.min(52, Math.floor((width - 48 - 5 * 8) / 6));
+  // Library ka prop ViewStyle hai, par TextInput pe lagta hai — font bhi chalega
+  const otpBoxStyle = {
+    width: boxWidth,
+    height: 60,
+    margin: 0,
+    borderWidth: 1.5,
+    borderBottomWidth: 1.5,
+    borderRadius: radius.md,
+    backgroundColor: FIELD_BG,
+    fontFamily: fonts.extrabold,
+    fontSize: 24,
+    color: palette.text,
+  } as TextStyle as ViewStyle;
+  const timeLeft = `${Math.floor(resendButtonDisabledTime / 60)
+    .toString()
+    .padStart(2, '0')}:${(resendButtonDisabledTime % 60)
+    .toString()
+    .padStart(2, '0')}`;
+
   return (
-    <ImageBackground
-      className="flex-1"
-      style={{marginTop: insets.top}}
-      source={iconRegistry.bgImg}
-      resizeMode="cover">
-      <Box className="h-15 flex-row items-center justify-between border-b-[0.5px] border-b-border3 bg-white p-4">
-        <Box className="flex-row items-center">
-          <TouchableOpacity
-            className="h-[40px] w-[40px] items-start justify-center"
-            onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} />
-          </TouchableOpacity>
-          <Text className="ml-3 text-lg font-normal">
-            {route?.id === 'password' ? 'Reset Password' : 'Phone Verification'}
-          </Text>
-        </Box>
-        <TouchableOpacity className="flex-row items-center rounded-full border-[0.5px] border-header px-2"
-        onPress={()=>router.navigate('/support')}>
-          <CircleHelp size={12} />
-          <Text className="ml-1 text-sm font-normal">Need Help?</Text>
-        </TouchableOpacity>
-      </Box>
-      <Box className="mt-5 px-4">
-        <Text className="font-cBold text-3xl">
-          Enter the 6 digit pin to verify
-        </Text>
-        <OTPTextInput
-          handleTextChange={val => setupOtp(val)}
-          inputCount={6}
-          keyboardType="numeric"
-          containerStyle={{marginTop: 20}}
-          tintColor={APP_CONFIG.colors.accent}
-          offTintColor="#EBE7FF"
-          ref={inputRef}
-          textInputStyle={{
-            borderWidth: 1,
-            borderRadius: 10,
-            height: 52,
-            width: 44,
-          }}
-          autoFocus={true}
-        />
-        {resendButtonDisabledTime > 0 ? (
-          <Box className="mt-5 flex-row items-center">
-            <Text className="text-lg font-normal text-lightGrey">
-              Didn't receive it? Retry in{' '}
-            </Text>
-            <Text className="text-lg font-normal text-blue">{`${Math.floor(
-              resendButtonDisabledTime / 60,
-            )
-              .toString()
-              .padStart(2, '0')}:${(resendButtonDisabledTime % 60)
-              .toString()
-              .padStart(2, '0')}`}</Text>
-          </Box>
-        ) : (
-          <TouchableOpacity
-            className="mt-5 items-center"
-            onPress={handleResend}>
-            {isPending ? (
-              <ActivityIndicator />
-            ) : (
-              <Text className="text-lg font-medium text-blue">Resent OTP</Text>
-            )}
-          </TouchableOpacity>
-        )}
-      </Box>
-      <TouchableOpacity
-        className={`absolute bottom-2 left-4 h-[54px] w-[93%] items-center justify-center rounded-full bg-blue ${!enableBtn && 'opacity-50'}`}
-        onPress={handleVerify}
-        disabled={!enableBtn}>
-        {verifyLoading ? (
-          <ActivityIndicator size="small" color="white" />
-        ) : (
-          <Text className="text-xl font-semibold text-white">Verify Now</Text>
-        )}
-      </TouchableOpacity>
-    </ImageBackground>
+    <View style={{flex: 1, backgroundColor: palette.surface}}>
+      <InkHeader
+        compact
+        title={route?.id === 'password' ? 'Reset Password' : 'Phone Verification'}
+        onBack={() => router.back()}
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Need help? Open support"
+            onPress={() => router.navigate('/support')}
+            style={({pressed}) => ({
+              height: 44,
+              paddingHorizontal: 14,
+              borderRadius: 14,
+              backgroundColor: palette.inkSoft,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              opacity: pressed ? 0.8 : 1,
+            })}>
+            <CircleHelp size={16} color="#fff" />
+            <T variant="caption" color="#fff" style={{fontFamily: fonts.bold, fontSize: 13}}>
+              Need Help?
+            </T>
+          </Pressable>
+        }
+      />
+      <KeyboardAvoidingView
+        style={{flex: 1}}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: 24,
+            paddingTop: 28,
+            paddingBottom: Math.max(insets.bottom, 16) + 12,
+          }}>
+          <View
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 24,
+              backgroundColor: palette.primarySoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Smartphone size={32} color={palette.primaryText} strokeWidth={1.8} />
+          </View>
+          <T variant="title" style={{marginTop: 20, fontSize: 28, lineHeight: 34}}>
+            Verify your number
+          </T>
+          <T style={{marginTop: 8, fontSize: 15, lineHeight: 22, color: palette.muted}}>
+            Enter the 6 digit pin to verify
+            {route?.number ? (
+              <>
+                {' sent to '}
+                <T style={{fontFamily: fonts.bold, fontSize: 15, color: palette.text}}>{route.number}</T>
+              </>
+            ) : null}
+          </T>
+
+          <OTPTextInput
+            handleTextChange={val => setupOtp(val)}
+            inputCount={6}
+            keyboardType="numeric"
+            containerStyle={{marginTop: 30, justifyContent: 'space-between'}}
+            tintColor={palette.primary}
+            offTintColor={palette.border}
+            ref={inputRef}
+            textInputStyle={otpBoxStyle}
+            autoFocus={true}
+          />
+
+          {resendButtonDisabledTime > 0 ? (
+            <View style={{marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 8}}>
+              <Clock size={17} color={palette.primaryText} />
+              <T style={{fontSize: 14, color: palette.muted}}>Didn't receive it? Retry in</T>
+              <T style={{fontFamily: fonts.bold, fontSize: 14, color: palette.text}}>{timeLeft}</T>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleResend}
+              disabled={isPending}
+              style={{marginTop: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8}}>
+              {isPending ? (
+                <ActivityIndicator color={palette.primaryText} />
+              ) : (
+                <>
+                  <RotateCw size={17} color={palette.primaryText} />
+                  <T style={{fontFamily: fonts.bold, fontSize: 14, color: palette.primaryText}}>Resend OTP</T>
+                </>
+              )}
+            </Pressable>
+          )}
+
+          <Button
+            label="Verify Now"
+            variant="ink"
+            onPress={handleVerify}
+            disabled={!enableBtn}
+            loading={verifyLoading}
+            style={{height: 56, marginTop: 'auto'}}
+          />
+          <View style={{marginTop: 16, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4}}>
+            <T style={{fontSize: 13, color: palette.muted}}>Need help?</T>
+            <TextLink label="Contact support" onPress={() => router.navigate('/support')} />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }

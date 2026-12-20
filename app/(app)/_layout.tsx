@@ -134,6 +134,9 @@ export function MainDrawer() {
           width: '76%',
         },
         headerShown: false,
+        // Redesign: hamburger hata diya (Profile avatar se khulta hai), isliye
+        // drawer galti se swipe se na khule
+        swipeEnabled: false,
       }}></Drawer>
   );
 }

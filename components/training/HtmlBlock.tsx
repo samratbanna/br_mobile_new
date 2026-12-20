@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Linking} from 'react-native';
 import WebView from 'react-native-webview';
+import {palette} from '~/lib/theme';
 
 /**
  * Text session ka HTML (admin ke editor se) — apni height ke saath, taaki
@@ -10,10 +11,12 @@ export const HtmlBlock = ({html}: {html: string}) => {
   const [height, setHeight] = useState(120);
   const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
-body{margin:0;padding:0;font-family:-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#262626;word-wrap:break-word}
-img,video,iframe{max-width:100%;height:auto;border-radius:8px}
-a{color:#2563eb}
-h1,h2,h3{line-height:1.3}
+body{margin:0;padding:0;font-family:-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:${palette.body};word-wrap:break-word}
+img,video,iframe{max-width:100%;height:auto;border-radius:14px}
+a{color:${palette.primaryText};font-weight:600}
+h1,h2,h3{line-height:1.3;color:${palette.text};letter-spacing:-0.01em}
+blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid ${palette.primary};background:${palette.primarySoft};border-radius:10px}
+ul,ol{padding-left:22px}
 </style></head><body><div id="c">${html || '<p>No content</p>'}</div>
 <script>
 function send(){window.ReactNativeWebView.postMessage(String(document.getElementById('c').scrollHeight+16));}

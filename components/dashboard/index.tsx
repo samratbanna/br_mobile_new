@@ -1,332 +1,180 @@
 import {filter, find, sumBy} from 'lodash';
-import React, {useMemo} from 'react';
-import Svg from 'react-native-svg';
-import {Box} from '~/components/ui/box';
+import React, {useMemo, useState} from 'react';
+import {View} from 'react-native';
+import {useRouter} from 'expo-router';
+import {CalendarDays, ClipboardCheck, GraduationCap, UsersRound} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
-import {getDashboardData, getTeamDashboardData, getTeamList} from '~/services';
-import {VictoryPie} from 'victory-native';
-import {Text} from '../ui/text';
-import { LeadStatus } from '~/lib/constants';
+import {getDashboardData, getTeamDashboardData} from '~/services';
+import {LeadStatus} from '~/lib/constants';
+import {formatINR, palette, tones} from '~/lib/theme';
+import {Card, Donut, IconTile, LegendRow, Pill, Segmented, SectionHeader, Stat, T} from '~/components/ds';
+import {Pressable} from 'react-native';
 
-export const Dashboard = () => {
+export type Period = 'today' | 'total';
+
+/** Dashboard API ka data → screen pe dikhne wale numbers (logic pehle jaisa) */
+export function useDashboardStats() {
   const {user} = useSessionContext();
-  const {data: dashboardData, isLoading} = getDashboardData({
-    staffId: user?._id,
-  });
-  const {data: teamList, isLoading: teamLoading} = getTeamList({
-    staffId: user?._id,
-  });
-  const params = useMemo(() => {
-    if (user?.role !== 'TRAINER') {
-      if (user?.role === 'GROWTH_PARTNER') {
-        return {staffId: user?._id};
-      } else {
-        return {staffId: user?._id};
-      }
-    } else {
-      return {staffId: user?._id};
-    }
-  }, [user]);
+  const {data: dashboardData, isLoading} = getDashboardData({staffId: user?._id});
+  const {data: teamDashBoardData, isLoading: teamLoading} = getTeamDashboardData({staffId: user?._id});
 
-  const {data: teamDashBoardData, isLoading: loading} = getTeamDashboardData({
-    staffId: user?._id,
-  });
-  console.log('teamDashBoardData', teamDashBoardData);
-
-  const finalDashboardData = useMemo(() => {
-    if (dashboardData) {
-      const todayLead =
-        sumBy(
-          dashboardData.todayLead,
-          (lead: {leadCount: any}) => lead.leadCount,
-        ) ?? 0;
-      const todayConverted = find(
-        dashboardData.todayLead,
-        (lead: {_id: boolean}) => lead._id === true,
-      )?.leadCount ?? 0;
-      const totalLead =
-        sumBy(
-          dashboardData.totalLead,
-          (lead: {leadCount: any}) => lead.leadCount,
-        ) ?? 0;
-      const totalConverted =
-        find(
-          dashboardData.totalLead,
-          (lead: {_id: boolean}) => lead._id === true,
-        )?.leadCount ?? 0;
-      const totalCommission =
-        find(
-          dashboardData.totalAmount,
-          (lead: {_id: string}) => lead._id === 'CREDIT',
-        )?.totalEarn ?? 0;
-      const totalPaidCommission =
-        find(
-          dashboardData.totalAmount,
-          (lead: {_id: string}) => lead._id === 'DEBIT',
-        )?.totalEarn ?? 0;
-      const todayCommission =
-        find(
-          dashboardData.todayTotalAmount,
-          (lead: {_id: string}) => lead._id === 'CREDIT',
-        )?.totalEarn ?? 0;
-      const todayPaidCommission =
-        find(
-          dashboardData.todayTotalAmount,
-          (lead: {_id: string}) => lead._id === 'DEBIT',
-        )?.totalEarn ?? 0;
-      const d = {
-        todayLead,
-        todayConverted,
-        totalLead,
-        totalConverted,
-        totalCommission,
-        todayCommission,
-        totalPaidCommission,
-        todayPaidCommission,
-      };
-      return d;
-    } else {
-      return {
-        todayLead: 0,
-        todayConverted: 0,
-        totalLead: 0,
-        totalConverted: 0,
-        totalCommission: 0,
-        todayCommission: 0,
-        totalPaidCommission: 0,
-        todayPaidCommission: 0,
-      };
-    }
+  const stats = useMemo(() => {
+    const d = dashboardData || {};
+    const sumLeads = (list: any) => sumBy(list, (l: {leadCount: any}) => l.leadCount) ?? 0;
+    const converted = (list: any) => find(list, (l: {_id: boolean}) => l._id === true)?.leadCount ?? 0;
+    const amount = (list: any, type: 'CREDIT' | 'DEBIT') =>
+      find(list, (l: {_id: string}) => l._id === type)?.totalEarn ?? 0;
+    return {
+      today: {
+        leads: sumLeads(d.todayLead) || 0,
+        converted: converted(d.todayLead),
+        earned: amount(d.todayTotalAmount, 'CREDIT'),
+        paid: amount(d.todayTotalAmount, 'DEBIT'),
+      },
+      total: {
+        leads: sumLeads(d.totalLead) || 0,
+        converted: converted(d.totalLead),
+        earned: amount(d.totalAmount, 'CREDIT'),
+        paid: amount(d.totalAmount, 'DEBIT'),
+      },
+    };
   }, [dashboardData]);
-  console.log('finalDashboardData', finalDashboardData);
 
-  //team final report
-  const teamFinalReport = React.useMemo(() => {
-    if (teamDashBoardData) {
-      const TotalLead = sumBy(teamDashBoardData, team => team.count);
-      console.log('TotalLead', TotalLead);
-      
-      const InBucket = sumBy(
-        filter(teamDashBoardData, data => data?.status === 'PENDING'),
-        team => team.count,
-      );
-      const converted = sumBy(
-        filter(
-          teamDashBoardData,
-          data => data?.status === LeadStatus?.CONVERTED,
-        ),
-        team => team.count,
-      );
-      const followup = sumBy(
-        filter(
-          teamDashBoardData,
-          data =>
-            data?.status === LeadStatus.FOLLOWUP ||
-            data?.status === LeadStatus?.RINGING ||
-            data?.status === LeadStatus?.NON_CONTACTABLE,
-        ),
-        team => team.count,
-      );
-      const meeting = sumBy(
-        filter(
-          teamDashBoardData,
-          data =>
-            data?.status === LeadStatus.MEETING_SCHEDULED ||
-            data?.status === LeadStatus.DEMO_SCHEDULED,
-        ),
-        team => team.count,
-      );
-      const rejected = sumBy(
-        filter(
-          teamDashBoardData,
-          data =>
-            data?.status === LeadStatus.WRONG_NUMBER ||
-            data?.status === LeadStatus.REJECTED ||
-            data?.status === LeadStatus.DUPLICATE ||
-            data?.status === LeadStatus.NON_CONTACTABLE,
-        ),
-        team => team.count,
-      );
-      return {
-        total: TotalLead,
-        bucket: InBucket,
-        followup,
-        meeting,
-        rejected,
-        converted,
-      };
-    }
+  const team = useMemo(() => {
+    const t = teamDashBoardData || [];
+    const count = (statuses: string[]) =>
+      sumBy(
+        filter(t, (x: any) => statuses.includes(x?.status)),
+        (x: any) => x.count,
+      ) || 0;
+    return {
+      total: sumBy(t, (x: any) => x.count) || 0,
+      bucket: count([LeadStatus.PENDING]),
+      followup: count([LeadStatus.FOLLOWUP, LeadStatus.RINGING, LeadStatus.NON_CONTACTABLE]),
+      meeting: count([LeadStatus.MEETING_SCHEDULED, LeadStatus.DEMO_SCHEDULED]),
+      rejected: count([LeadStatus.WRONG_NUMBER, LeadStatus.REJECTED, LeadStatus.DUPLICATE]),
+      converted: count([LeadStatus.CONVERTED]),
+    };
   }, [teamDashBoardData]);
-  console.log('teamFinalReport', teamFinalReport);
-  
 
+  return {stats, team, isLoading: isLoading || teamLoading};
+}
+
+const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%');
+
+/** Hero numbers shown inside the dark header */
+export function DashboardHero({
+  period,
+  onPeriod,
+  stats,
+}: {
+  period: Period;
+  onPeriod: (p: Period) => void;
+  stats: ReturnType<typeof useDashboardStats>['stats'];
+}) {
+  const s = stats[period];
   return (
-    <Box className="flex-1 pb-20">
-      <Text className="mt-5 font-semibold text-xl">Today Overview</Text>
-      <Box className="mt-2 rounded-xl border-[1px] border-border1 bg-white">
-        <Box className="flex-row items-center">
-          <TodayLeadGraph
-            total={finalDashboardData?.todayLead}
-            converted={finalDashboardData?.todayConverted}
-          />
-          <Box>
-            <Box className="h-2 w-8 rounded-full bg-[#CCCCCC]" />
-            <Text className="mt-1 text-sm text-graniteGray">Total Lead</Text>
-            <Text className="font-semibold text-xl">{`${finalDashboardData?.todayLead}`}</Text>
-            <Box className="mt-4 h-2 w-8 rounded-full bg-[#4CAF50]" />
-            <Text className="mt-1 text-sm text-graniteGray">
-              Total Converted
-            </Text>
-            <Text className="font-semibold text-xl">{`${finalDashboardData?.todayConverted}`}</Text>
-          </Box>
-        </Box>
-      </Box>
-      <Text className="mt-4 font-semibold text-xl">Total Overview</Text>
-      <Box className="mt-2 rounded-xl border-[1px] border-border1 bg-white">
-        <Box className="flex-row items-center">
-          <TodayLeadGraph
-            total={finalDashboardData?.totalLead}
-            converted={finalDashboardData?.totalConverted}
-          />
-          <Box>
-            <Box className="h-2 w-8 rounded-full bg-[#CCCCCC]" />
-            <Text className="mt-1 text-sm text-graniteGray">Total Lead</Text>
-            <Text className="font-semibold text-xl">{`${finalDashboardData?.totalLead}`}</Text>
-            <Box className="mt-4 h-2 w-8 rounded-full bg-[#4CAF50]" />
-            <Text className="mt-1 text-sm text-graniteGray">
-              Total Converted
-            </Text>
-            <Text className="font-semibold text-xl">{`${finalDashboardData?.totalConverted}`}</Text>
-          </Box>
-        </Box>
-      </Box>
-      <Text className="mt-4 font-semibold text-xl">Team Overview</Text>
-      <Box className="mt-2 rounded-xl border-[1px] border-border1 bg-white">
-        <Box className="flex-row items-center">
-          <TeamGraph {...teamFinalReport} />
-          <Box>
-            <GraphCons
-              color={'#B0BEC5'}
-              title={'Total Lead'}
-              value={teamFinalReport?.total}
-            />
-            <GraphCons
-              color={'#5C6BC0'}
-              title={'In Bucket'}
-              value={teamFinalReport?.bucket}
-            />
-            <GraphCons
-              color={'#9575CD'}
-              title={'In Followup'}
-              value={teamFinalReport?.followup}
-            />
-            <GraphCons
-              color={'#FFA726'}
-              title={'In Meeting'}
-              value={teamFinalReport?.meeting}
-            />
-            <GraphCons
-              color={'#EF5350'}
-              title={'Rejected'}
-              value={teamFinalReport?.rejected}
-            />
-            <GraphCons
-              color={'#66BB6A'}
-              title={'Converted'}
-              value={teamFinalReport?.converted}
-            />
-          </Box>
-        </Box>
-      </Box>
-    </Box>
-  );
-};
-const GraphCons = ({color, title, value}: any) => {
-  return (
-    <Box className="flex-row items-center mt-2">
-      <Box className="h-4 w-4 rounded-full" style={{backgroundColor: color}} />
-      <Text className="ml-2 text-sm text-graniteGray">{title}</Text>
-      <Text className="ml-2 font-medium text-sm">{`${value}`}</Text>
-    </Box>
+    <View style={{marginTop: 22}}>
+      <Segmented
+        tone="dark"
+        value={period}
+        onChange={onPeriod}
+        options={[
+          {label: 'Today', value: 'today'},
+          {label: 'All time', value: 'total'},
+        ]}
+      />
+      <T variant="caption" color={palette.inkMuted} style={{marginTop: 22, fontSize: 13}}>
+        Commission earned · {period === 'today' ? 'today' : 'all time'}
+      </T>
+      <T variant="display" color="#fff" style={{marginTop: 4}} numberOfLines={1} adjustsFontSizeToFit>
+        {formatINR(s.earned)}
+      </T>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8}}>
+        <View style={{backgroundColor: palette.inkSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5}}>
+          <T variant="caption" color={palette.inkMuted}>
+            Paid out <T variant="caption" color="#fff">{formatINR(s.paid)}</T>
+          </T>
+        </View>
+      </View>
+    </View>
   );
 }
 
-export const TeamGraph = ({
-  total,
-  bucket,
-  followup,
-  meeting,
-  rejected,
-  converted,
-}: any) => {
-  const bucketProgress = total <= 0 ? 0 : (bucket / total) * 100;
-  const followupProgress = total <= 0 ? 0 : (followup / total) * 100;
-  const meetingProgress = total <= 0 ? 0 : (meeting / total) * 100;
-  const rejectedProgress = total <= 0 ? 0 : (rejected / total) * 100;
-  const convertedProgress = total <= 0 ? 0 : (converted / total) * 100;
-  const totalProgress =
-    total <= 0
-      ? 0
-      : (total - bucket - followup - meeting - rejected - converted) / total;
+/** White card overlapping the header: leads / converted / conversion */
+export function DashboardStatsCard({stats, period}: {stats: ReturnType<typeof useDashboardStats>['stats']; period: Period}) {
+  const s = stats[period];
   return (
-    <Box className="items-center justify-center">
-      <Svg width={180} height={180}>
-        <VictoryPie
-          standalone={false}
-          width={180}
-          height={180}
-          data={[
-            {x: 'TotalLead', y: totalProgress},
-            {x: 'Bucket', y: bucketProgress},
-            {x: 'Followup', y: followupProgress},
-            {x: 'Meeting', y: meetingProgress},
-            {x: 'Rejected', y: rejectedProgress},
-            {x: 'Converted', y: convertedProgress},
-          ]}
-          innerRadius={55}
-          padAngle={0}
-          colorScale={[
-            '#B0BEC5',
-            '#5C6BC0',
-            '#9575CD',
-            '#FFA726',
-            '#EF5350',
-            '#66BB6A',
-          ]}
-          labels={() => null}
-        />
-      </Svg>
-      <Box style={{position: 'absolute', alignItems: 'center'}}>
-        <Text className="text-sm text-graniteGray">Total Lead</Text>
-        <Text className="font-semibold text-lg text-header">{total}</Text>
-      </Box>
-    </Box>
+    <Card style={{flexDirection: 'row', paddingVertical: 18, paddingHorizontal: 8}}>
+      <Stat value={s.leads} label="Leads" />
+      <View style={{width: 1, backgroundColor: palette.line}} />
+      <Stat value={s.converted} label="Converted" color={palette.primaryText} />
+      <View style={{width: 1, backgroundColor: palette.line}} />
+      <Stat value={pct(s.converted, s.leads)} label="Conversion" />
+    </Card>
   );
-};
+}
 
-export const TodayLeadGraph = ({total, converted}: any) => {
-  const progress = total <= 0 ? 0 : (converted / total) * 100;
+export function QuickActions() {
+  const router = useRouter();
+  const items = [
+    {label: 'My leads', icon: UsersRound, tone: 'success' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/leads')},
+    {label: 'Tasks', icon: ClipboardCheck, tone: 'info' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/task')},
+    {label: 'Meetings', icon: CalendarDays, tone: 'warn' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/meeting')},
+    {label: 'Learn', icon: GraduationCap, tone: 'pink' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/videos')},
+  ];
   return (
-    <Box className="items-center justify-center">
-      <Svg width={180} height={180}>
-        <VictoryPie
-          standalone={false}
-          width={180}
-          height={180}
-          data={[
-            {x: 'TotalLead', y: 100 - progress},
-            {x: 'Converted', y: progress},
-          ]}
-          innerRadius={55}
-          padAngle={0}
-          colorScale={['#CCCCCC', '#4CAF50']}
-          labels={() => null}
-        />
-      </Svg>
-      <Box style={{position: 'absolute', alignItems: 'center'}}>
-        <Text className="text-sm text-graniteGray">Total Lead</Text>
-        <Text className="font-semibold text-lg text-header">{total}</Text>
-      </Box>
-    </Box>
+    <View style={{flexDirection: 'row'}}>
+      {items.map(i => (
+        <Pressable
+          key={i.label}
+          accessibilityRole="button"
+          onPress={i.go}
+          style={({pressed}) => ({flex: 1, alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1})}>
+          <IconTile icon={i.icon} tone={i.tone} size={56} />
+          <T variant="caption" color={palette.body}>
+            {i.label}
+          </T>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function TeamPipelineCard({team, onSeeAll}: {team: ReturnType<typeof useDashboardStats>['team']; onSeeAll?: () => void}) {
+  const rows = [
+    {label: 'In bucket', value: team.bucket, color: tones.neutral.solid},
+    {label: 'Follow-up', value: team.followup, color: tones.info.solid},
+    {label: 'Meeting / demo', value: team.meeting, color: tones.warn.solid},
+    {label: 'Rejected', value: team.rejected, color: tones.danger.solid},
+    {label: 'Converted', value: team.converted, color: palette.primary},
+  ];
+  return (
+    <Card>
+      <SectionHeader title="Team pipeline" action={onSeeAll ? 'See all' : undefined} onAction={onSeeAll} />
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 16}}>
+        <Donut segments={rows} centerValue={team.total} centerLabel="total leads" />
+        <View style={{flex: 1, gap: 11}}>
+          {rows.map(r => (
+            <LegendRow key={r.label} {...r} />
+          ))}
+        </View>
+      </View>
+      {team.total === 0 ? (
+        <Pill label="No team leads yet" style={{marginTop: 14}} />
+      ) : null}
+    </Card>
+  );
+}
+
+/** Kept for any old import: the full dashboard body below the header */
+export const Dashboard = () => {
+  const [period, setPeriod] = useState<Period>('today');
+  const {stats, team} = useDashboardStats();
+  return (
+    <View style={{gap: 20}}>
+      <DashboardStatsCard stats={stats} period={period} />
+      <TeamPipelineCard team={team} />
+    </View>
   );
 };

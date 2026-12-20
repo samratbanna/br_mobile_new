@@ -1,10 +1,31 @@
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Pressable, View} from 'react-native';
 import {useRouter} from 'expo-router';
-import {ChevronRight, Gift, MessageCircle, Share2} from 'lucide-react-native';
+import Svg, {Path, Rect} from 'react-native-svg';
+import {MessageCircle, Share2} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useMyWallet, useReferralMe} from '~/services/referral.service';
-import {BRAND, C, F, inr, leadInviteMessage, shareOnWhatsApp, shareText} from './ui';
+import {Button, T} from '~/components/ds';
+import {formatINR, palette} from '~/lib/theme';
+import {leadInviteMessage, shareOnWhatsApp, shareText} from './ui';
+
+/** Drawn gift illustration in brand colours */
+function GiftArt() {
+  return (
+    <Svg width={88} height={88} viewBox="0 0 96 96" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Rect x={14} y={40} width={68} height={46} rx={10} fill={palette.primary} />
+      <Rect x={8} y={28} width={80} height={18} rx={8} fill={palette.ink} />
+      <Rect x={42} y={28} width={12} height={58} fill={palette.highlight} />
+      <Path
+        d="M48 28c-6-14-24-16-24-5 0 7 14 5 24 5zM48 28c6-14 24-16 24-5 0 7-14 5-24 5z"
+        fill="none"
+        stroke={palette.ink}
+        strokeWidth={4}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 
 /**
  * Home pe Refer & Earn — sirf referral partner ko (org pe Revenue Share on +
@@ -23,84 +44,41 @@ export const ReferralHomeCard = () => {
   const msg = leadLink ? leadInviteMessage(leadLink, user?.name) : '';
 
   return (
-    <Pressable onPress={() => router.push('/screens/referral')} style={({pressed}) => [st.card, pressed && {opacity: 0.92}]}>
-      <View style={st.glow} />
-      <View style={st.row}>
-        <View style={st.icon}>
-          <Gift size={18} color={BRAND} />
-        </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Open Refer and Earn"
+      onPress={() => router.push('/screens/referral')}
+      style={({pressed}) => ({
+        backgroundColor: palette.primarySoft,
+        borderRadius: 22,
+        padding: 20,
+        opacity: pressed ? 0.92 : 1,
+      })}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
         <View style={{flex: 1}}>
-          <Text style={st.title}>Refer & Earn</Text>
-          <Text style={st.sub}>Share your link, get leads, earn revenue share</Text>
+          <T variant="overline" color={palette.primaryText}>
+            Refer & Earn
+          </T>
+          <T variant="heading" style={{marginTop: 6, lineHeight: 23}}>
+            {formatINR(w.available)} ready to withdraw
+          </T>
+          <T style={{marginTop: 4, fontSize: 13}}>Total earned {formatINR(w.earnedLifetime)}</T>
         </View>
-        <ChevronRight size={20} color={C.white} />
-      </View>
-      <View style={st.stats}>
-        <View style={{flex: 1}}>
-          <Text style={st.label}>Available</Text>
-          <Text style={st.value}>{inr(w.available)}</Text>
-        </View>
-        <View style={{flex: 1}}>
-          <Text style={st.label}>Total earned</Text>
-          <Text style={st.value}>{inr(w.earnedLifetime)}</Text>
-        </View>
+        <GiftArt />
       </View>
       {msg ? (
-        <View style={st.actions}>
-          <Pressable onPress={() => shareOnWhatsApp(msg)} style={[st.action, {backgroundColor: '#25D366'}]}>
-            <MessageCircle size={16} color={C.white} />
-            <Text style={st.actionText}>WhatsApp</Text>
-          </Pressable>
-          <Pressable onPress={() => shareText(msg)} style={[st.action, {backgroundColor: 'rgba(255,255,255,0.2)'}]}>
-            <Share2 size={16} color={C.white} />
-            <Text style={st.actionText}>Share link</Text>
-          </Pressable>
+        <View style={{flexDirection: 'row', gap: 8, marginTop: 14}}>
+          <Button label="Share link" icon={Share2} size="md" onPress={() => shareText(msg)} style={{flex: 1}} />
+          <Button
+            label="WhatsApp"
+            icon={MessageCircle}
+            size="md"
+            variant="outline"
+            onPress={() => shareOnWhatsApp(msg)}
+            style={{flex: 1}}
+          />
         </View>
       ) : null}
     </Pressable>
   );
 };
-
-const st = StyleSheet.create({
-  card: {backgroundColor: BRAND, borderRadius: 20, padding: 16, marginTop: 14, overflow: 'hidden'},
-  glow: {
-    position: 'absolute',
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    top: -70,
-    right: -40,
-  },
-  row: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  icon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: C.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {fontFamily: F.bold, fontSize: 17, color: C.white},
-  sub: {fontFamily: F.medium, fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 1},
-  stats: {
-    flexDirection: 'row',
-    marginTop: 14,
-    backgroundColor: 'rgba(0,0,0,0.12)',
-    borderRadius: 12,
-    padding: 12,
-  },
-  label: {fontFamily: F.medium, fontSize: 12, color: 'rgba(255,255,255,0.75)'},
-  value: {fontFamily: F.bold, fontSize: 18, color: C.white, marginTop: 2},
-  actions: {flexDirection: 'row', gap: 10, marginTop: 12},
-  action: {
-    flex: 1,
-    height: 40,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  actionText: {fontFamily: F.bold, fontSize: 14, color: C.white},
-});

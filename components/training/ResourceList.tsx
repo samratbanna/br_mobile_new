@@ -1,5 +1,5 @@
 import React from 'react';
-import {TouchableOpacity} from 'react-native';
+import {Pressable, Text, View} from 'react-native';
 import {Image} from 'expo-image';
 import {useRouter} from 'expo-router';
 import {
@@ -10,8 +10,8 @@ import {
   Presentation,
   Share2,
 } from 'lucide-react-native';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
+import {IconButton, T} from '~/components/ds';
+import {fonts, palette, radius, shadows, tones, ToneName} from '~/lib/theme';
 import {
   VIEWABLE_RESOURCE_TYPES,
   canShareResource,
@@ -21,6 +21,7 @@ import {
 } from '~/lib/training';
 
 const iconOf = (type: string) => (type === 'IMAGE' ? ImageIcon : type === 'DOC' ? Presentation : FileText);
+const toneOf = (type: string): ToneName => (type === 'IMAGE' ? 'pink' : type === 'DOC' ? 'warn' : 'info');
 
 /** PDF / image viewer me; PPT / Word download (admin ne chalu rakha ho to) */
 export const useOpenResource = () => {
@@ -42,86 +43,109 @@ export const useOpenResource = () => {
   };
 };
 
-export const ResourceRow = ({resource, onOpen}: {resource: any; onOpen: (r: any) => void}) => {
+export const ResourceRow = ({
+  resource,
+  onOpen,
+  first,
+}: {
+  resource: any;
+  onOpen: (r: any) => void;
+  first?: boolean;
+}) => {
   const Icon = iconOf(resource.type);
+  const tone = tones[toneOf(resource.type)];
   const viewable = VIEWABLE_RESOURCE_TYPES.includes(resource.type);
+  const shareable = canShareResource(resource);
   return (
-    <TouchableOpacity
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${viewable ? 'Open' : 'Download'} ${resource.title}`}
       onPress={() => onOpen(resource)}
-      className="flex-row items-center border-b-[0.5px] border-border1 py-3">
-      <Box className="h-[48px] w-[48px] items-center justify-center overflow-hidden rounded-lg bg-lightPurple">
+      style={({pressed}) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 12,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: palette.line,
+        opacity: pressed ? 0.75 : 1,
+      })}>
+      <View
+        style={{
+          width: 46,
+          height: 46,
+          borderRadius: 15,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: tone.bg,
+        }}>
         {resource.thumbnail ? (
-          <Image source={{uri: resource.thumbnail}} style={{height: 48, width: 48}} contentFit="cover" />
+          <Image source={{uri: resource.thumbnail}} style={{height: 46, width: 46}} contentFit="cover" />
         ) : (
-          <Icon size={22} color="#5B4FE9" strokeWidth={1.75} />
+          <Icon size={21} color={tone.fg} strokeWidth={1.9} />
         )}
-      </Box>
-      <Box className="ml-3 flex-1">
-        <Text className="font-medium text-base text-black" numberOfLines={2}>
+      </View>
+      <View style={{flex: 1, minWidth: 0}}>
+        <Text numberOfLines={2} style={{fontFamily: fonts.bold, fontSize: 14, color: palette.text}}>
           {resource.title}
         </Text>
-        {resource.description ? (
-          <Text className="mt-0.5 text-xs text-graniteGray" numberOfLines={2}>
-            {resource.description}
-          </Text>
-        ) : (
-          <Text className="mt-0.5 text-xs text-graniteGray">
-            {viewable ? resource.type : 'Download'}
-          </Text>
-        )}
-      </Box>
-      <Box className="flex-row items-center">
-        {canShareResource(resource) && (
-          <TouchableOpacity
-            hitSlop={10}
-            className="mr-2 p-1"
-            accessibilityLabel="Share"
-            onPress={() => shareTrainingResource(resource)}>
-            <Share2 size={18} color="#616161" />
-          </TouchableOpacity>
-        )}
+        <Text numberOfLines={2} style={{fontFamily: fonts.medium, fontSize: 12, color: palette.muted, marginTop: 2}}>
+          {resource.description || (viewable ? resource.type : 'Download')}
+        </Text>
+      </View>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+        {shareable ? (
+          <IconButton icon={Share2} label="Share" size={36} onPress={() => shareTrainingResource(resource)} />
+        ) : null}
         {viewable ? (
           <>
-            {canShareResource(resource) && (
-              <TouchableOpacity
-                hitSlop={10}
-                className="mr-2 p-1"
-                accessibilityLabel="Download"
-                onPress={() => downloadTrainingResource(resource)}>
-                <Download size={18} color="#616161" />
-              </TouchableOpacity>
-            )}
-            <ChevronRight size={20} color="#616161" strokeWidth={1.5} />
+            {shareable ? (
+              <IconButton icon={Download} label="Download" size={36} onPress={() => downloadTrainingResource(resource)} />
+            ) : null}
+            <ChevronRight size={18} color={palette.faint} strokeWidth={2} />
           </>
         ) : (
-          <Download size={20} color="#616161" />
+          <Download size={18} color={palette.muted} />
         )}
-      </Box>
-    </TouchableOpacity>
+      </View>
+    </Pressable>
   );
 };
 
-/** Course resources jaisi grouped list */
+const cardStyle = {
+  backgroundColor: palette.surface,
+  borderRadius: radius.lg,
+  paddingHorizontal: 16,
+  paddingVertical: 4,
+  ...shadows.card,
+};
+
+/** Course resources jaisi grouped list — har group ek white card */
 export const ResourceList = ({resources, grouped = true}: {resources: any[]; grouped?: boolean}) => {
   const onOpen = useOpenResource();
   if (!grouped)
     return (
-      <Box>
-        {(resources || []).map(r => (
-          <ResourceRow key={r._id} resource={r} onOpen={onOpen} />
+      <View style={cardStyle}>
+        {(resources || []).map((r, i) => (
+          <ResourceRow key={r._id} resource={r} onOpen={onOpen} first={i === 0} />
         ))}
-      </Box>
+      </View>
     );
   return (
-    <Box>
+    <View style={{gap: 16}}>
       {groupResources(resources).map(g => (
-        <Box key={g.title} className="mb-4">
-          <Text className="mb-1 font-semibold text-sm uppercase text-graniteGray">{g.title}</Text>
-          {g.items.map(r => (
-            <ResourceRow key={r._id} resource={r} onOpen={onOpen} />
-          ))}
-        </Box>
+        <View key={g.title} style={{gap: 8}}>
+          <T variant="overline" style={{paddingHorizontal: 4}}>
+            {g.title}
+          </T>
+          <View style={cardStyle}>
+            {g.items.map((r, i) => (
+              <ResourceRow key={r._id} resource={r} onOpen={onOpen} first={i === 0} />
+            ))}
+          </View>
+        </View>
       ))}
-    </Box>
+    </View>
   );
 };

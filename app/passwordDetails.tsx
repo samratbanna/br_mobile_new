@@ -1,12 +1,12 @@
 import React, {useState} from 'react';
-import {TouchableOpacity, TextInput} from 'react-native';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
+import {View} from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
 import {yupResolver} from '@hookform/resolvers/yup';
 import {RequestPasswordSchema} from '~/constants/RequestPasswordSchema';
 import {useRouter} from 'expo-router';
-import { Eye, EyeOff } from 'lucide-react-native';
+import {LockKeyhole, MessageSquareText} from 'lucide-react-native';
+import {Button} from '~/components/ds';
+import {AuthField, EyeToggle} from '~/components/auth/AuthKit';
 
 export default function PasswordDetails({modal, type, token, onClose}: any) {
   const [showNewPassword, setShowNewPassword] = useState(true);
@@ -46,130 +46,86 @@ export default function PasswordDetails({modal, type, token, onClose}: any) {
   };
 
   return (
-    <Box className={`${!modal && 'h-[94%]'}`}>
+    <View style={{gap: 18}}>
       {type == 'forget' ? (
-        <Box className="mt-6">
-          <Text className="mb-2 font-normal text-lg">Enter OTP</Text>
-          <Box className="flex-row items-center justify-between rounded-md bg-white p-2">
-            <Controller
-              control={control}
-              render={({field: {onChange, value}}) => (
-                <TextInput
-                  value={value}
-                  onChangeText={onChange}
-                  className="w-[90%] font-normal"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="default"
-                  placeholder="Enter OTP"
-                  placeholderTextColor={'#8F8F8F'}
-                  maxLength={6}
-                  style={{fontFamily: 'PoppinsMedium'}}
-                />
-              )}
-              name="otp"
+        <Controller
+          control={control}
+          render={({field: {onChange, onBlur, value}}) => (
+            <AuthField
+              label="Enter OTP"
+              icon={MessageSquareText}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="default"
+              placeholder="Enter OTP"
+              maxLength={6}
+              error={(errors?.otp?.message as string) || null}
             />
-          </Box>
-        </Box>
+          )}
+          name="otp"
+        />
       ) : null}
-      <Box className={`${!modal && 'mt-6'} mt-4`}>
-        <Text className="mb-2 font-normal text-lg">New Password</Text>
-        <Box
-          className={`flex-row items-center justify-between rounded-md bg-white p-2 ${modal && 'border-[0.5px] border-border1'}`}>
-          <Controller
-            control={control}
-            render={({field: {onChange, value}}) => (
-              <TextInput
-                value={value}
-                onChangeText={onChange}
-                className="w-[90%] font-normal"
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="default"
-                placeholder="New Password"
-                secureTextEntry={showNewPassword}
-                placeholderTextColor={'#8F8F8F'}
-              />
-            )}
-            name="newPassword"
+      <Controller
+        control={control}
+        render={({field: {onChange, onBlur, value}}) => (
+          <AuthField
+            label="New Password"
+            icon={LockKeyhole}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="default"
+            placeholder="New Password"
+            secureTextEntry={showNewPassword}
+            right={<EyeToggle hidden={showNewPassword} onPress={() => setShowNewPassword(!showNewPassword)} />}
+            error={(errors?.newPassword?.message as string) || null}
           />
-          <TouchableOpacity
-            onPress={() => setShowNewPassword(!showNewPassword)}>
-            {showNewPassword ? (
-              <EyeOff size={20} color="#646464" />
-            ) : (
-              <Eye size={20} color="#646464" />
-            )}
-          </TouchableOpacity>
-        </Box>
-      </Box>
-      {errors?.newPassword?.message && (
-        <Text className="p-4 font-medium text-sm color-red">
-          {errors?.newPassword?.message}
-        </Text>
-      )}
-      <Box className={`mt-6 ${modal && 'mt-4 px-[-2px]'}`}>
-        <Text className="mb-2 font-normal text-lg">Confirm New Password</Text>
-        <Box
-          className={`flex-row items-center justify-between rounded-md bg-white p-2 ${modal && 'border-[0.5px] border-border1'}`}>
-          <Controller
-            control={control}
-            render={({field: {onChange, value}}) => (
-              <TextInput
-                value={value}
-                onChangeText={onChange}
-                className="w-[90%] font-normal"
-                autoCapitalize="none"
-                autoCorrect={false}
-                secureTextEntry={showConfirmPassword}
-                keyboardType="default"
-                placeholder="Confirm New Password"
-                placeholderTextColor={'#8F8F8F'}
-              />
-            )}
-            name="confirmPassword"
+        )}
+        name="newPassword"
+      />
+      <Controller
+        control={control}
+        render={({field: {onChange, onBlur, value}}) => (
+          <AuthField
+            label="Confirm New Password"
+            icon={LockKeyhole}
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry={showConfirmPassword}
+            keyboardType="default"
+            placeholder="Confirm New Password"
+            right={
+              <EyeToggle hidden={showConfirmPassword} onPress={() => setShowConfirmPassword(!showConfirmPassword)} />
+            }
+            error={(errors?.confirmPassword?.message as string) || null}
           />
-          <TouchableOpacity
-            onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
-            {showConfirmPassword ? (
-              <EyeOff size={20} color="#646464" />
-            ) : (
-              <Eye size={20} color="#646464" />
-            )}
-          </TouchableOpacity>
-        </Box>
-      </Box>
-      {errors?.confirmPassword?.message && (
-        <Text className="p-4 font-medium text-sm color-red">
-          {errors?.confirmPassword?.message}
-        </Text>
-      )}
+        )}
+        name="confirmPassword"
+      />
       {modal ? (
-        <TouchableOpacity
-          className={`mt-8 ${!isValid && 'opacity-50'} items-center justify-center rounded-full bg-blue p-2`}
+        <Button
+          label="Change Password"
+          variant="ink"
           onPress={handleSubmit(defaultChangePassword)}
-          disabled={!isValid}>
-          {/* {changing ? (
-            <ActivityIndicator color="white" />
-          ) : ( */}
-            <Text className="font-semibold text-xl color-white">
-              Change Password
-            </Text>
-          {/* )} */}
-        </TouchableOpacity>
+          disabled={!isValid}
+          style={{height: 56, marginTop: 6}}
+        />
       ) : (
-        <TouchableOpacity
-          className="position: absolute bottom-10 left-3 h-[48px] w-[94%] items-center justify-center rounded-full bg-blue p-2"
-          onPress={handleSubmit(changePassword)}>
-          {/* {isPending ? (
-            <ActivityIndicator color="white" />
-          ) : ( */}
-            <Text className="font-semibold text-lg color-white">
-              Change Password
-            </Text>
-          {/* )} */}
-        </TouchableOpacity>
+        <Button
+          label="Change Password"
+          variant="ink"
+          onPress={handleSubmit(changePassword)}
+          style={{height: 56, marginTop: 10}}
+        />
       )}
-    </Box>
+    </View>
   );
 }

@@ -1,16 +1,16 @@
 import React from 'react';
-import LeadTabs from '~/components/leads/leadTabs';
-import {Box} from '~/components/ui/box';
-import Header from '../header';
+import {View} from 'react-native';
+import {useRouter} from 'expo-router';
+import NetworkStatusBanner from '../networkStatus';
 import {LeadDetails} from '~/components/leads/leadDetailsFromId';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
+/** Lead detail opened from a task — same layout as the lead list detail. */
 export default () => {
-  const insets = useSafeAreaInsets();
+  const router = useRouter();
   return (
-    <Box className="flex-1" style={{marginTop: insets.top}}>
-      <Header title={'Lead Detail'} />
-      <LeadDetails />
-    </Box>
+    <View style={{flex: 1}}>
+      <LeadDetails onBack={() => router.back()} />
+      <NetworkStatusBanner top={25} />
+    </View>
   );
 };

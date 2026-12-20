@@ -1,29 +1,27 @@
 import React from 'react';
-import {Dimensions, FlatList, RefreshControl, ScrollView, TouchableOpacity} from 'react-native';
+import {Dimensions, FlatList, Pressable, RefreshControl, Text, View} from 'react-native';
 import {useRouter} from 'expo-router';
-import {ChevronRight} from 'lucide-react-native';
+import {ChevronRight, FolderOpen, GraduationCap} from 'lucide-react-native';
 import {size} from 'lodash';
 import {CommonLoader} from '~/components/commonLoader';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
-import {ProgressBar, T, Tag, TrainingThumb} from '~/components/training/ui';
+import {Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
+import {CourseTile, ProgressBar} from '~/components/training/ui';
+import {fonts, palette, shadows} from '~/lib/theme';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useTrainings} from '~/services/training.service';
 import {durationText} from '~/lib/training';
-import EmptyScreen from '../screens/emptyScreen';
 
 const SCREEN_W = Dimensions.get('screen').width;
-const HERO_W = Math.min(SCREEN_W - 48, 420);
-const GRID_GAP = 12;
-const GRID_W = (SCREEN_W - 32 - GRID_GAP) / 2;
+const HERO_W = Math.min(SCREEN_W - 32, 420);
+const HEADER_OVERLAP = 68;
 
 const isDone = (item: any) => (item.progressPercent || 0) >= 100;
 const isStarted = (item: any) => item.completedLessons > 0 || !!item.lastLessonId;
 
 /**
- * Trainings (purana Videos tab) — web ke student portal (/learn) jaisa:
- * upar "Continue learning" (jo trainings chal rahi hain), phir saari
- * trainings ka grid, har card pe progress aur Completed / Not started tag.
+ * Learn tab (purana Videos) — dark header me summary (sirf loaded data se),
+ * upar "Continue" card(s), phir saari trainings ki list: tile, sessions,
+ * progress, Done / Not started pill.
  */
 export default function TrainingsScreen() {
   const router = useRouter();
@@ -40,162 +38,201 @@ export default function TrainingsScreen() {
         })
       : open(item);
 
-  if (isLoading) return <CommonLoader />;
-  if (!size(data)) return <EmptyScreen title="No trainings yet" icon="noData" />;
+  const firstName = String(user?.name || '').trim().split(/\s+/)[0];
+  const subtitle = firstName ? `Hi, ${firstName}` : 'Your trainings';
+
+  if (isLoading)
+    return (
+      <Screen header={<InkHeader title="Learn" subtitle={subtitle} />}>
+        <CommonLoader />
+      </Screen>
+    );
+  if (!size(data))
+    return (
+      <Screen
+        scroll
+        header={<InkHeader title="Learn" subtitle={subtitle} />}
+        refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}>
+        <EmptyState
+          icon={GraduationCap}
+          title="No trainings yet"
+          subtitle="Trainings from your team will show up here."
+        />
+      </Screen>
+    );
 
   const list: any[] = data || [];
   const inProgress = list.filter(i => isStarted(i) && !isDone(i));
   const completed = list.filter(isDone).length;
+  const sessionsDone = list.reduce((s, i) => s + (Number(i.completedLessons) || 0), 0);
+  const sessionsTotal = list.reduce((s, i) => s + (Number(i.totalLessons) || 0), 0);
   // Kuch shuru na kiya ho to pehli training "Start here" ban ke upar aaye
   const hero = inProgress.length ? inProgress : list.filter(i => !isDone(i)).slice(0, 1);
-  const firstName = String(user?.name || '').trim().split(/\s+/)[0];
 
   return (
-    <ScrollView
-      style={{flex: 1, backgroundColor: 'white'}}
-      contentContainerStyle={{paddingBottom: 32}}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}>
-      <Box className="px-4 pb-4 pt-5">
-        <Text style={{fontSize: 26, fontWeight: '800', color: T.ink, letterSpacing: -0.5}}>
-          {firstName ? `Hi, ${firstName}` : 'Your trainings'}
-        </Text>
-        <Box className="mt-3 flex-row">
-          <Stat value={list.length} label="Trainings" />
-          <Stat value={inProgress.length} label="In progress" />
-          <Stat value={completed} label="Completed" tone="ok" />
-        </Box>
-      </Box>
-
+    <Screen
+      scroll
+      refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}
+      header={
+        <InkHeader title="Learn" subtitle={subtitle} overlap={hero.length ? HEADER_OVERLAP : 0}>
+          <View style={{flexDirection: 'row', gap: 10, marginTop: 16}}>
+            <HeaderStat value={`${completed}/${list.length}`} label="Trainings done" />
+            <HeaderStat value={inProgress.length} label="In progress" />
+            <HeaderStat value={`${sessionsDone}/${sessionsTotal}`} label="Sessions done" accent />
+          </View>
+        </InkHeader>
+      }
+      contentStyle={{marginTop: hero.length ? -HEADER_OVERLAP : 20, gap: 14, paddingHorizontal: 0}}>
       {hero.length ? (
-        <Box style={{backgroundColor: T.band, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#F0F1F2'}}>
-          <Text className="px-4 pt-5" style={{fontSize: 19, fontWeight: '700', color: T.ink}}>
-            {inProgress.length ? 'Continue learning' : 'Start here'}
-          </Text>
-          <Text className="px-4" style={{fontSize: 13, color: T.ink3, marginTop: 2}}>
-            {inProgress.length ? 'Pick up where you left off' : 'Your first training is ready'}
-          </Text>
-          <FlatList
-            horizontal
-            data={hero}
-            keyExtractor={(i: any) => String(i.course?._id)}
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={HERO_W + 12}
-            decelerationRate="fast"
-            contentContainerStyle={{padding: 16, paddingBottom: 22}}
-            ItemSeparatorComponent={() => <Box style={{width: 12}} />}
-            renderItem={({item}) => (
-              <ContinueCard item={item} onOpen={() => open(item)} onResume={() => resume(item)} />
-            )}
-          />
-        </Box>
+        <FlatList
+          horizontal
+          data={hero}
+          keyExtractor={(i: any) => String(i.course?._id)}
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={HERO_W + 12}
+          decelerationRate="fast"
+          contentContainerStyle={{paddingHorizontal: 16, paddingBottom: 8}}
+          ItemSeparatorComponent={() => <View style={{width: 12}} />}
+          renderItem={({item}) => (
+            <ContinueCard item={item} onOpen={() => open(item)} onResume={() => resume(item)} />
+          )}
+        />
       ) : null}
 
-      <Box className="px-4 pt-6">
-        <Text style={{fontSize: 19, fontWeight: '700', color: T.ink}}>All trainings</Text>
-        <Text style={{fontSize: 13, color: T.ink3, marginTop: 2}}>
-          {list.length} {list.length === 1 ? 'training' : 'trainings'} from your team
-        </Text>
-        <Box className="mt-4 flex-row flex-wrap justify-between">
-          {list.map(item => (
-            <GridCard key={String(item.course?._id)} item={item} onPress={() => open(item)} />
-          ))}
-        </Box>
-      </Box>
-    </ScrollView>
+      <View style={{paddingHorizontal: 16, gap: 14}}>
+        <Card onPress={() => router.push('/screens/resources')} style={{padding: 14}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+            <IconTile icon={FolderOpen} tone="info" size={40} />
+            <View style={{flex: 1}}>
+              <T variant="label">Resources</T>
+              <T variant="caption" style={{marginTop: 1}}>
+                Files and documents from your team
+              </T>
+            </View>
+            <ChevronRight size={18} color={palette.faint} />
+          </View>
+        </Card>
+
+        <View style={{flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4}}>
+          <SectionHeader title="All trainings" />
+          <T variant="caption">
+            {list.length} {list.length === 1 ? 'training' : 'trainings'}
+          </T>
+        </View>
+        {list.map(item => (
+          <CourseCard key={String(item.course?._id)} item={item} onPress={() => open(item)} />
+        ))}
+      </View>
+    </Screen>
   );
 }
 
-const Stat = ({value, label, tone}: {value: number; label: string; tone?: 'ok'}) => (
-  <Box
-    className="mr-2 flex-row items-center rounded-full px-3 py-1.5"
-    style={{backgroundColor: tone === 'ok' ? T.okBg : T.panel}}>
-    <Text style={{fontSize: 13, fontWeight: '700', color: tone === 'ok' ? T.okText : T.ink}}>{value}</Text>
-    <Text style={{fontSize: 12.5, fontWeight: '500', color: tone === 'ok' ? T.okText : T.ink2, marginLeft: 5}}>
+const HeaderStat = ({value, label, accent}: {value: string | number; label: string; accent?: boolean}) => (
+  <View style={{flex: 1, borderRadius: 16, padding: 12, backgroundColor: palette.inkSoft}}>
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      style={{fontFamily: fonts.extrabold, fontSize: 20, color: accent ? palette.highlight : '#fff'}}>
+      {value}
+    </Text>
+    <Text numberOfLines={1} style={{fontFamily: fonts.semibold, fontSize: 12, color: palette.inkMuted, marginTop: 2}}>
       {label}
     </Text>
-  </Box>
+  </View>
 );
 
-/** Web ka ContinueLearning card — header, bada image + "CONTINUE" label, progress */
+/** Continue card — tile + "CONTINUE" label, session, progress; neeche training kholne ki line */
 const ContinueCard = ({item, onOpen, onResume}: {item: any; onOpen: () => void; onResume: () => void}) => {
   const t = item.course || {};
   const started = isStarted(item);
   const image = item.lastLessonThumbnail || t.coverImage || t.thumbnail;
+  const percent = item.progressPercent || 0;
   return (
-    <Box
-      className="overflow-hidden bg-white"
-      style={{width: HERO_W, borderRadius: 14, borderWidth: 1, borderColor: '#E4E6E8'}}>
-      <TouchableOpacity onPress={onOpen} activeOpacity={0.7} className="flex-row items-center px-3 py-2.5">
-        <TrainingThumb uri={t.thumbnail} title={t.title} width={52} height={30} radius={5} titleSize={7} />
-        <Box className="ml-2.5 flex-1">
-          <Text numberOfLines={1} style={{fontSize: 13.5, fontWeight: '700', color: T.ink}}>
-            {t.title}
-          </Text>
-          <Text style={{fontSize: 11.5, color: T.ink3}}>
-            {item.completedLessons || 0} / {item.totalLessons || 0} sessions completed
-          </Text>
-        </Box>
-        <ChevronRight size={18} color={T.ink4} />
-      </TouchableOpacity>
-
-      <TouchableOpacity onPress={onResume} activeOpacity={0.85}>
-        <TrainingThumb uri={image} title={t.title} width={HERO_W} height={(HERO_W * 9) / 16} radius={0} titleSize={20} />
-        <Box
-          className="absolute bottom-0 left-0 right-0 px-4 pb-3 pt-8"
-          style={{backgroundColor: 'rgba(0,0,0,0.45)'}}>
-          <Text style={{color: 'white', fontSize: 11, fontWeight: '700', letterSpacing: 1, opacity: 0.85}}>
-            {started ? 'CONTINUE' : 'START HERE'}
-          </Text>
-          <Text numberOfLines={2} style={{color: 'white', fontSize: 16, fontWeight: '800', marginTop: 2}}>
+    <View style={{width: HERO_W, backgroundColor: palette.surface, borderRadius: 24, ...shadows.raised}}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${started ? 'Continue' : 'Start'} ${(started && item.lastLessonTitle) || t.title}`}
+        onPress={onResume}
+        style={({pressed}) => ({flexDirection: 'row', gap: 14, alignItems: 'center', padding: 16, opacity: pressed ? 0.85 : 1})}>
+        <CourseTile uri={image} title={t.title} size={84} play />
+        <View style={{flex: 1, minWidth: 0}}>
+          <T variant="overline" color={palette.primaryText}>
+            {started ? 'Continue' : 'Start here'}
+          </T>
+          <T variant="label" numberOfLines={2} style={{fontSize: 15, fontFamily: fonts.extrabold, marginTop: 4, lineHeight: 20}}>
             {(started && item.lastLessonTitle) || t.title}
-          </Text>
-        </Box>
-      </TouchableOpacity>
-
-      <Box className="flex-row items-center px-3 py-3">
-        <ProgressBar percent={item.progressPercent || 0} />
-        <Text style={{fontSize: 12, fontWeight: '700', color: T.ink, marginLeft: 10}}>
-          {item.progressPercent || 0}%
-        </Text>
-      </Box>
-    </Box>
+          </T>
+          <T variant="caption" style={{marginTop: 3, fontFamily: fonts.medium}}>
+            {item.completedLessons || 0} / {item.totalLessons || 0} sessions completed
+          </T>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10}}>
+            <ProgressBar percent={percent} />
+            <T variant="caption" color={palette.text} style={{fontFamily: fonts.bold}}>
+              {percent}%
+            </T>
+          </View>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${t.title}`}
+        onPress={onOpen}
+        style={({pressed}) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          minHeight: 44,
+          paddingHorizontal: 16,
+          borderTopWidth: 1,
+          borderTopColor: palette.line,
+          opacity: pressed ? 0.7 : 1,
+        })}>
+        <T variant="caption" numberOfLines={1} style={{flex: 1}}>
+          {t.title}
+        </T>
+        <T variant="caption" color={palette.primaryText} style={{fontFamily: fonts.bold}}>
+          View training
+        </T>
+        <ChevronRight size={16} color={palette.primaryText} />
+      </Pressable>
+    </View>
   );
 };
 
-/** Grid ka chhota card (web wcard) */
-const GridCard = ({item, onPress}: {item: any; onPress: () => void}) => {
+/** Training ka list card — tile, title, sessions · duration, progress, pill */
+const CourseCard = ({item, onPress}: {item: any; onPress: () => void}) => {
   const t = item.course || {};
   const done = isDone(item);
   const started = isStarted(item);
+  const percent = item.progressPercent || 0;
   const meta = [
     `${item.totalLessons || 0} ${item.totalLessons === 1 ? 'session' : 'sessions'}`,
-    durationText(t.totalDurationSec),
+    done ? 'Completed' : durationText(t.totalDurationSec),
   ]
     .filter(Boolean)
     .join(' · ');
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={{width: GRID_W, marginBottom: 20}}>
-      <Box>
-        <TrainingThumb uri={t.thumbnail} title={t.title} width={GRID_W} height={(GRID_W * 9) / 16} titleSize={13} />
-        {done || !started ? (
-          <Box className="absolute left-2 top-2">
-            <Tag label={done ? 'Completed' : 'Not started'} tone={done ? 'ok' : 'brand'} />
-          </Box>
-        ) : null}
-      </Box>
-      <Text numberOfLines={2} style={{fontSize: 14.5, fontWeight: '700', color: T.ink, marginTop: 8}}>
-        {t.title}
-      </Text>
-      <Text numberOfLines={1} style={{fontSize: 11.5, color: T.ink3, marginTop: 2}}>
-        {meta}
-      </Text>
-      <Box className="mt-2 flex-row items-center">
-        <ProgressBar percent={item.progressPercent || 0} done={done} />
-        <Text style={{fontSize: 11.5, fontWeight: '600', color: T.ink2, marginLeft: 6}}>
-          {item.progressPercent || 0}%
-        </Text>
-      </Box>
-    </TouchableOpacity>
+    <Card onPress={onPress} style={{padding: 12}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 14}}>
+        <CourseTile uri={t.thumbnail} title={t.title} size={76} />
+        <View style={{flex: 1, minWidth: 0}}>
+          <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 8}}>
+            <T variant="label" numberOfLines={2} style={{flex: 1, fontSize: 15}}>
+              {t.title}
+            </T>
+            {done ? <Pill label="Done" tone="success" /> : !started ? <Pill label="Not started" tone="info" /> : null}
+          </View>
+          <T variant="caption" numberOfLines={1} style={{marginTop: 3, fontFamily: fonts.medium}}>
+            {meta}
+          </T>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10}}>
+            <ProgressBar percent={percent} done={done} />
+            <T variant="caption" style={{fontSize: 11, fontFamily: fonts.bold, color: palette.body}}>
+              {percent}%
+            </T>
+          </View>
+        </View>
+      </View>
+    </Card>
   );
 };

@@ -13,39 +13,43 @@ import {
 } from 'react-native';
 import {APP_CONFIG} from '~/lib/appConfig';
 import {showErrorToast} from '~/lib/Toast';
+import {Avatar as DsAvatar, Chip, Pill as DsPill} from '~/components/ds';
+import {fonts, palette, radius, shadows, tones, ToneName} from '~/lib/theme';
 
 /**
- * Refer & Earn screens ka chhota design system — ek jaise cards, pills,
- * amount format. Brand color org ka (whitelabel/brand.json).
+ * Refer & Earn screens ka chhota design system — ab app ke naye design system
+ * (`components/ds` + `lib/theme`) par chalta hai, taaki referral screens baaki
+ * app jaisi dikhein. Export names wahi hain (ReferralHomeCard bhi yahin se leta hai).
  */
 
-export const BRAND = APP_CONFIG.colors.primary;
+/** Brand colour readable on white (links, numbers, icons) */
+export const BRAND = palette.primaryText;
 
 export const C = {
-  ink: '#101828',
-  body: '#475467',
-  muted: '#98A2B3',
-  line: '#EAECF0',
-  soft: '#F9FAFB',
-  page: '#F5F6F8',
+  ink: palette.text,
+  body: palette.body,
+  muted: palette.muted,
+  line: palette.line,
+  soft: palette.field,
+  page: palette.canvas,
   white: '#FFFFFF',
-  green: '#12B76A',
-  greenBg: '#ECFDF3',
-  amber: '#F79009',
-  amberBg: '#FFFAEB',
-  red: '#F04438',
-  redBg: '#FEF3F2',
-  blue: '#2E90FA',
-  blueBg: '#EFF8FF',
-  violet: '#7A5AF8',
-  violetBg: '#F4F3FF',
+  green: tones.success.fg,
+  greenBg: tones.success.bg,
+  amber: tones.warn.fg,
+  amberBg: tones.warn.bg,
+  red: tones.danger.fg,
+  redBg: tones.danger.bg,
+  blue: tones.info.fg,
+  blueBg: tones.info.bg,
+  violet: tones.pink.fg,
+  violetBg: tones.pink.bg,
 };
 
 export const F = {
-  regular: 'Urbanist',
-  medium: 'UrbanistMedium',
-  semibold: 'UrbanistSemiBold',
-  bold: 'UrbanistBold',
+  regular: fonts.regular,
+  medium: fonts.medium,
+  semibold: fonts.semibold,
+  bold: fonts.bold,
 };
 
 /** Hex + alpha (0–1) — brand color ke halke shade */
@@ -124,21 +128,29 @@ export const SectionTitle = ({title, right}: {title: string; right?: React.React
 
 type Tone = 'green' | 'amber' | 'red' | 'blue' | 'violet' | 'grey' | 'brand';
 
+/** Purane tone names → app-wide tones (same colours as every other pill) */
+export const TONE_MAP: Record<Tone, ToneName> = {
+  green: 'success',
+  amber: 'warn',
+  red: 'danger',
+  blue: 'info',
+  violet: 'pink',
+  grey: 'neutral',
+  brand: 'success',
+};
+
 const TONES: Record<Tone, {fg: string; bg: string}> = {
-  green: {fg: '#027A48', bg: C.greenBg},
-  amber: {fg: '#B54708', bg: C.amberBg},
-  red: {fg: '#B42318', bg: C.redBg},
-  blue: {fg: '#175CD3', bg: C.blueBg},
-  violet: {fg: '#5925DC', bg: C.violetBg},
-  grey: {fg: '#344054', bg: '#F2F4F7'},
-  brand: {fg: BRAND, bg: tint(BRAND, 0.1)},
+  green: tones.success,
+  amber: tones.warn,
+  red: tones.danger,
+  blue: tones.info,
+  violet: tones.pink,
+  grey: tones.neutral,
+  brand: {fg: palette.primaryText, bg: palette.primarySoft},
 };
 
 export const Pill = ({label, tone = 'grey', style}: {label: string; tone?: Tone; style?: ViewStyle}) => (
-  <View style={[s.pill, {backgroundColor: TONES[tone].bg}, style]}>
-    <View style={[s.pillDot, {backgroundColor: TONES[tone].fg}]} />
-    <Text style={[s.pillText, {color: TONES[tone].fg}]}>{label}</Text>
-  </View>
+  <DsPill label={label} tone={TONE_MAP[tone] || 'neutral'} style={style} />
 );
 
 /** Ek line me filter chips (horizontal scroll) */
@@ -154,23 +166,14 @@ export function Chips<T extends string>({
   style?: ViewStyle;
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, style]}>
-      {options.map(o => {
-        const on = o.key === value;
-        return (
-          <Pressable
-            key={o.key}
-            onPress={() => onChange(o.key)}
-            style={[s.chip, on && {backgroundColor: C.ink, borderColor: C.ink}]}>
-            <Text style={[s.chipText, on && {color: C.white}]}>{o.label}</Text>
-            {o.count !== undefined ? (
-              <View style={[s.chipCount, on && {backgroundColor: 'rgba(255,255,255,0.18)'}]}>
-                <Text style={[s.chipCountText, on && {color: C.white}]}>{o.count}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        );
-      })}
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{flexGrow: 0, overflow: 'visible'}}
+      contentContainerStyle={[s.chips, style]}>
+      {options.map(o => (
+        <Chip key={o.key} label={o.label} count={o.count} active={o.key === value} onPress={() => onChange(o.key)} />
+      ))}
     </ScrollView>
   );
 }
@@ -192,11 +195,11 @@ export const StatTile = ({
 }) => (
   <View style={[s.stat, style]}>
     {icon ? <View style={[s.statIcon, {backgroundColor: TONES[tone].bg}]}>{icon}</View> : null}
-    <Text style={s.statLabel} numberOfLines={1}>
-      {label}
-    </Text>
     <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>
       {value}
+    </Text>
+    <Text style={s.statLabel} numberOfLines={1}>
+      {label}
     </Text>
     {hint ? (
       <Text style={s.statHint} numberOfLines={1}>
@@ -206,20 +209,7 @@ export const StatTile = ({
   </View>
 );
 
-export const Avatar = ({name, size = 40}: {name?: string; size?: number}) => {
-  const initials =
-    String(name || '?')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(w => w[0]?.toUpperCase() || '')
-      .join('') || '?';
-  return (
-    <View style={[s.avatar, {width: size, height: size, borderRadius: size / 2}]}>
-      <Text style={[s.avatarText, {fontSize: size * 0.36}]}>{initials}</Text>
-    </View>
-  );
-};
+export const Avatar = ({name, size = 40}: {name?: string; size?: number}) => <DsAvatar name={name} size={size} />;
 
 export const Empty = ({
   icon,
@@ -260,14 +250,16 @@ export const Btn = ({
   textStyle?: TextStyle;
 }) => {
   const v = {
-    primary: {bg: BRAND, fg: C.white, border: BRAND},
-    dark: {bg: C.ink, fg: C.white, border: C.ink},
-    light: {bg: tint(BRAND, 0.1), fg: BRAND, border: 'transparent'},
-    outline: {bg: C.white, fg: C.ink, border: C.line},
-    whatsapp: {bg: '#25D366', fg: C.white, border: '#25D366'},
+    primary: {bg: palette.ink, fg: C.white, border: palette.ink},
+    dark: {bg: palette.ink, fg: C.white, border: palette.ink},
+    light: {bg: palette.primarySoft, fg: palette.primaryText, border: palette.primarySoft},
+    outline: {bg: palette.surface, fg: palette.text, border: palette.border},
+    whatsapp: {bg: tones.green.solid, fg: C.white, border: tones.green.solid},
   }[variant];
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{disabled: !!disabled || !!loading, busy: !!loading}}
       onPress={onPress}
       disabled={disabled || loading}
       style={({pressed}) => [
@@ -296,108 +288,67 @@ export const ListFooter = ({loading, done, count}: {loading?: boolean; done?: bo
 
 export const s = StyleSheet.create({
   card: {
-    backgroundColor: C.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.line,
-    padding: 16,
-    shadowColor: '#101828',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: {width: 0, height: 2},
-    elevation: 1,
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    padding: 18,
+    ...shadows.card,
   },
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 22,
-    marginBottom: 10,
+    marginTop: 24,
+    marginBottom: 12,
   },
-  sectionTitle: {fontFamily: F.bold, fontSize: 17, color: C.ink},
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  pillDot: {width: 6, height: 6, borderRadius: 3, marginRight: 5},
-  pillText: {fontFamily: F.semibold, fontSize: 12},
-  chips: {gap: 8, paddingVertical: 2},
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    height: 36,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: C.line,
-    backgroundColor: C.white,
-  },
-  chipText: {fontFamily: F.semibold, fontSize: 14, color: C.body},
-  chipCount: {
-    marginLeft: 6,
-    paddingHorizontal: 6,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F2F4F7',
-  },
-  chipCountText: {fontFamily: F.bold, fontSize: 11, color: C.body},
+  sectionTitle: {fontFamily: fonts.bold, fontSize: 17, color: palette.text},
+  chips: {gap: 8, paddingVertical: 4},
   stat: {
     flex: 1,
-    backgroundColor: C.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.line,
-    padding: 14,
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    padding: 16,
+    ...shadows.card,
   },
   statIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  statLabel: {fontFamily: F.medium, fontSize: 13, color: C.body},
-  statValue: {fontFamily: F.bold, fontSize: 22, color: C.ink, marginTop: 2},
-  statHint: {fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 2},
-  avatar: {backgroundColor: tint(BRAND, 0.12), alignItems: 'center', justifyContent: 'center'},
-  avatarText: {fontFamily: F.bold, color: BRAND},
-  empty: {alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24},
+  statLabel: {fontFamily: fonts.semibold, fontSize: 12, color: palette.muted, marginTop: 2},
+  statValue: {fontFamily: fonts.extrabold, fontSize: 22, color: palette.text},
+  statHint: {fontFamily: fonts.medium, fontSize: 12, color: palette.faint, marginTop: 4},
+  empty: {alignItems: 'center', paddingVertical: 48, paddingHorizontal: 32},
   emptyIcon: {
     width: 72,
     height: 72,
-    borderRadius: 36,
-    backgroundColor: tint(BRAND, 0.08),
+    borderRadius: 24,
+    backgroundColor: palette.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  emptyTitle: {fontFamily: F.bold, fontSize: 18, color: C.ink, textAlign: 'center'},
+  emptyTitle: {fontFamily: fonts.bold, fontSize: 17, color: palette.text, textAlign: 'center'},
   emptyText: {
-    fontFamily: F.medium,
+    fontFamily: fonts.medium,
     fontSize: 14,
-    color: C.body,
+    color: palette.muted,
     textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 20,
+    marginTop: 8,
+    lineHeight: 21,
   },
   btn: {
-    height: 46,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 16,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  btnText: {fontFamily: F.bold, fontSize: 15},
-  footer: {textAlign: 'center', color: C.muted, fontFamily: F.medium, marginVertical: 18},
+  btnText: {fontFamily: fonts.extrabold, fontSize: 15},
+  footer: {textAlign: 'center', color: palette.faint, fontFamily: fonts.semibold, fontSize: 12, marginVertical: 18},
 });

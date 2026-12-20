@@ -1,22 +1,20 @@
 import React, {useMemo, useState} from 'react';
-import {Dimensions, RefreshControl, ScrollView, TouchableOpacity} from 'react-native';
+import {Dimensions, RefreshControl, View} from 'react-native';
 import {useLocalSearchParams, useRouter} from 'expo-router';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {PlayCircle} from 'lucide-react-native';
+import {GraduationCap, ListVideo, PlayCircle} from 'lucide-react-native';
 import {size} from 'lodash';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
 import {CommonLoader} from '~/components/commonLoader';
+import {Button, Card, EmptyState, InkHeader, Ring, Screen, Segmented, T} from '~/components/ds';
 import {ResourceList} from '~/components/training/ResourceList';
+import {SessionList, TrainingThumb} from '~/components/training/ui';
+import {fonts, palette} from '~/lib/theme';
 import {useTrainingCurriculum, useTrainingResources} from '~/services/training.service';
 import {durationText, flattenSessions, htmlToText, sessionNumbers} from '~/lib/training';
-import {ProgressBar, SessionList, T, TrainingThumb} from '~/components/training/ui';
-import Header from '../header';
-import EmptyScreen from '../emptyScreen';
+import NetworkStatusBanner from '../networkStatus';
 
-const W = Dimensions.get('screen').width;
+const W = Dimensions.get('screen').width - 32;
 
-/** Training ka page — web ke course page jaisa: parichay, Sessions, Resources */
+/** Training ka page — dark header me progress + Start/Continue, phir parichay, Sessions, Resources */
 export default function TrainingDetailScreen() {
   const router = useRouter();
   const {id} = useLocalSearchParams<{id: string}>();
@@ -34,95 +32,116 @@ export default function TrainingDetailScreen() {
   const openSession = (lesson: any) =>
     router.push({pathname: '/screens/trainings/session', params: {trainingId: id, lessonId: lesson._id}});
 
-  if (isLoading) return <CommonLoader />;
+  if (isLoading)
+    return (
+      <Screen bottomInset={24} header={<InkHeader title="Training" onBack={() => router.back()} />}>
+        <CommonLoader />
+      </Screen>
+    );
   if (isError || !data)
     return (
-      <SafeAreaView style={{flex: 1, backgroundColor: 'white'}}>
-        <Header title="Training" />
-        <EmptyScreen title="Training not available" icon="noData" />
-      </SafeAreaView>
+      <Screen
+        scroll
+        bottomInset={24}
+        header={<InkHeader title="Training" onBack={() => router.back()} />}
+        footer={<NetworkStatusBanner top={25} />}>
+        <EmptyState icon={GraduationCap} title="Training not available" subtitle="Please try again in a little while." />
+      </Screen>
     );
 
   const about = htmlToText(training.descriptionHtml);
   const cover = training.coverImage || training.thumbnail;
+  const duration = durationText(training.totalDurationSec);
+  const hasResources = !!size(resources);
+  const showResources = tab === 'resources' && hasResources;
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: 'white'}} edges={['top']}>
-      <Header title={training.title || 'Training'} />
-      <ScrollView
-        refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}
-        contentContainerStyle={{paddingBottom: 40}}>
-        <TrainingThumb uri={cover} title={training.title} width={W} height={(W * 9) / 16} radius={0} titleSize={26} />
-
-        <Box className="p-4">
-          <Text style={{fontSize: 24, fontWeight: '800', color: T.ink, letterSpacing: -0.3}}>{training.title}</Text>
-          {training.subtitle ? <Text style={{fontSize: 14, color: T.ink3, marginTop: 4}}>{training.subtitle}</Text> : null}
-          <Text style={{fontSize: 12, color: T.ink3, marginTop: 8}}>
-            {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}
-            {durationText(training.totalDurationSec) ? `  ·  ${durationText(training.totalDurationSec)}` : ''}
-          </Text>
-
-
+    <Screen
+      scroll
+      bottomInset={40}
+      footer={<NetworkStatusBanner top={25} />}
+      refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}
+      header={
+        <InkHeader
+          title={training.title || 'Training'}
+          subtitle={`${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}${duration ? `  ·  ${duration}` : ''}`}
+          onBack={() => router.back()}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 18}}>
+            <Ring value={percent / 100} size={68} stroke={7}>
+              <T variant="label" color="#fff" style={{fontFamily: fonts.extrabold, fontSize: 15}}>
+                {percent}%
+              </T>
+            </Ring>
+            <View style={{flex: 1, minWidth: 0}}>
+              <T variant="heading" color="#fff">
+                {percent >= 100 ? 'Training complete' : done ? 'Keep going' : 'Ready to start'}
+              </T>
+              <T variant="caption" color={palette.inkMuted} style={{marginTop: 3, fontSize: 13}}>
+                {done} / {sessions.length} sessions completed
+              </T>
+            </View>
+          </View>
           {next ? (
-            <TouchableOpacity
+            <Button
+              variant="highlight"
+              icon={PlayCircle}
+              label={percent >= 100 ? 'Watch again' : done ? 'Continue training' : 'Start training'}
               onPress={() => openSession(next)}
-              className="mt-4 flex-row items-center justify-center rounded-full bg-main"
-              style={{height: 46}}>
-              <PlayCircle size={20} color="white" />
-              <Text className="ml-2 font-semibold text-base color-white">
-                {percent >= 100 ? 'Watch again' : done ? 'Continue training' : 'Start training'}
-              </Text>
-            </TouchableOpacity>
+              style={{marginTop: 18}}
+            />
           ) : null}
-
+        </InkHeader>
+      }
+      contentStyle={{marginTop: 16}}>
+      <Card padded={false} style={{overflow: 'hidden'}}>
+        <TrainingThumb uri={cover} title={training.title} width={W} height={(W * 9) / 16} radius={0} titleSize={24} />
+        <View style={{padding: 18}}>
+          <T variant="title" style={{fontSize: 21}}>
+            {training.title}
+          </T>
+          {training.subtitle ? (
+            <T variant="body" style={{marginTop: 4, color: palette.muted}}>
+              {training.subtitle}
+            </T>
+          ) : null}
           {training.shortDescription ? (
-            <Text style={{fontSize: 14, lineHeight: 21, color: T.ink2, marginTop: 16}}>{training.shortDescription}</Text>
+            <T variant="body" style={{marginTop: 12}}>
+              {training.shortDescription}
+            </T>
           ) : null}
-          {about ? <Text style={{fontSize: 14, lineHeight: 21, color: T.ink2, marginTop: 10}}>{about}</Text> : null}
-        </Box>
+          {about ? (
+            <T variant="body" style={{marginTop: 10}}>
+              {about}
+            </T>
+          ) : null}
+        </View>
+      </Card>
 
-        {/* Web jaisi progress patti */}
-        <Box className="px-4 py-4" style={{backgroundColor: T.panel, borderTopWidth: 1, borderBottomWidth: 1, borderColor: T.line}}>
-          <Box className="flex-row items-center">
-            <ProgressBar percent={percent} done={percent >= 100} />
-            <Text style={{fontSize: 12, fontWeight: '700', color: T.ink, marginLeft: 10}}>{percent}%</Text>
-          </Box>
-          <Text style={{fontSize: 12, fontWeight: '500', color: T.ink2, marginTop: 6}}>
-            {done} / {sessions.length} sessions completed
-          </Text>
-        </Box>
+      {hasResources ? (
+        <Segmented
+          options={[
+            {label: `Sessions (${sessions.length})`, value: 'sessions'},
+            {label: `Resources (${size(resources)})`, value: 'resources'},
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      ) : (
+        <T variant="heading" style={{paddingHorizontal: 4}}>
+          Sessions ({sessions.length})
+        </T>
+      )}
 
-        <Box className="flex-row px-4" style={{borderBottomWidth: 1, borderColor: T.line}}>
-          {[
-            {key: 'sessions', label: `Sessions (${sessions.length})`},
-            ...(size(resources) ? [{key: 'resources', label: `Resources (${size(resources)})`}] : []),
-          ].map((t: any) => (
-            <TouchableOpacity
-              key={t.key}
-              onPress={() => setTab(t.key)}
-              className={`mr-6 pb-3 pt-4 ${tab === t.key ? 'border-b-[4px] border-main' : ''}`}>
-              <Text
-                className={tab === t.key ? 'text-main' : ''}
-                style={{fontSize: 15, fontWeight: '600', ...(tab === t.key ? {} : {color: T.ink, opacity: 0.6})}}>
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </Box>
-
-        {tab === 'resources' && size(resources) ? (
-          <Box className="px-4 pt-4">
-            <ResourceList resources={resources} />
-          </Box>
-        ) : sessions.length ? (
-          // Agla adhoora session highlight — wahi "Continue" se khulta hai
-          <SessionList data={data} numbers={numbers} currentId={percent < 100 ? next?._id : undefined} onOpen={openSession} />
-        ) : (
-          <Text className="py-8 text-center" style={{color: T.ink3}}>
-            Sessions are on their way
-          </Text>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      {showResources ? (
+        <ResourceList resources={resources} />
+      ) : sessions.length ? (
+        // Agla adhoora session highlight — wahi "Continue" se khulta hai
+        <SessionList data={data} numbers={numbers} currentId={percent < 100 ? next?._id : undefined} onOpen={openSession} />
+      ) : (
+        <Card>
+          <EmptyState icon={ListVideo} title="Sessions are on their way" />
+        </Card>
+      )}
+    </Screen>
   );
 }

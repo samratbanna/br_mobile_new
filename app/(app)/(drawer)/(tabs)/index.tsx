@@ -1,79 +1,99 @@
-import React, { useEffect } from 'react';
-import {Animated} from 'react-native';
-import { Dashboard } from '~/components/dashboard';
-import { ReferralHomeCard } from '~/components/referral/ReferralHomeCard';
-import {HelloWave} from '~/components/HelloWave';
-import {Box, HStack} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
-import { useFirebase } from '~/firbase';
-import { useGreeting } from '~/lib/Greeting';
-import {useSessionContext} from '~/providers/session/ctx';
-import { updateFcmToken } from '~/services/auth.service';
+import React, {useEffect, useState} from 'react';
+import {Pressable, RefreshControl, View} from 'react-native';
+import {useRouter} from 'expo-router';
+import {useQueryClient} from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import { useRouter } from 'expo-router';
+import {Bell} from 'lucide-react-native';
+import {
+  DashboardHero,
+  DashboardStatsCard,
+  Period,
+  QuickActions,
+  TeamPipelineCard,
+  useDashboardStats,
+} from '~/components/dashboard';
+import {ReferralHomeCard} from '~/components/referral/ReferralHomeCard';
+import {Avatar, GlassButton, InkHeader, Screen, T} from '~/components/ds';
+import {useFirebase} from '~/firbase';
+import {palette} from '~/lib/theme';
+import {useSessionContext} from '~/providers/session/ctx';
+import {updateFcmToken} from '~/services/auth.service';
+
+const greetingFor = (hour: number) =>
+  hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const {user} = useSessionContext();
-  const greeting = useGreeting();
+  const [period, setPeriod] = useState<Period>('today');
+  const [refreshing, setRefreshing] = useState(false);
+  const {stats, team} = useDashboardStats();
 
-  const {mutate, isPending} = updateFcmToken({
-    onSuccess: () => {
-
-    }, onError: () => {
-
-    }
-  });
-
+  const {mutate} = updateFcmToken({onSuccess: () => {}, onError: () => {}});
   const [fcmToken]: any = useFirebase();
 
   useEffect(() => {
-    // ✅ Case 1: App opened from killed (terminated) state
+    // App opened from killed state via a notification
     Notifications.getLastNotificationResponseAsync().then(response => {
       if (response) handleNotificationNavigation(response);
     });
-
-    // ✅ Case 2: App already running (foreground/background)
-    const subscription = Notifications.addNotificationResponseReceivedListener(
-      response => {
-        handleNotificationNavigation(response);
-      },
-    );
-
+    // App already running (foreground/background)
+    const subscription = Notifications.addNotificationResponseReceivedListener(handleNotificationNavigation);
     return () => subscription.remove();
   }, []);
 
-  const handleNotificationNavigation = (
-    response: Notifications.NotificationResponse,
-  ) => {
+  const handleNotificationNavigation = (response: Notifications.NotificationResponse) => {
     const data = response.notification.request.content.data;
     console.log('App opened from notification with data:', data);
   };
+
   useEffect(() => {
-    if (fcmToken) {
-      mutate({id: user?._id, fcmToken});
-    }
+    if (fcmToken) mutate({id: user?._id, fcmToken});
   }, [fcmToken]);
 
-  return (
-    <>
-      <Animated.ScrollView
-        className="flex-1 bg-gray-100 p-3 pb-20"
-        showsVerticalScrollIndicator={false}>
-        <Box className="flex-1">
-          <HStack className="bg-gray-100">
-            <Text className="mr-3 text-base color-gray-500">
-              {greeting?.greeting}
-            </Text>
-            <HelloWave />
-          </HStack>
-          <Text className="font-semibold text-xl capitalize">{user?.name}</Text>
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await queryClient.invalidateQueries();
+    setRefreshing(false);
+  };
 
-          {/* Refer & Earn — sirf referral partner ko dikhta hai */}
-          <ReferralHomeCard />
-          <Dashboard />
-        </Box>
-      </Animated.ScrollView>
-    </>
+  return (
+    <Screen
+      scroll
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      header={
+        <InkHeader overlap={62}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              onPress={() => router.navigate('/(app)/(drawer)/(tabs)/profile')}>
+              <Avatar name={user?.name} size={46} tone="success" />
+            </Pressable>
+            <View style={{flex: 1, minWidth: 0}}>
+              <T variant="caption" color={palette.inkMuted} style={{fontSize: 13}}>
+                {greetingFor(new Date().getHours())}
+              </T>
+              <T variant="heading" color="#fff" numberOfLines={1} style={{fontSize: 18, textTransform: 'capitalize'}}>
+                {user?.name}
+              </T>
+            </View>
+            <GlassButton
+              icon={Bell}
+              label="Notifications"
+              onPress={() => router.push({pathname: '/screens/notification/notification'})}
+            />
+          </View>
+          <DashboardHero period={period} onPeriod={setPeriod} stats={stats} />
+        </InkHeader>
+      }
+      contentStyle={{marginTop: -62, gap: 20}}>
+      <DashboardStatsCard stats={stats} period={period} />
+      <QuickActions />
+      <TeamPipelineCard team={team} onSeeAll={() => router.navigate('/(app)/(drawer)/(tabs)/leads')} />
+      {/* Refer & Earn — sirf referral partner ko dikhta hai */}
+      <ReferralHomeCard />
+    </Screen>
   );
 }

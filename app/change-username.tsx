@@ -1,21 +1,19 @@
 import React from 'react';
 import {yupResolver} from '@hookform/resolvers/yup';
 import {Controller, useForm} from 'react-hook-form';
-import {TextInput, TouchableOpacity} from 'react-native';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
+import {KeyboardAvoidingView, Platform, View} from 'react-native';
 import {RequestUsernameSchema} from '~/constants/RequestUnameSchema';
-import Header from './(app)/(drawer)/screens/header';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import { useGetOtpForForgetPassword } from '~/services';
 import { showErrorToast, showSuccessToast } from '~/lib/Toast';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { UserRound } from 'lucide-react-native';
+import {KeyRound, UserRound} from 'lucide-react-native';
+import {Button, Card, IconTile, InkHeader, Screen, T} from '~/components/ds';
+import NetworkStatusBanner from '~/app/(app)/(drawer)/screens/networkStatus';
+import {AuthField} from '~/components/auth/AuthKit';
 
 export default function ChangeUsername() {
   const params = useLocalSearchParams();
   const router= useRouter()
-  const insets = useSafeAreaInsets()
 
   const {
     control,
@@ -58,51 +56,56 @@ export default function ChangeUsername() {
   }
 
   return (
-    <Box className="flex-1 bg-background" style={{marginTop: insets.top}}>
-      <Header
-        title={params?.type === 'password' ? 'Change Password' : 'New Username'}
-      />
-      <Box className="mt-7 px-4">
-        <Text className="font-cBold text-2xl">
-          Enter Your Username to Change Password
-        </Text>
-        <Text className="text-md mb-2 mt-4 font-medium">New Username</Text>
-        <Box className="flex-row items-center justify-between rounded-md bg-white p-2">
+    <KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <Screen
+        scroll
+        bottomInset={32}
+        footer={<NetworkStatusBanner top={25} />}
+        header={
+          <InkHeader
+            title={params?.type === 'password' ? 'Change Password' : 'New Username'}
+            subtitle="We'll send an OTP to reset your password"
+            onBack={() => router.back()}
+            overlap={28}
+          />
+        }>
+        <Card style={{marginTop: -28, padding: 20, gap: 18}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+            <IconTile icon={KeyRound} tone="info" size={44} />
+            <T variant="heading" style={{flex: 1, lineHeight: 22}}>
+              Enter Your Username to Change Password
+            </T>
+          </View>
           <Controller
             control={control}
-            render={({field: {onChange, value}}) => (
-              <TextInput
+            render={({field: {onChange, onBlur, value}}) => (
+              <AuthField
+                label="New Username"
+                icon={UserRound}
                 value={value}
                 onChangeText={onChange}
-                className="w-[90%] font-normal"
+                onBlur={onBlur}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="default"
                 placeholder="Write your Username"
-                placeholderClassName={'font-placeholder'}
-                style={{fontFamily: 'PoppinsMedium'}}
+                returnKeyType="done"
+                onSubmitEditing={() => isValid && handleForgetPassword()}
+                error={(errors?.username?.message as string) || null}
               />
             )}
             name="username"
           />
-          <Box>
-            <UserRound size={20} />
-          </Box>
-        </Box>
-      </Box>
-      {errors?.username?.message && (
-        <Text className="p-4 font-medium text-sm color-red">
-          {errors?.username?.message}
-        </Text>
-      )}
-      <TouchableOpacity
-        className={`absolute bottom-4 ${!isValid && 'opacity-50'} left-4 h-14 w-[92%] items-center justify-center rounded-full bg-blue p-2`}
-        onPress={handleForgetPassword}
-        disabled={!isValid}>
-        <Text className="font-semibold text-lg color-white">
-          {params?.type === 'password' ? 'Forget Password' : 'Save Changes'}
-        </Text>
-      </TouchableOpacity>
-    </Box>
+          <Button
+            label={params?.type === 'password' ? 'Forget Password' : 'Save Changes'}
+            variant="ink"
+            onPress={handleForgetPassword}
+            disabled={!isValid}
+            loading={Loading}
+            style={{height: 56}}
+          />
+        </Card>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }

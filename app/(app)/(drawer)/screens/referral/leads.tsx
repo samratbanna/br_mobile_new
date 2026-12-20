@@ -12,30 +12,15 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {useLocalSearchParams} from 'expo-router';
+import {useLocalSearchParams, useRouter} from 'expo-router';
 import Modal from 'react-native-modal';
 import {ArrowRight, Check, ChevronDown, Plus, Search, UserPlus, Users, X} from 'lucide-react-native';
-import Header from '../header';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import {NewLead, useAddMyLead, useMyLeads, useReferralMe, useSetMyLeadStatus} from '~/services/referral.service';
 import {ShareLinkCard} from '~/components/referral/ShareLinkCard';
-import {
-  Avatar,
-  BRAND,
-  Btn,
-  C,
-  Card,
-  Chips,
-  Empty,
-  errorText,
-  F,
-  inr,
-  ListFooter,
-  Pill,
-  shortDate,
-  tint,
-} from '~/components/referral/ui';
+import {Avatar, Button, Card, EmptyState, IconButton, IconTile, InkHeader, Pill, Screen} from '~/components/ds';
+import {fonts, leadStatusMeta, palette, radius, shadows, tones, ToneName} from '~/lib/theme';
+import {Chips, errorText, inr, ListFooter, shortDate} from '~/components/referral/ui';
 
 type Filter = 'ALL' | 'OPEN' | 'CONVERTED' | 'LOST';
 
@@ -63,14 +48,8 @@ const statusLabel = (s: string) =>
     .replace(/_/g, ' ')
     .replace(/^\w/, c => c.toUpperCase());
 
-const LOST = ['NOT_INTERESTED', 'REJECTED', 'WRONG_NO', 'DUPLICATE', 'NON_CONTACTABLE'];
-
-const statusTone = (s: string): any => {
-  if (s === 'CONVERTED' || s === 'DONE') return 'green';
-  if (LOST.includes(s)) return 'red';
-  if (s === 'PENDING') return 'blue';
-  return 'amber';
-};
+/** Pill colour — app-wide lead status tones (same as Leads tab / dashboard) */
+const statusTone = (s: string): ToneName => (s === 'DEMO_DONE' ? 'warn' : leadStatusMeta(s).tone);
 
 /** Referral jo status laga sakta hai — CONVERTED / DONE nahi */
 const SETTABLE = [
@@ -95,6 +74,7 @@ const CONVERTED_AS: Record<string, string> = {STUDENT: 'Student', SCHOOL: 'Schoo
 
 /** Meri leads — link se aayi + khud daali. Status, kya bani, kitna share */
 export default function ReferralLeads() {
+  const router = useRouter();
   const params = useLocalSearchParams<{add?: string}>();
   const [filter, setFilter] = useState<Filter>('ALL');
   const [search, setSearch] = useState('');
@@ -120,73 +100,79 @@ export default function ReferralLeads() {
 
   const header = (
     <View>
-      {counts ? (
-        <View style={st.summary}>
-          <SumCell label="Leads" value={String(counts.total ?? 0)} />
-          <View style={st.sumDivider} />
-          <SumCell label="Converted" value={String(counts.converted ?? 0)} color={C.green} />
-          <View style={st.sumDivider} />
-          <SumCell label="Earned" value={inr(counts.earned)} color={BRAND} />
-        </View>
-      ) : null}
-
-      <View style={st.searchBox}>
-        <Search size={18} color={C.muted} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search by name"
-          placeholderTextColor={C.muted}
-          style={st.searchInput}
-          returnKeyType="search"
-        />
-        {search ? (
-          <Pressable onPress={() => setSearch('')} hitSlop={8}>
-            <X size={16} color={C.muted} />
-          </Pressable>
+      <InkHeader title="My leads" onBack={() => router.back()} overlap={30}>
+        {counts ? (
+          <View style={{flexDirection: 'row', gap: 12, marginTop: 20}}>
+            <SumCell label="Leads" value={String(counts.total ?? 0)} />
+            <SumCell label="Converted" value={String(counts.converted ?? 0)} />
+            <SumCell label="Earned" value={inr(counts.earned)} accent />
+          </View>
         ) : null}
-      </View>
+      </InkHeader>
 
-      <Chips
-        style={{marginTop: 12}}
-        value={filter}
-        onChange={setFilter}
-        options={[
-          {key: 'ALL', label: 'All', count: counts?.total},
-          {key: 'OPEN', label: 'Open', count: counts?.open},
-          {key: 'CONVERTED', label: 'Converted', count: counts?.converted},
-          {key: 'LOST', label: 'Lost', count: counts?.lost},
-        ]}
-      />
+      <View style={{paddingHorizontal: 16, marginTop: -30}}>
+        <View style={st.searchBox}>
+          <Search size={18} color={palette.faint} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search by name"
+            placeholderTextColor={palette.faint}
+            style={st.searchInput}
+            returnKeyType="search"
+          />
+          {search ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')} hitSlop={12}>
+              <X size={16} color={palette.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <Chips
+          style={{marginTop: 12}}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            {key: 'ALL', label: 'All', count: counts?.total},
+            {key: 'OPEN', label: 'Open', count: counts?.open},
+            {key: 'CONVERTED', label: 'Converted', count: counts?.converted},
+            {key: 'LOST', label: 'Lost', count: counts?.lost},
+          ]}
+        />
+      </View>
       <View style={{height: 12}} />
     </View>
   );
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: C.page}} edges={['top']}>
-      <Header title="My leads" />
+    <Screen>
       <FlatList
         data={rows}
         keyExtractor={(r: any, i) => String(r?._id || i)}
         ListHeaderComponent={header}
-        contentContainerStyle={{padding: 16, paddingBottom: 110}}
-        renderItem={({item}) => <LeadRow l={item} onStatus={() => setStatusFor(item)} />}
-        ItemSeparatorComponent={() => <View style={{height: 8}} />}
+        contentContainerStyle={{paddingBottom: 110}}
+        showsVerticalScrollIndicator={false}
+        renderItem={({item}) => (
+          <View style={{paddingHorizontal: 16}}>
+            <LeadRow l={item} onStatus={() => setStatusFor(item)} />
+          </View>
+        )}
+        ItemSeparatorComponent={() => <View style={{height: 10}} />}
         onEndReached={() => leads.hasNextPage && !leads.isFetchingNextPage && leads.fetchNextPage()}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={leads.isRefetching} onRefresh={leads.refetch} />}
         ListEmptyComponent={
           leads.isLoading ? (
-            <ActivityIndicator color={BRAND} style={{marginTop: 24}} />
+            <ActivityIndicator color={palette.primaryText} style={{marginTop: 24}} />
           ) : query || filter !== 'ALL' ? (
-            <Empty icon={<Search size={28} color={BRAND} />} title="No matching leads" />
+            <EmptyState icon={Search} title="No matching leads" />
           ) : (
-            <View>
-              <Empty
-                icon={<Users size={28} color={BRAND} />}
+            <View style={{paddingHorizontal: 16}}>
+              <EmptyState
+                icon={Users}
                 title="No leads yet"
-                text="Share your lead link — everyone who fills it shows up here."
+                subtitle="Share your lead link — everyone who fills it shows up here."
               />
               {me.data?.enabled ? <ShareLinkCard me={me.data} compact /> : null}
             </View>
@@ -197,23 +183,29 @@ export default function ReferralLeads() {
         }
       />
 
-      <Pressable onPress={() => setAdding(true)} style={({pressed}) => [st.fab, pressed && {opacity: 0.9}]}>
-        <Plus size={20} color={C.white} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add lead"
+        onPress={() => setAdding(true)}
+        style={({pressed}) => [st.fab, pressed && {opacity: 0.9}]}>
+        <Plus size={20} color={palette.onHighlight} strokeWidth={2.4} />
         <Text style={st.fabText}>Add lead</Text>
       </Pressable>
 
       <AddLeadSheet visible={adding} onClose={() => setAdding(false)} />
       <StatusSheet lead={statusFor} onClose={() => setStatusFor(null)} />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-const SumCell = ({label, value, color}: {label: string; value: string; color?: string}) => (
-  <View style={{flex: 1, alignItems: 'center'}}>
-    <Text style={[st.sumValue, color ? {color} : null]} numberOfLines={1} adjustsFontSizeToFit>
+const SumCell = ({label, value, accent}: {label: string; value: string; accent?: boolean}) => (
+  <View style={{flex: 1, minWidth: 0}}>
+    <Text style={st.sumLabel} numberOfLines={1}>
+      {label}
+    </Text>
+    <Text style={[st.sumValue, accent && {color: palette.highlight}]} numberOfLines={1} adjustsFontSizeToFit>
       {value}
     </Text>
-    <Text style={st.sumLabel}>{label}</Text>
   </View>
 );
 
@@ -221,10 +213,10 @@ const LeadRow = ({l, onStatus}: {l: any; onStatus: () => void}) => {
   const conv = l.convertedTo;
   const locked = isLocked(l);
   return (
-    <Card style={{padding: 14}}>
+    <Card style={{padding: 16}}>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
         <Avatar name={l.name || l.schoolName} size={42} />
-        <View style={{flex: 1}}>
+        <View style={{flex: 1, minWidth: 0}}>
           <Text style={st.name} numberOfLines={1}>
             {l.name || l.schoolName || 'Lead'}
           </Text>
@@ -235,9 +227,14 @@ const LeadRow = ({l, onStatus}: {l: any; onStatus: () => void}) => {
         {locked ? (
           <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
         ) : (
-          <Pressable onPress={onStatus} hitSlop={8} style={st.statusBtn}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Change status, currently ${statusLabel(l.status)}`}
+            onPress={onStatus}
+            hitSlop={10}
+            style={st.statusBtn}>
             <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
-            <ChevronDown size={16} color={C.body} />
+            <ChevronDown size={16} color={palette.muted} />
           </Pressable>
         )}
       </View>
@@ -289,6 +286,7 @@ const StatusSheet = ({lead, onClose}: {lead: any; onClose: () => void}) => {
       onBackButtonPress={onClose}
       style={{margin: 0, justifyContent: 'flex-end'}}>
       <View style={st.sheet}>
+        <View style={st.grabber} />
         <View style={st.sheetHead}>
           <View style={{flex: 1}}>
             <Text style={st.sheetTitle}>Change status</Text>
@@ -296,9 +294,7 @@ const StatusSheet = ({lead, onClose}: {lead: any; onClose: () => void}) => {
               {lead?.name || lead?.schoolName || 'Lead'}
             </Text>
           </View>
-          <Pressable onPress={onClose} hitSlop={10}>
-            <X size={22} color={C.body} />
-          </Pressable>
+          <IconButton icon={X} label="Close" onPress={onClose} size={44} />
         </View>
         <ScrollView style={{maxHeight: 440}}>
           {SETTABLE.map(s => {
@@ -309,9 +305,16 @@ const StatusSheet = ({lead, onClose}: {lead: any; onClose: () => void}) => {
                 key={s}
                 disabled={isPending}
                 onPress={() => pick(s)}
-                style={({pressed}) => [st.statusRow, on && {backgroundColor: tint(BRAND, 0.08)}, pressed && {opacity: 0.8}]}>
-                <Text style={[st.statusText, on && {color: BRAND}]}>{statusLabel(s)}</Text>
-                {saving ? <ActivityIndicator size="small" color={BRAND} /> : on ? <Check size={18} color={BRAND} /> : null}
+                accessibilityRole="button"
+                accessibilityState={{selected: on, busy: saving}}
+                style={({pressed}) => [st.statusRow, on && {backgroundColor: palette.primarySoft}, pressed && {opacity: 0.8}]}>
+                <View style={[st.statusDot, {backgroundColor: tones[statusTone(s)].solid}]} />
+                <Text style={[st.statusText, on && {color: palette.primaryText}]}>{statusLabel(s)}</Text>
+                {saving ? (
+                  <ActivityIndicator size="small" color={palette.primaryText} />
+                ) : on ? (
+                  <Check size={18} color={palette.primaryText} strokeWidth={2.4} />
+                ) : null}
               </Pressable>
             );
           })}
@@ -363,17 +366,14 @@ const AddLeadSheet = ({visible, onClose}: {visible: boolean; onClose: () => void
       avoidKeyboard>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={st.sheet}>
+          <View style={st.grabber} />
           <View style={st.sheetHead}>
-            <View style={st.sheetIcon}>
-              <UserPlus size={18} color={BRAND} />
-            </View>
+            <IconTile icon={UserPlus} tone="success" size={44} />
             <View style={{flex: 1}}>
               <Text style={st.sheetTitle}>Add a lead</Text>
               <Text style={st.sub}>It goes to your team and counts as yours.</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <X size={22} color={C.body} />
-            </Pressable>
+            <IconButton icon={X} label="Close" onPress={onClose} size={44} />
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight: 460}}>
@@ -392,9 +392,11 @@ const AddLeadSheet = ({visible, onClose}: {visible: boolean; onClose: () => void
                 return (
                   <Pressable
                     key={o.key}
+                    accessibilityRole="radio"
+                    accessibilityState={{selected: on}}
                     onPress={() => set('leadFor')(on ? '' : (o.key as string))}
-                    style={[st.seg, on && {borderColor: BRAND, backgroundColor: tint(BRAND, 0.08)}]}>
-                    <Text style={[st.segText, on && {color: BRAND}]}>{o.label}</Text>
+                    style={[st.seg, on && {backgroundColor: palette.ink}]}>
+                    <Text style={[st.segText, on && {color: '#fff'}]}>{o.label}</Text>
                   </Pressable>
                 );
               })}
@@ -420,13 +422,7 @@ const AddLeadSheet = ({visible, onClose}: {visible: boolean; onClose: () => void
             />
           </ScrollView>
 
-          <Btn
-            label="Add lead"
-            onPress={submit}
-            loading={isPending}
-            icon={<ArrowRight size={18} color={C.white} />}
-            style={{marginTop: 16}}
-          />
+          <Button label="Add lead" onPress={submit} loading={isPending} icon={ArrowRight} style={{marginTop: 18}} />
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -451,8 +447,8 @@ const Field = ({
     <TextInput
       value={value}
       onChangeText={onChange}
-      placeholderTextColor={C.muted}
-      style={[st.input, multiline && {height: 76, paddingTop: 12, textAlignVertical: 'top'}]}
+      placeholderTextColor={palette.faint}
+      style={[st.input, multiline && {height: 84, paddingTop: 14, textAlignVertical: 'top'}]}
       multiline={multiline}
       {...rest}
     />
@@ -460,110 +456,93 @@ const Field = ({
 );
 
 const st = StyleSheet.create({
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: C.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.line,
-    paddingVertical: 16,
-    marginBottom: 12,
-  },
-  sumDivider: {width: 1, height: 32, backgroundColor: C.line},
-  sumValue: {fontFamily: F.bold, fontSize: 22, color: C.ink},
-  sumLabel: {fontFamily: F.medium, fontSize: 12, color: C.body, marginTop: 2},
+  sumLabel: {fontFamily: fonts.semibold, fontSize: 12, color: palette.inkMuted},
+  sumValue: {fontFamily: fonts.extrabold, fontSize: 20, color: '#fff', marginTop: 3},
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: C.white,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 46,
+    gap: 10,
+    backgroundColor: palette.surface,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 52,
+    ...shadows.card,
   },
-  searchInput: {flex: 1, fontFamily: F.medium, fontSize: 15, color: C.ink, padding: 0},
-  name: {fontFamily: F.bold, fontSize: 16, color: C.ink},
-  sub: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 2},
-  date: {fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 10, marginLeft: 54},
+  searchInput: {flex: 1, fontFamily: fonts.medium, fontSize: 15, color: palette.text, padding: 0},
+  name: {fontFamily: fonts.bold, fontSize: 15, color: palette.text},
+  sub: {fontFamily: fonts.medium, fontSize: 13, color: palette.muted, marginTop: 2},
+  date: {fontFamily: fonts.semibold, fontSize: 12, color: palette.faint, marginTop: 10, marginLeft: 54},
   conv: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 12,
-    backgroundColor: C.greenBg,
-    borderRadius: 12,
+    marginTop: 14,
+    backgroundColor: tones.success.bg,
+    borderRadius: 14,
     padding: 12,
   },
-  convLabel: {fontFamily: F.medium, fontSize: 12, color: '#027A48'},
-  convItem: {fontFamily: F.bold, fontSize: 14, color: C.ink, marginTop: 2},
-  earned: {fontFamily: F.bold, fontSize: 16, color: '#027A48', marginTop: 2},
+  convLabel: {fontFamily: fonts.semibold, fontSize: 12, color: tones.success.fg},
+  convItem: {fontFamily: fonts.bold, fontSize: 14, color: palette.text, marginTop: 2},
+  earned: {fontFamily: fonts.extrabold, fontSize: 16, color: tones.success.fg, marginTop: 2},
   fab: {
     position: 'absolute',
-    right: 18,
+    right: 20,
     bottom: 28,
-    height: 52,
-    borderRadius: 26,
-    paddingHorizontal: 20,
-    backgroundColor: BRAND,
+    height: 56,
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    backgroundColor: palette.highlight,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: BRAND,
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: {width: 0, height: 6},
-    elevation: 6,
+    ...shadows.raised,
   },
-  fabText: {fontFamily: F.bold, fontSize: 15, color: C.white},
+  fabText: {fontFamily: fonts.extrabold, fontSize: 15, color: palette.onHighlight},
   sheet: {
-    backgroundColor: C.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: palette.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: 20,
+    paddingTop: 10,
     paddingBottom: 34,
   },
-  sheetHead: {flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6},
-  sheetIcon: {
+  grabber: {
+    alignSelf: 'center',
     width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: tint(BRAND, 0.1),
-    alignItems: 'center',
-    justifyContent: 'center',
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: palette.border,
+    marginBottom: 14,
   },
-  sheetTitle: {fontFamily: F.bold, fontSize: 20, color: C.ink},
-  fieldLabel: {fontFamily: F.semibold, fontSize: 13, color: C.ink, marginTop: 14, marginBottom: 6},
+  sheetHead: {flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8},
+  sheetTitle: {fontFamily: fonts.extrabold, fontSize: 20, color: palette.text},
+  fieldLabel: {fontFamily: fonts.bold, fontSize: 13, color: palette.text, marginTop: 14, marginBottom: 6},
   input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontFamily: F.medium,
+    height: 52,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    fontFamily: fonts.medium,
     fontSize: 15,
-    color: C.ink,
-    backgroundColor: C.soft,
+    color: palette.text,
+    backgroundColor: palette.field,
   },
   seg: {
     flex: 1,
-    height: 42,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: C.line,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: palette.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segText: {fontFamily: F.semibold, fontSize: 14, color: C.body},
-  statusBtn: {flexDirection: 'row', alignItems: 'center', gap: 4},
+  segText: {fontFamily: fonts.semibold, fontSize: 14, color: palette.body},
+  statusBtn: {flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44},
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    gap: 12,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    borderRadius: 14,
   },
-  statusText: {fontFamily: F.semibold, fontSize: 15, color: C.ink},
+  statusDot: {width: 10, height: 10, borderRadius: 5},
+  statusText: {flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: palette.text},
 });

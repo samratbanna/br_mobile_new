@@ -1,44 +1,35 @@
 import React from 'react';
-import {Box} from '~/components/ui/box';
+import {useWindowDimensions, View} from 'react-native';
 import {BoxLoader} from './commonLoader';
-import {useWindowDimensions} from 'react-native';
+import {palette, radius, shadows} from '~/lib/theme';
 
 export const NotificationLoader = () => {
   const {width} = useWindowDimensions();
 
   return [1, 2].map(index => (
-    <Box key={index}>
-      <BoxLoader height={25} width={(width * 40) / 100} />
+    <View key={index} style={{marginBottom: 8}}>
+      <BoxLoader height={14} width={(width * 25) / 100} customStyle={{marginLeft: 4, marginBottom: 10}} />
       {[1, 2, 3].map(index => (
-        <Box
-          className="mx-1 my-4 rounded-xl border-[0.5px] border-border bg-background p-2"
-          key={index}>
-          <Box className="mb-4 flex-row items-center justify-between">
-            <Box className="flex-row items-center">
-              <BoxLoader
-                height={50}
-                width={50}
-                customStyle={{borderRadius: 50, marginRight: 6}}
-              />
-              <Box className="ml-2">
-                <BoxLoader
-                  height={24}
-                  width={100}
-                  customStyle={{marginBottom: 8}}
-                />
-                <BoxLoader height={40} width={(width * 50) / 100} />
-              </Box>
-            </Box>
-            <Box className="w-1/5">
-              <BoxLoader height={22} customStyle={{marginBottom: 12}} />
-
-              <Box className="justify-center rounded-full bg-lightBlue px-3 py-2">
-                <BoxLoader height={12} />
-              </Box>
-            </Box>
-          </Box>
-        </Box>
+        <View
+          key={index}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: 12,
+            padding: 14,
+            marginBottom: 10,
+            borderRadius: radius.lg,
+            backgroundColor: palette.surface,
+            ...shadows.card,
+          }}>
+          <BoxLoader height={42} width={42} customStyle={{borderRadius: 14}} />
+          <View style={{flex: 1}}>
+            <BoxLoader height={16} width={(width * 45) / 100} customStyle={{marginBottom: 8}} />
+            <BoxLoader height={12} width={(width * 60) / 100} customStyle={{marginBottom: 6}} />
+            <BoxLoader height={10} width={60} />
+          </View>
+        </View>
       ))}
-    </Box>
+    </View>
   ));
 };

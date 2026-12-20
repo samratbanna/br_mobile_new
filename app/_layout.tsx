@@ -20,6 +20,13 @@ import { backgroundNotificationHandler } from '~/firbase/backGroundService';
 import UpdateGate from '~/components/UpdateGate';
 import * as ScreenCapture from 'expo-screen-capture';
 import {APP_CONFIG} from '~/lib/appConfig';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -46,6 +53,12 @@ export default function RootLayout() {
     PoppinsSemiBold: require('../assets/fonts/Poppins-SemiBold.ttf'),
     PoppinsBold: require('../assets/fonts/Poppins-Bold.ttf'),
     PoppinsLight: require('../assets/fonts/Poppins-Light.ttf'),
+    // Redesign font (tailwind font-normal/medium/semibold/bold/extrabold)
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
   });
 
   useEffect(() => {

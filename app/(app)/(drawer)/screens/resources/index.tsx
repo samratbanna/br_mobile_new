@@ -1,37 +1,47 @@
 import React from 'react';
-import {RefreshControl, ScrollView} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {RefreshControl} from 'react-native';
+import {useRouter} from 'expo-router';
+import {FolderOpen} from 'lucide-react-native';
 import {size} from 'lodash';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
 import {CommonLoader} from '~/components/commonLoader';
+import {EmptyState, InkHeader, Screen} from '~/components/ds';
 import {ResourceList} from '~/components/training/ResourceList';
 import {useResourceLibrary} from '~/services/training.service';
-import Header from '../header';
-import EmptyScreen from '../emptyScreen';
+import NetworkStatusBanner from '../networkStatus';
 
 /** Org ki Resources library (purana "Files") — grouped, view / download */
 export default function ResourcesScreen() {
+  const router = useRouter();
   const {data, isLoading, refetch, isFetching} = useResourceLibrary();
-  return (
-    <SafeAreaView style={{flex: 1, backgroundColor: 'white'}} edges={['top']}>
-      <Header title="Resources" />
-      {isLoading ? (
+  const count = size(data);
+  const header = (
+    <InkHeader
+      title="Resources"
+      subtitle={count ? `${count} ${count === 1 ? 'file' : 'files'} from your team` : undefined}
+      onBack={() => router.back()}
+    />
+  );
+
+  if (isLoading)
+    return (
+      <Screen bottomInset={24} header={header}>
         <CommonLoader />
-      ) : !size(data) ? (
-        <EmptyScreen title="No resources yet" icon="noData" />
+      </Screen>
+    );
+
+  return (
+    <Screen
+      scroll
+      bottomInset={32}
+      header={header}
+      footer={<NetworkStatusBanner top={25} />}
+      contentStyle={{marginTop: 20}}
+      refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}>
+      {!count ? (
+        <EmptyState icon={FolderOpen} title="No resources yet" subtitle="Files shared by your team will appear here." />
       ) : (
-        <ScrollView
-          contentContainerStyle={{padding: 16, paddingBottom: 32}}
-          refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}>
-          <Text className="mb-3 text-sm text-graniteGray">
-            {data.length} {data.length === 1 ? 'file' : 'files'} from your team
-          </Text>
-          <Box>
-            <ResourceList resources={data} />
-          </Box>
-        </ScrollView>
+        <ResourceList resources={data} />
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }

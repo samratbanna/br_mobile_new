@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {useRouter} from 'expo-router';
 import Modal from 'react-native-modal';
 import {
   ArrowDownLeft,
@@ -22,7 +22,6 @@ import {
   Wallet as WalletIcon,
   X,
 } from 'lucide-react-native';
-import Header from '../header';
 import {CommonLoader} from '~/components/commonLoader';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import {
@@ -33,23 +32,9 @@ import {
   useMyWallet,
   useRequestPayout,
 } from '~/services/referral.service';
-import {
-  BRAND,
-  Btn,
-  C,
-  Card,
-  Chips,
-  Empty,
-  errorText,
-  F,
-  inr,
-  ListFooter,
-  Pill,
-  SectionTitle,
-  shortDate,
-  StatTile,
-  tint,
-} from '~/components/referral/ui';
+import {Button, Card, EmptyState, IconButton, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
+import {fonts, palette, radius, tones} from '~/lib/theme';
+import {Chips, errorText, inr, ListFooter, Pill, shortDate, StatTile} from '~/components/referral/ui';
 
 type Tab = 'ALL' | 'EARNING' | 'PAYOUT' | 'REFUND' | 'DUES';
 
@@ -67,6 +52,7 @@ const DUE_LABEL: Record<string, string> = {DUE: 'Due', OVERDUE: 'Overdue', RECEI
 
 /** Apna wallet — kamaai, EMI pe aane wala hissa, payout request */
 export default function ReferralWallet() {
+  const router = useRouter();
   const [range, setRange] = useState<RangeKey>('month');
   const [tab, setTab] = useState<Tab>('ALL');
   const [withdraw, setWithdraw] = useState(false);
@@ -84,10 +70,11 @@ export default function ReferralWallet() {
   const settings = data.settings || {};
   const pendingRequests = (w.payoutRequests || []).filter((r: any) => r.status === 'PENDING');
   const dueTotals = dues.data?.pages?.[0]?.totals || {};
+  const back = () => router.back();
 
   if (wallet.isLoading) {
     return (
-      <Screen>
+      <Screen header={<InkHeader title="Wallet" onBack={back} />}>
         <CommonLoader />
       </Screen>
     );
@@ -95,23 +82,24 @@ export default function ReferralWallet() {
 
   if (wallet.data && wallet.data.enabled === false) {
     return (
-      <Screen>
-        <Empty
-          icon={<WalletIcon size={30} color={BRAND} />}
-          title="No wallet yet"
-          text="Ask your admin to add you as a referral partner."
-        />
+      <Screen header={<InkHeader title="Wallet" onBack={back} />}>
+        <EmptyState icon={WalletIcon} title="No wallet yet" subtitle="Ask your admin to add you as a referral partner." />
       </Screen>
     );
   }
 
+  const canWithdraw = Number(w.available) > 0;
+
   const header = (
     <View>
-      {/* Balance */}
-      <View style={st.balance}>
-        <View style={st.glow} />
-        <Text style={st.balLabel}>Available balance</Text>
-        <Text style={st.balAmount}>{inr(w.available, {decimals: true})}</Text>
+      {/* Balance — dark header */}
+      <InkHeader title="Wallet" onBack={back}>
+        <T variant="caption" color={palette.inkMuted} style={{marginTop: 20, fontSize: 13}}>
+          Available balance
+        </T>
+        <Text style={st.balAmount} numberOfLines={1} adjustsFontSizeToFit>
+          {inr(w.available, {decimals: true})}
+        </Text>
         <View style={st.balRow}>
           <Mini label="In wallet" value={inr(w.balance)} />
           <Mini label="Requested" value={inr(w.pending)} />
@@ -119,89 +107,87 @@ export default function ReferralWallet() {
         </View>
         {settings.allowPayoutRequests !== false ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityState={{disabled: !canWithdraw}}
             onPress={() => setWithdraw(true)}
-            disabled={!(Number(w.available) > 0)}
-            style={({pressed}) => [
-              st.withdraw,
-              !(Number(w.available) > 0) && {opacity: 0.6},
-              pressed && {opacity: 0.85},
-            ]}>
-            <ArrowUpRight size={17} color={BRAND} />
+            disabled={!canWithdraw}
+            style={({pressed}) => [st.withdraw, !canWithdraw && {opacity: 0.5}, pressed && {opacity: 0.85}]}>
+            <ArrowUpRight size={18} color={palette.onHighlight} strokeWidth={2.4} />
             <Text style={st.withdrawText}>Request payout</Text>
           </Pressable>
         ) : (
           <Text style={st.balNote}>Payouts are handled by your admin.</Text>
         )}
-      </View>
+      </InkHeader>
 
-      {pendingRequests.length ? (
-        <Card style={{marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12}}>
-          <View style={[st.dot, {backgroundColor: C.amberBg}]}>
-            <Clock size={18} color={C.amber} />
-          </View>
-          <View style={{flex: 1}}>
-            <Text style={st.rowTitle}>
-              {pendingRequests.length === 1
-                ? `Payout of ${inr(pendingRequests[0].amount)} requested`
-                : `${pendingRequests.length} payout requests pending`}
-            </Text>
-            <Text style={st.rowSub}>Waiting for admin approval</Text>
-          </View>
-        </Card>
-      ) : null}
-
-      <SectionTitle title="Performance" />
-      <Chips options={RANGE_OPTIONS} value={range} onChange={setRange} />
-      <View style={[st.grid, {marginTop: 12}]}>
-        <StatTile label="Earned" value={inr(stats.earned)} hint={`${stats.orders ?? 0} sales`} tone="green" />
-        <StatTile label="Sales via you" value={inr(stats.sales)} hint="Before GST share" tone="blue" />
-      </View>
-      <View style={[st.grid, {marginTop: 10}]}>
-        <StatTile
-          label="Coming (EMI)"
-          value={inr(w.due)}
-          hint={Number(w.dueOverdue) > 0 ? `${inr(w.dueOverdue)} overdue` : 'On upcoming EMIs'}
-          tone="amber"
-        />
-        {Number(stats.teamOrders) > 0 ? (
-          <StatTile label="Team earnings" value={inr(stats.teamEarned)} hint={`${stats.teamOrders} team sales`} tone="violet" />
-        ) : (
-          <StatTile label="Paid to you" value={inr(stats.paidOut)} hint="In this period" tone="violet" />
-        )}
-      </View>
-
-      <SectionTitle title="History" />
-      <Chips options={TABS} value={tab} onChange={setTab} />
-      {tab === 'DUES' ? (
-        <Text style={st.hint}>
-          Share on EMIs still to be paid by the buyer — {inr(dueTotals.due)} pending
-          {Number(dueTotals.overdue) > 0 ? `, ${inr(dueTotals.overdue)} overdue` : ''}. It moves to your
-          wallet as each EMI is paid.
-        </Text>
-      ) : null}
-      {tab === 'PAYOUT' && (w.payoutRequests || []).length ? (
-        <Card style={{marginTop: 12, paddingVertical: 4}}>
-          <Text style={[st.rowTitle, {paddingTop: 10}]}>Your requests</Text>
-          {(w.payoutRequests || []).slice(0, 10).map((r: any, i: number, arr: any[]) => (
-            <View
-              key={String(r._id || i)}
-              style={[st.reqRow, i < arr.length - 1 && {borderBottomWidth: 1, borderBottomColor: C.line}]}>
-              <View style={{flex: 1}}>
-                <Text style={st.rowTitle}>{inr(r.amount, {decimals: true})}</Text>
-                <Text style={st.rowDate}>
-                  {shortDate(r.requestedAt)}
-                  {r.status === 'REJECTED' && r.reason ? ` · ${r.reason}` : ''}
-                </Text>
-              </View>
-              <Pill
-                label={String(r.status || '').charAt(0) + String(r.status || '').slice(1).toLowerCase()}
-                tone={PAYOUT_TONE[r.status] || 'grey'}
-              />
+      <View style={{paddingHorizontal: 16, paddingTop: 16}}>
+        {pendingRequests.length ? (
+          <View style={st.notice}>
+            <View style={[st.dot, {backgroundColor: palette.surface}]}>
+              <Clock size={18} color={tones.warn.fg} />
             </View>
-          ))}
-        </Card>
-      ) : null}
-      <View style={{height: 10}} />
+            <View style={{flex: 1}}>
+              <Text style={[st.rowTitle, {color: tones.warn.fg}]}>
+                {pendingRequests.length === 1
+                  ? `Payout of ${inr(pendingRequests[0].amount)} requested`
+                  : `${pendingRequests.length} payout requests pending`}
+              </Text>
+              <Text style={[st.rowSub, {color: tones.warn.fg}]}>Waiting for admin approval</Text>
+            </View>
+          </View>
+        ) : null}
+
+        <SectionHeader title="Performance" style={{marginTop: pendingRequests.length ? 22 : 6, marginBottom: 10}} />
+        <Chips options={RANGE_OPTIONS} value={range} onChange={setRange} />
+        <View style={[st.grid, {marginTop: 12}]}>
+          <StatTile label="Earned" value={inr(stats.earned)} hint={`${stats.orders ?? 0} sales`} tone="green" />
+          <StatTile label="Sales via you" value={inr(stats.sales)} hint="Before GST share" tone="blue" />
+        </View>
+        <View style={[st.grid, {marginTop: 10}]}>
+          <StatTile
+            label="Coming (EMI)"
+            value={inr(w.due)}
+            hint={Number(w.dueOverdue) > 0 ? `${inr(w.dueOverdue)} overdue` : 'On upcoming EMIs'}
+            tone="amber"
+          />
+          {Number(stats.teamOrders) > 0 ? (
+            <StatTile label="Team earnings" value={inr(stats.teamEarned)} hint={`${stats.teamOrders} team sales`} tone="violet" />
+          ) : (
+            <StatTile label="Paid to you" value={inr(stats.paidOut)} hint="In this period" tone="violet" />
+          )}
+        </View>
+
+        <SectionHeader title="History" style={{marginTop: 24, marginBottom: 10}} />
+        <Chips options={TABS} value={tab} onChange={setTab} />
+        {tab === 'DUES' ? (
+          <Text style={st.hint}>
+            Share on EMIs still to be paid by the buyer — {inr(dueTotals.due)} pending
+            {Number(dueTotals.overdue) > 0 ? `, ${inr(dueTotals.overdue)} overdue` : ''}. It moves to your
+            wallet as each EMI is paid.
+          </Text>
+        ) : null}
+        {tab === 'PAYOUT' && (w.payoutRequests || []).length ? (
+          <Card style={{marginTop: 12, paddingVertical: 8}}>
+            <Text style={[st.rowTitle, {paddingTop: 6, paddingBottom: 4}]}>Your requests</Text>
+            {(w.payoutRequests || []).slice(0, 10).map((r: any, i: number) => (
+              <View key={String(r._id || i)} style={[st.reqRow, i > 0 && {borderTopWidth: 1, borderTopColor: palette.line}]}>
+                <View style={{flex: 1}}>
+                  <Text style={st.rowTitle}>{inr(r.amount, {decimals: true})}</Text>
+                  <Text style={st.rowDate}>
+                    {shortDate(r.requestedAt)}
+                    {r.status === 'REJECTED' && r.reason ? ` · ${r.reason}` : ''}
+                  </Text>
+                </View>
+                <Pill
+                  label={String(r.status || '').charAt(0) + String(r.status || '').slice(1).toLowerCase()}
+                  tone={PAYOUT_TONE[r.status] || 'grey'}
+                />
+              </View>
+            ))}
+          </Card>
+        ) : null}
+        <View style={{height: 12}} />
+      </View>
     </View>
   );
 
@@ -211,8 +197,11 @@ export default function ReferralWallet() {
         data={rows}
         keyExtractor={(r: any, i) => String(r?._id || r?.key || i)}
         ListHeaderComponent={header}
-        contentContainerStyle={{padding: 16, paddingBottom: 40}}
-        renderItem={({item}) => (tab === 'DUES' ? <DueRow r={item} /> : <TxnRow t={item} />)}
+        contentContainerStyle={{paddingBottom: 40}}
+        showsVerticalScrollIndicator={false}
+        renderItem={({item}) => (
+          <View style={{paddingHorizontal: 16}}>{tab === 'DUES' ? <DueRow r={item} /> : <TxnRow t={item} />}</View>
+        )}
         ItemSeparatorComponent={() => <View style={{height: 8}} />}
         onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage()}
         onEndReachedThreshold={0.4}
@@ -227,12 +216,12 @@ export default function ReferralWallet() {
         }
         ListEmptyComponent={
           list.isLoading ? (
-            <ActivityIndicator color={BRAND} style={{marginTop: 24}} />
+            <ActivityIndicator color={palette.primaryText} style={{marginTop: 24}} />
           ) : (
-            <Empty
-              icon={<WalletIcon size={28} color={BRAND} />}
+            <EmptyState
+              icon={WalletIcon}
               title={tab === 'DUES' ? 'No EMI dues' : 'Nothing here yet'}
-              text={
+              subtitle={
                 tab === 'DUES'
                   ? 'When someone you referred buys on EMI, your upcoming share shows here.'
                   : 'Share your link — every sale through you shows up here.'
@@ -255,16 +244,11 @@ export default function ReferralWallet() {
   );
 }
 
-const Screen = ({children}: {children: React.ReactNode}) => (
-  <SafeAreaView style={{flex: 1, backgroundColor: C.page}} edges={['top']}>
-    <Header title="Wallet" />
-    {children}
-  </SafeAreaView>
-);
-
 const Mini = ({label, value}: {label: string; value: string}) => (
-  <View style={{flex: 1}}>
-    <Text style={st.miniLabel}>{label}</Text>
+  <View style={{flex: 1, minWidth: 0}}>
+    <Text style={st.miniLabel} numberOfLines={1}>
+      {label}
+    </Text>
     <Text style={st.miniValue} numberOfLines={1} adjustsFontSizeToFit>
       {value}
     </Text>
@@ -274,14 +258,15 @@ const Mini = ({label, value}: {label: string; value: string}) => (
 const TxnRow = ({t}: {t: any}) => {
   const earning = t.type === 'EARNING';
   const refund = t.type === 'REFUND';
-  const color = earning ? C.green : refund ? C.red : C.ink;
+  const tone = earning ? tones.success : refund ? tones.danger : tones.neutral;
+  const color = earning ? tones.success.fg : refund ? tones.danger.fg : palette.text;
   const Icon = earning ? ArrowDownLeft : refund ? RotateCcw : ArrowUpRight;
   return (
     <Card style={st.item}>
-      <View style={[st.dot, {backgroundColor: earning ? C.greenBg : refund ? C.redBg : '#F2F4F7'}]}>
-        <Icon size={18} color={color} />
+      <View style={[st.dot, {backgroundColor: earning || refund ? tone.bg : palette.field}]}>
+        <Icon size={18} color={earning || refund ? tone.fg : palette.body} />
       </View>
-      <View style={{flex: 1}}>
+      <View style={{flex: 1, minWidth: 0}}>
         <Text style={st.rowTitle} numberOfLines={1}>
           {t.title}
         </Text>
@@ -300,30 +285,33 @@ const TxnRow = ({t}: {t: any}) => {
   );
 };
 
-const DueRow = ({r}: {r: any}) => (
-  <Card style={st.item}>
-    <View style={[st.dot, {backgroundColor: r.status === 'OVERDUE' ? C.redBg : C.blueBg}]}>
-      <CalendarClock size={18} color={r.status === 'OVERDUE' ? C.red : C.blue} />
-    </View>
-    <View style={{flex: 1}}>
-      <Text style={st.rowTitle} numberOfLines={1}>
-        {r.item}
-      </Text>
-      <Text style={st.rowSub} numberOfLines={1}>
-        {r.buyer?.name ? `${r.buyer.name} · ` : ''}
-        {r.emi}
-      </Text>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6}}>
-        <Pill label={DUE_LABEL[r.status] || r.status} tone={DUE_TONE[r.status] || 'grey'} />
-        <Text style={st.rowDate}>Due {shortDate(r.dueDate)}</Text>
+const DueRow = ({r}: {r: any}) => {
+  const overdue = r.status === 'OVERDUE';
+  return (
+    <Card style={st.item}>
+      <View style={[st.dot, {backgroundColor: overdue ? tones.danger.bg : tones.info.bg}]}>
+        <CalendarClock size={18} color={overdue ? tones.danger.fg : tones.info.fg} />
       </View>
-    </View>
-    <View style={{alignItems: 'flex-end'}}>
-      <Text style={[st.amount, {color: C.ink}]}>{inr(r.pending, {decimals: true})}</Text>
-      <Text style={st.rowDate}>of {inr(r.expected)}</Text>
-    </View>
-  </Card>
-);
+      <View style={{flex: 1, minWidth: 0}}>
+        <Text style={st.rowTitle} numberOfLines={1}>
+          {r.item}
+        </Text>
+        <Text style={st.rowSub} numberOfLines={1}>
+          {r.buyer?.name ? `${r.buyer.name} · ` : ''}
+          {r.emi}
+        </Text>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6}}>
+          <Pill label={DUE_LABEL[r.status] || r.status} tone={DUE_TONE[r.status] || 'grey'} />
+          <Text style={[st.rowDate, {marginTop: 0}]}>Due {shortDate(r.dueDate)}</Text>
+        </View>
+      </View>
+      <View style={{alignItems: 'flex-end'}}>
+        <Text style={[st.amount, {color: tones.info.fg}]}>{inr(r.pending, {decimals: true})}</Text>
+        <Text style={st.rowDate}>of {inr(r.expected)}</Text>
+      </View>
+    </Card>
+  );
+};
 
 const WithdrawSheet = ({
   visible,
@@ -373,11 +361,10 @@ const WithdrawSheet = ({
       avoidKeyboard>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={st.sheet}>
+          <View style={st.grabber} />
           <View style={st.sheetHead}>
             <Text style={st.sheetTitle}>Request payout</Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <X size={22} color={C.body} />
-            </Pressable>
+            <IconButton icon={X} label="Close" onPress={onClose} size={44} />
           </View>
           <Text style={st.sheetSub}>Available: {inr(available, {decimals: true})}</Text>
 
@@ -387,17 +374,21 @@ const WithdrawSheet = ({
               value={amount}
               onChangeText={t => setAmount(t.replace(/[^0-9.]/g, ''))}
               placeholder="0"
-              placeholderTextColor={C.muted}
+              placeholderTextColor={palette.faint}
               keyboardType="decimal-pad"
               style={st.amountInput}
               autoFocus
             />
-            <Pressable onPress={() => setAmount(String(Math.floor(available)))} style={st.maxBtn}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Use maximum amount"
+              onPress={() => setAmount(String(Math.floor(available)))}
+              style={st.maxBtn}>
               <Text style={st.maxText}>Max</Text>
             </Pressable>
           </View>
           {tooLow || tooHigh ? (
-            <Text style={[st.sheetSub, {color: C.red}]}>
+            <Text style={[st.sheetSub, {color: tones.danger.fg}]}>
               {tooHigh ? `You can request up to ${inr(available)}` : `Minimum payout is ${inr(minPayout)}`}
             </Text>
           ) : tdsPercent > 0 && value > 0 ? (
@@ -412,12 +403,12 @@ const WithdrawSheet = ({
             value={note}
             onChangeText={setNote}
             placeholder="Note for admin (optional) — e.g. UPI ID"
-            placeholderTextColor={C.muted}
+            placeholderTextColor={palette.faint}
             style={st.note}
             maxLength={300}
             multiline
           />
-          <Btn label="Send request" onPress={submit} loading={isPending} style={{marginTop: 16}} />
+          <Button label="Send request" icon={ArrowUpRight} onPress={submit} loading={isPending} style={{marginTop: 18}} />
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -425,76 +416,89 @@ const WithdrawSheet = ({
 };
 
 const st = StyleSheet.create({
-  balance: {backgroundColor: C.ink, borderRadius: 22, padding: 20, overflow: 'hidden'},
-  glow: {
-    position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: tint(BRAND, 0.45),
-    top: -120,
-    right: -80,
-  },
-  balLabel: {fontFamily: F.semibold, fontSize: 14, color: 'rgba(255,255,255,0.7)'},
-  balAmount: {fontFamily: F.bold, fontSize: 36, color: C.white, marginTop: 4},
+  balAmount: {fontFamily: fonts.extrabold, fontSize: 40, letterSpacing: -1, color: '#fff', marginTop: 4},
   balRow: {flexDirection: 'row', gap: 12, marginTop: 16},
-  balNote: {fontFamily: F.medium, fontSize: 13, color: 'rgba(255,255,255,0.7)', marginTop: 14},
-  miniLabel: {fontFamily: F.medium, fontSize: 12, color: 'rgba(255,255,255,0.6)'},
-  miniValue: {fontFamily: F.bold, fontSize: 16, color: C.white, marginTop: 2},
+  balNote: {fontFamily: fonts.medium, fontSize: 13, color: palette.inkMuted, marginTop: 16},
+  miniLabel: {fontFamily: fonts.semibold, fontSize: 12, color: palette.inkMuted},
+  miniValue: {fontFamily: fonts.extrabold, fontSize: 16, color: '#fff', marginTop: 3},
   withdraw: {
-    marginTop: 16,
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: C.white,
+    marginTop: 18,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: palette.highlight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  withdrawText: {fontFamily: F.bold, fontSize: 15, color: BRAND},
+  withdrawText: {fontFamily: fonts.extrabold, fontSize: 15, color: palette.onHighlight},
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: tones.warn.bg,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
   grid: {flexDirection: 'row', gap: 10},
-  hint: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 10, lineHeight: 19},
+  hint: {fontFamily: fonts.medium, fontSize: 13, color: palette.muted, marginTop: 10, lineHeight: 19},
   item: {flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14},
-  dot: {width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center'},
-  rowTitle: {fontFamily: F.bold, fontSize: 15, color: C.ink},
-  rowSub: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 2, lineHeight: 18},
-  rowDate: {fontFamily: F.medium, fontSize: 12, color: C.muted, marginTop: 4},
-  amount: {fontFamily: F.bold, fontSize: 16},
+  dot: {width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center'},
+  rowTitle: {fontFamily: fonts.bold, fontSize: 14, color: palette.text},
+  rowSub: {fontFamily: fonts.medium, fontSize: 12, color: palette.muted, marginTop: 2, lineHeight: 17},
+  rowDate: {fontFamily: fonts.semibold, fontSize: 12, color: palette.faint, marginTop: 4},
+  amount: {fontFamily: fonts.extrabold, fontSize: 15},
   reqRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 12},
   sheet: {
-    backgroundColor: C.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: palette.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: 20,
+    paddingTop: 10,
     paddingBottom: 34,
   },
+  grabber: {
+    alignSelf: 'center',
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: palette.border,
+    marginBottom: 14,
+  },
   sheetHead: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  sheetTitle: {fontFamily: F.bold, fontSize: 20, color: C.ink},
-  sheetSub: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 6},
+  sheetTitle: {fontFamily: fonts.extrabold, fontSize: 20, color: palette.text},
+  sheetSub: {fontFamily: fonts.medium, fontSize: 13, color: palette.muted, marginTop: 6},
   amountBox: {
     marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: BRAND,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 62,
+    borderColor: palette.primary,
+    backgroundColor: palette.field,
+    borderRadius: radius.md,
+    paddingHorizontal: 16,
+    height: 64,
   },
-  rupee: {fontFamily: F.bold, fontSize: 26, color: C.ink, marginRight: 6},
-  amountInput: {flex: 1, fontFamily: F.bold, fontSize: 26, color: C.ink, padding: 0},
-  maxBtn: {backgroundColor: tint(BRAND, 0.1), borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6},
-  maxText: {fontFamily: F.bold, fontSize: 13, color: BRAND},
+  rupee: {fontFamily: fonts.extrabold, fontSize: 26, color: palette.text, marginRight: 6},
+  amountInput: {flex: 1, fontFamily: fonts.extrabold, fontSize: 26, color: palette.text, padding: 0},
+  maxBtn: {
+    backgroundColor: palette.primarySoft,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 36,
+    justifyContent: 'center',
+  },
+  maxText: {fontFamily: fonts.extrabold, fontSize: 13, color: palette.primaryText},
   note: {
     marginTop: 14,
-    borderWidth: 1,
-    borderColor: C.line,
-    borderRadius: 12,
-    padding: 12,
-    minHeight: 64,
-    fontFamily: F.medium,
+    backgroundColor: palette.field,
+    borderRadius: radius.md,
+    padding: 14,
+    minHeight: 72,
+    fontFamily: fonts.medium,
     fontSize: 14,
-    color: C.ink,
+    color: palette.text,
     textAlignVertical: 'top',
   },
 });

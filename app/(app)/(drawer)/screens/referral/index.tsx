@@ -1,31 +1,22 @@
 import React from 'react';
-import {Pressable, RefreshControl, ScrollView, StyleSheet, Text, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {Pressable, RefreshControl, StyleSheet, Text, View} from 'react-native';
 import {useRouter} from 'expo-router';
 import {
-  ArrowUpRight,
+  ArrowRight,
   BadgeCheck,
   ChevronRight,
   Gift,
+  LucideIcon,
   UserPlus,
   Users,
   Wallet,
 } from 'lucide-react-native';
-import Header from '../header';
 import {CommonLoader} from '~/components/commonLoader';
 import {useMyLeads, useMyWallet, useReferralMe} from '~/services/referral.service';
 import {ShareLinkCard} from '~/components/referral/ShareLinkCard';
-import {
-  BRAND,
-  C,
-  Card,
-  Empty,
-  F,
-  inr,
-  SectionTitle,
-  StatTile,
-  tint,
-} from '~/components/referral/ui';
+import {Avatar, Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
+import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
+import {inr, StatTile} from '~/components/referral/ui';
 
 /**
  * Refer & Earn — referral partner ka ghar. Kamaai, apni link share,
@@ -47,9 +38,11 @@ export default function ReferralHome() {
     }
   };
 
+  const back = () => router.back();
+
   if (me.isLoading) {
     return (
-      <Screen>
+      <Screen header={<InkHeader title="Refer & Earn" onBack={back} />}>
         <CommonLoader />
       </Screen>
     );
@@ -57,11 +50,11 @@ export default function ReferralHome() {
 
   if (!on) {
     return (
-      <Screen>
-        <Empty
-          icon={<Gift size={30} color={BRAND} />}
+      <Screen header={<InkHeader title="Refer & Earn" onBack={back} />}>
+        <EmptyState
+          icon={Gift}
           title="Refer & Earn isn't on for you"
-          text="Ask your admin to add you as a referral partner. Then log in again to see your link, leads and earnings here."
+          subtitle="Ask your admin to add you as a referral partner. Then log in again to see your link, leads and earnings here."
         />
       </Screen>
     );
@@ -70,159 +63,194 @@ export default function ReferralHome() {
   const w = wallet.data?.wallet || {};
   const stats = wallet.data?.stats || {};
   const summary = leads.data?.pages?.[0]?.summary || {};
+  const recent: any[] = (leads.data?.pages?.[0]?.docs || []).slice(0, 3);
   const planName = me.data?.plan?.name || wallet.data?.plan?.name;
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={{padding: 16, paddingBottom: 40}}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-        {/* Hero — kamaai */}
-        <View style={st.hero}>
-          <View style={st.heroGlow} />
-          <View style={st.heroRow}>
-            <Text style={st.heroLabel}>Available to withdraw</Text>
-            {planName ? (
-              <View style={st.planChip}>
-                <BadgeCheck size={13} color={C.white} />
-                <Text style={st.planText}>{planName}</Text>
-              </View>
-            ) : null}
-          </View>
-          <Text style={st.heroAmount}>{inr(w.available)}</Text>
-          <View style={st.heroStats}>
-            <HeroStat label="Total earned" value={inr(w.earnedLifetime)} />
-            <View style={st.heroDivider} />
-            <HeroStat label="Coming (EMI)" value={inr(w.due)} />
-            <View style={st.heroDivider} />
-            <HeroStat label="Paid out" value={inr(w.paid)} />
-          </View>
-          <Pressable
-            onPress={() => router.push('/screens/referral/wallet')}
-            style={({pressed}) => [st.heroBtn, pressed && {opacity: 0.85}]}>
-            <Wallet size={17} color={BRAND} />
-            <Text style={st.heroBtnText}>Open wallet</Text>
-            <ArrowUpRight size={17} color={BRAND} />
-          </Pressable>
-        </View>
-
-        <SectionTitle title="Share & get leads" />
-        <ShareLinkCard me={me.data} />
-
-        <SectionTitle
-          title="Your leads"
+    <Screen
+      scroll
+      bottomInset={40}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      header={
+        <InkHeader
+          title="Refer & Earn"
+          onBack={back}
+          overlap={64}
           right={
-            <Pressable onPress={() => router.push('/screens/referral/leads')} hitSlop={8}>
-              <Text style={st.link}>View all</Text>
+            planName ? (
+              <View style={st.planChip}>
+                <BadgeCheck size={13} color={palette.onHighlight} />
+                <Text style={st.planText} numberOfLines={1}>
+                  {planName}
+                </Text>
+              </View>
+            ) : null
+          }>
+          <T variant="caption" color={palette.inkMuted} style={{marginTop: 22, fontSize: 13}}>
+            Available to withdraw
+          </T>
+          <View style={st.amountRow}>
+            <Text style={st.amount} numberOfLines={1} adjustsFontSizeToFit>
+              {inr(w.available)}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open wallet to withdraw"
+              onPress={() => router.push('/screens/referral/wallet')}
+              style={({pressed}) => [st.withdraw, pressed && {opacity: 0.85}]}>
+              <Text style={st.withdrawText}>Withdraw</Text>
+              <ArrowRight size={16} color={palette.onHighlight} strokeWidth={2.4} />
             </Pressable>
-          }
+          </View>
+          <View style={{flexDirection: 'row', gap: 12, marginTop: 18}}>
+            <HeroStat label="Total earned" value={inr(w.earnedLifetime)} />
+            <HeroStat label="Paid out" value={inr(w.paid)} />
+            <HeroStat label="Coming (EMI)" value={inr(w.due)} accent />
+          </View>
+        </InkHeader>
+      }
+      contentStyle={{marginTop: -64}}>
+      <ShareLinkCard me={me.data} />
+
+      <View style={{flexDirection: 'row', gap: 10}}>
+        <StatTile
+          label="Total leads"
+          value={String(summary.total ?? 0)}
+          hint={`${summary.open ?? 0} open`}
+          tone="blue"
+          icon={<Users size={17} color={tones.info.fg} />}
         />
-        <View style={st.grid}>
-          <StatTile
-            label="Total leads"
-            value={String(summary.total ?? 0)}
-            hint={`${summary.open ?? 0} open`}
-            tone="blue"
-            icon={<Users size={17} color="#175CD3" />}
-          />
-          <StatTile
-            label="Converted"
-            value={String(summary.converted ?? 0)}
-            hint={
-              summary.total
-                ? `${Math.round(((summary.converted || 0) / summary.total) * 100)}% conversion`
-                : 'No leads yet'
-            }
-            tone="green"
-            icon={<BadgeCheck size={17} color="#027A48" />}
-          />
-        </View>
-        <View style={[st.grid, {marginTop: 10}]}>
-          <StatTile
-            label="Students via you"
-            value={String(stats.students ?? 0)}
-            hint={`${stats.orders ?? 0} purchases`}
-            tone="violet"
-            icon={<UserPlus size={17} color="#5925DC" />}
-          />
-          <StatTile
-            label="Sales via you"
-            value={inr(stats.sales)}
-            hint={`Earned ${inr(stats.earned)}`}
-            tone="amber"
-            icon={<Gift size={17} color="#B54708" />}
-          />
-        </View>
+        <StatTile
+          label="Converted"
+          value={String(summary.converted ?? 0)}
+          hint={
+            summary.total
+              ? `${Math.round(((summary.converted || 0) / summary.total) * 100)}% conversion`
+              : 'No leads yet'
+          }
+          tone="green"
+          icon={<BadgeCheck size={17} color={tones.success.fg} />}
+        />
+      </View>
+      <View style={{flexDirection: 'row', gap: 10, marginTop: -6}}>
+        <StatTile
+          label="Students via you"
+          value={String(stats.students ?? 0)}
+          hint={`${stats.orders ?? 0} purchases`}
+          tone="violet"
+          icon={<UserPlus size={17} color={tones.pink.fg} />}
+        />
+        <StatTile
+          label="Sales via you"
+          value={inr(stats.sales)}
+          hint={`Earned ${inr(stats.earned)}`}
+          tone="amber"
+          icon={<Gift size={17} color={tones.warn.fg} />}
+        />
+      </View>
 
-        <SectionTitle title="Quick actions" />
-        <Card style={{paddingVertical: 4}}>
-          <Row
-            icon={<UserPlus size={18} color={BRAND} />}
-            title="Add a lead"
-            text="Know someone interested? Add them yourself"
-            onPress={() => router.push({pathname: '/screens/referral/leads', params: {add: '1'}})}
-          />
-          <Row
-            icon={<Users size={18} color={BRAND} />}
-            title="My leads"
-            text="Status of everyone you referred"
-            onPress={() => router.push('/screens/referral/leads')}
-          />
-          <Row
-            icon={<BadgeCheck size={18} color={BRAND} />}
-            title="Conversions"
-            text="Who joined, what they bought, your share"
-            onPress={() => router.push('/screens/referral/conversions')}
-          />
-          <Row
-            icon={<Wallet size={18} color={BRAND} />}
-            title="Wallet & payouts"
-            text="Earnings, EMI dues and withdrawals"
-            onPress={() => router.push('/screens/referral/wallet')}
-            last
-          />
-        </Card>
-
-        <SectionTitle title="How it works" />
-        <Card>
-          {[
-            ['Share your link', 'Send your lead link on WhatsApp or anywhere.'],
-            ['They fill the form', 'The lead comes straight into your panel.'],
-            ['They join', 'When the team converts them, the sale is yours.'],
-            ['You earn', 'Your revenue share lands in your wallet.'],
-          ].map(([t, d], i, arr) => (
-            <View key={t} style={st.step}>
-              <View style={st.stepCol}>
-                <View style={st.stepNum}>
-                  <Text style={st.stepNumText}>{i + 1}</Text>
+      <Card style={{paddingBottom: recent.length ? 8 : 18}}>
+        <SectionHeader
+          title="Your leads"
+          action="View all"
+          onAction={() => router.push('/screens/referral/leads')}
+        />
+        {recent.length ? (
+          recent.map((l: any, i: number) => {
+            const meta = leadStatusMeta(l.status);
+            return (
+              <View key={String(l._id || i)} style={[st.leadRow, i === 0 && {borderTopWidth: 0, marginTop: 4}]}>
+                <Avatar name={l.name || l.schoolName} size={40} />
+                <View style={{flex: 1, minWidth: 0}}>
+                  <T variant="label" numberOfLines={1}>
+                    {l.name || l.schoolName || 'Lead'}
+                  </T>
+                  <T variant="caption" numberOfLines={1} style={{fontFamily: fonts.medium, marginTop: 1}}>
+                    {l.contact || '—'}
+                  </T>
                 </View>
-                {i < arr.length - 1 ? <View style={st.stepLine} /> : null}
+                {l.convertedTo && l.earned ? (
+                  <Pill label={`+${inr(l.earned)}`} tone="success" />
+                ) : (
+                  <Pill label={meta.label} tone={meta.tone} />
+                )}
               </View>
-              <View style={{flex: 1, paddingBottom: i < arr.length - 1 ? 16 : 0}}>
-                <Text style={st.stepTitle}>{t}</Text>
-                <Text style={st.stepText}>{d}</Text>
+            );
+          })
+        ) : (
+          <T variant="caption" style={{marginTop: 8, fontFamily: fonts.medium, fontSize: 13}}>
+            No leads yet — share your link to get started.
+          </T>
+        )}
+      </Card>
+
+      <SectionHeader title="Quick actions" style={{marginTop: 4}} />
+      <Card padded={false} style={{paddingHorizontal: 16}}>
+        <Row
+          icon={UserPlus}
+          tone="success"
+          title="Add a lead"
+          text="Know someone interested? Add them yourself"
+          onPress={() => router.push({pathname: '/screens/referral/leads', params: {add: '1'}})}
+          first
+        />
+        <Row
+          icon={Users}
+          tone="info"
+          title="My leads"
+          text="Status of everyone you referred"
+          onPress={() => router.push('/screens/referral/leads')}
+        />
+        <Row
+          icon={BadgeCheck}
+          tone="green"
+          title="Conversions"
+          text="Who joined, what they bought, your share"
+          onPress={() => router.push('/screens/referral/conversions')}
+        />
+        <Row
+          icon={Wallet}
+          tone="warn"
+          title="Wallet & payouts"
+          text="Earnings, EMI dues and withdrawals"
+          onPress={() => router.push('/screens/referral/wallet')}
+        />
+      </Card>
+
+      <SectionHeader title="How it works" style={{marginTop: 4}} />
+      <Card>
+        {[
+          ['Share your link', 'Send your lead link on WhatsApp or anywhere.'],
+          ['They fill the form', 'The lead comes straight into your panel.'],
+          ['They join', 'When the team converts them, the sale is yours.'],
+          ['You earn', 'Your revenue share lands in your wallet.'],
+        ].map(([t, d], i, arr) => (
+          <View key={t} style={{flexDirection: 'row'}}>
+            <View style={{alignItems: 'center', marginRight: 14}}>
+              <View style={st.stepNum}>
+                <Text style={st.stepNumText}>{i + 1}</Text>
               </View>
+              {i < arr.length - 1 ? <View style={st.stepLine} /> : null}
             </View>
-          ))}
-        </Card>
-      </ScrollView>
+            <View style={{flex: 1, paddingBottom: i < arr.length - 1 ? 18 : 0}}>
+              <T variant="label">{t}</T>
+              <T variant="caption" style={{marginTop: 2, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19}}>
+                {d}
+              </T>
+            </View>
+          </View>
+        ))}
+      </Card>
     </Screen>
   );
 }
 
-const Screen = ({children}: {children: React.ReactNode}) => (
-  <SafeAreaView style={{flex: 1, backgroundColor: C.page}} edges={['top']}>
-    <Header title="Refer & Earn" />
-    {children}
-  </SafeAreaView>
-);
-
-const HeroStat = ({label, value}: {label: string; value: string}) => (
-  <View style={{flex: 1}}>
+const HeroStat = ({label, value, accent}: {label: string; value: string; accent?: boolean}) => (
+  <View style={{flex: 1, minWidth: 0}}>
     <Text style={st.heroStatLabel} numberOfLines={1}>
       {label}
     </Text>
-    <Text style={st.heroStatValue} numberOfLines={1} adjustsFontSizeToFit>
+    <Text style={[st.heroStatValue, accent && {color: palette.highlight}]} numberOfLines={1} adjustsFontSizeToFit>
       {value}
     </Text>
   </View>
@@ -230,107 +258,86 @@ const HeroStat = ({label, value}: {label: string; value: string}) => (
 
 const Row = ({
   icon,
+  tone,
   title,
   text,
   onPress,
-  last,
+  first,
 }: {
-  icon: React.ReactNode;
+  icon: LucideIcon;
+  tone: ToneName;
   title: string;
   text: string;
   onPress: () => void;
-  last?: boolean;
+  first?: boolean;
 }) => (
   <Pressable
+    accessibilityRole="button"
     onPress={onPress}
-    style={({pressed}) => [st.row, !last && st.rowBorder, pressed && {opacity: 0.7}]}>
-    <View style={st.rowIcon}>{icon}</View>
-    <View style={{flex: 1}}>
-      <Text style={st.rowTitle}>{title}</Text>
-      <Text style={st.rowText}>{text}</Text>
+    style={({pressed}) => [st.row, !first && st.rowBorder, pressed && {opacity: 0.7}]}>
+    <IconTile icon={icon} tone={tone} size={40} />
+    <View style={{flex: 1, minWidth: 0}}>
+      <T variant="label" style={{fontSize: 15}}>
+        {title}
+      </T>
+      <T variant="caption" numberOfLines={1} style={{marginTop: 2, fontFamily: fonts.medium, fontSize: 13}}>
+        {text}
+      </T>
     </View>
-    <ChevronRight size={18} color={C.muted} />
+    <ChevronRight size={18} color={palette.faint} />
   </Pressable>
 );
 
 const st = StyleSheet.create({
-  hero: {
-    backgroundColor: BRAND,
-    borderRadius: 22,
-    padding: 20,
-    overflow: 'hidden',
-  },
-  heroGlow: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    top: -90,
-    right: -60,
-  },
-  heroRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  heroLabel: {fontFamily: F.semibold, fontSize: 14, color: 'rgba(255,255,255,0.85)'},
   planChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 999,
+    maxWidth: 140,
+    backgroundColor: palette.highlight,
+    borderRadius: 10,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
-  planText: {fontFamily: F.bold, fontSize: 12, color: C.white},
-  heroAmount: {fontFamily: F.bold, fontSize: 38, color: C.white, marginTop: 6},
-  heroStats: {
+  planText: {fontFamily: fonts.extrabold, fontSize: 12, color: palette.onHighlight},
+  amountRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16,
-    backgroundColor: 'rgba(0,0,0,0.12)',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 4,
+  },
+  amount: {flex: 1, fontFamily: fonts.extrabold, fontSize: 40, letterSpacing: -1, color: '#fff'},
+  withdraw: {
+    height: 44,
+    paddingHorizontal: 16,
     borderRadius: 14,
-    padding: 12,
-  },
-  heroDivider: {width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.2)', marginHorizontal: 10},
-  heroStatLabel: {fontFamily: F.medium, fontSize: 12, color: 'rgba(255,255,255,0.75)'},
-  heroStatValue: {fontFamily: F.bold, fontSize: 16, color: C.white, marginTop: 2},
-  heroBtn: {
-    marginTop: 14,
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: C.white,
+    backgroundColor: palette.highlight,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    gap: 6,
   },
-  heroBtnText: {fontFamily: F.bold, fontSize: 15, color: BRAND},
-  link: {fontFamily: F.bold, fontSize: 14, color: BRAND},
-  grid: {flexDirection: 'row', gap: 10},
-  row: {flexDirection: 'row', alignItems: 'center', paddingVertical: 12},
-  rowBorder: {borderBottomWidth: 1, borderBottomColor: C.line},
-  rowIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: tint(BRAND, 0.08),
+  withdrawText: {fontFamily: fonts.extrabold, fontSize: 14, color: palette.onHighlight},
+  heroStatLabel: {fontFamily: fonts.semibold, fontSize: 12, color: palette.inkMuted},
+  heroStatValue: {fontFamily: fonts.extrabold, fontSize: 16, color: '#fff', marginTop: 3},
+  leadRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
+    gap: 12,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: palette.line,
   },
-  rowTitle: {fontFamily: F.bold, fontSize: 15, color: C.ink},
-  rowText: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 1},
-  step: {flexDirection: 'row'},
-  stepCol: {alignItems: 'center', marginRight: 12},
+  row: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14},
+  rowBorder: {borderTopWidth: 1, borderTopColor: palette.line},
   stepNum: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: tint(BRAND, 0.12),
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    backgroundColor: palette.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumText: {fontFamily: F.bold, fontSize: 13, color: BRAND},
-  stepLine: {flex: 1, width: 2, backgroundColor: C.line, marginVertical: 4},
-  stepTitle: {fontFamily: F.bold, fontSize: 15, color: C.ink},
-  stepText: {fontFamily: F.medium, fontSize: 13, color: C.body, marginTop: 2},
+  stepNumText: {fontFamily: fonts.extrabold, fontSize: 13, color: palette.primaryText},
+  stepLine: {flex: 1, width: 2, backgroundColor: palette.line, marginVertical: 4},
 });

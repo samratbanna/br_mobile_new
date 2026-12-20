@@ -1,17 +1,18 @@
 import React, {useMemo, useState} from 'react';
-import {Box} from '~/components/ui/box';
-import useTailwindColors from '~/hooks/useThemeColorTailwind';
-import _ from 'lodash';
-import {SceneMap, TabBar, TabView} from 'react-native-tab-view';
-import {useWindowDimensions} from 'react-native';
-import { LeadList } from '.';
-import { useLeadStore } from '~/store/lead.store';
+import {useWindowDimensions, View} from 'react-native';
+import {SceneMap, TabView} from 'react-native-tab-view';
+import {LeadList} from '.';
+import {Chip, ChipRow, InkHeader, Segmented} from '~/components/ds';
+import {palette} from '~/lib/theme';
+import {useSessionContext} from '~/providers/session/ctx';
+
+type Scope = 'mine' | 'all';
 
 export default () => {
-  const colors = useTailwindColors();
   const layout = useWindowDimensions();
+  const {onlyMyLead, setOnlyMyLead} = useSessionContext();
   const [index, setIndex] = React.useState(0);
-  
+
   const [routes] = useState([
     {
       title: 'Bucket',
@@ -48,27 +49,46 @@ export default () => {
   );
 
   return (
-    <Box className="flex-1 bg-white">
-      <Box className="flex-1 bg-background">
-        <TabView
-          navigationState={{index, routes}}
-          renderScene={renderScene}
-          onIndexChange={setIndex}
-          lazy
-          initialLayout={{width: layout.width, height: layout.height}}
-          renderTabBar={props => (
-            <TabBar
-              {...props}
-              style={{backgroundColor: 'white'}}
-              indicatorStyle={{backgroundColor: colors?.blue}}
-              activeColor={colors?.blue}
-              inactiveColor="black"
-              scrollEnabled
-              tabStyle={{width: 'auto'}}
-            />
-          )}
-        />
-      </Box>
-    </Box>
+    <View style={{flex: 1, backgroundColor: palette.canvas}}>
+      <InkHeader
+        title="Leads"
+        subtitle={onlyMyLead ? 'Showing only your leads' : 'Showing all leads'}
+        right={
+          <Segmented<Scope>
+            tone="dark"
+            style={{width: 148}}
+            options={[
+              {label: 'Mine', value: 'mine'},
+              {label: 'All', value: 'all'},
+            ]}
+            value={onlyMyLead ? 'mine' : 'all'}
+            onChange={v => {
+              if ((v === 'mine') !== onlyMyLead) setOnlyMyLead(!onlyMyLead);
+            }}
+          />
+        }
+      />
+      <TabView
+        navigationState={{index, routes}}
+        renderScene={renderScene}
+        onIndexChange={setIndex}
+        lazy
+        initialLayout={{width: layout.width, height: layout.height}}
+        renderTabBar={props => (
+          <View style={{paddingTop: 14, paddingBottom: 6}}>
+            <ChipRow>
+              {props.navigationState.routes.map((route, i) => (
+                <Chip
+                  key={route.key}
+                  label={route.title ?? route.key}
+                  active={props.navigationState.index === i}
+                  onPress={() => props.jumpTo(route.key)}
+                />
+              ))}
+            </ChipRow>
+          </View>
+        )}
+      />
+    </View>
   );
 };

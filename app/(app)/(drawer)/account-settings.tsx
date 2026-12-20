@@ -1,16 +1,12 @@
 import React from 'react';
-import {TouchableOpacity} from 'react-native';
-import {Icon} from '~/components/navigation/TabBarIcon';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
+import {Pressable, StyleSheet, Text} from 'react-native';
 import {Href, useRouter} from 'expo-router';
-import Header from './screens/header';
-import resolveConfig from 'tailwindcss/resolveConfig';
-import tailwindConfig from '../../../tailwind.config.js';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {AtSign, Bell, Building2, ChevronRight, KeyRound, LucideIcon} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
+import {Card, GlassButton, IconTile, InkHeader, Screen} from '~/components/ds';
+import {fonts, palette, ToneName} from '~/lib/theme';
 
-const Settings:{ id: number; title: string; routeName: Href }[] = [
+const Settings: {id: number; title: string; routeName: Href}[] = [
   {
     id: 1,
     title: 'Change Username',
@@ -23,11 +19,14 @@ const Settings:{ id: number; title: string; routeName: Href }[] = [
   },
 ];
 
+const ICONS: Record<number, {icon: LucideIcon; tone: ToneName}> = {
+  1: {icon: AtSign, tone: 'info'},
+  2: {icon: KeyRound, tone: 'warn'},
+  3: {icon: Building2, tone: 'success'},
+};
+
 export default function AccountSetting() {
   const router = useRouter();
-  const fullConfig = resolveConfig(tailwindConfig);
-  const {header} = fullConfig.theme.colors;
-  const insets = useSafeAreaInsets();
   const {isOrgAdmin} = useSessionContext();
 
   const settings = isOrgAdmin
@@ -42,23 +41,45 @@ export default function AccountSetting() {
     : Settings;
 
   return (
-    <Box className="flex-1 bg-white" style={{marginTop: insets.top}}>
-      <Header title={'Account Settings'} showNotificationIcon={true} />
-      {settings?.map(item => (
-        <TouchableOpacity
-          key={item?.id}
-          className="mt-[20px] flex-row items-center justify-between px-[16px]"
-          onPress={() => router.navigate(item?.routeName)}>
-          <Text className="text-md font-normal">{item?.title}</Text>
-          <Icon
-            icon="downArrow"
-            size={15}
-            color={header}
-            imgMode='contain'
-            style={{transform: [{rotate: '270deg'}]}}
-          />
-        </TouchableOpacity>
-      ))}
-    </Box>
+    <Screen
+      scroll
+      bottomInset={40}
+      header={
+        <InkHeader
+          title={'Account Settings'}
+          onBack={() => router.back()}
+          right={
+            <GlassButton
+              icon={Bell}
+              label="Notifications"
+              onPress={() => router.navigate('/screens/notification/notification')}
+            />
+          }
+        />
+      }
+      contentStyle={{paddingTop: 16}}>
+      <Card padded={false} style={{paddingHorizontal: 16}}>
+        {settings?.map((item, i) => {
+          const meta = ICONS[item.id] || {icon: KeyRound, tone: 'neutral' as ToneName};
+          return (
+            <Pressable
+              key={item?.id}
+              accessibilityRole="button"
+              onPress={() => router.navigate(item?.routeName)}
+              style={({pressed}) => [st.row, i > 0 && st.rowBorder, pressed && {opacity: 0.7}]}>
+              <IconTile icon={meta.icon} tone={meta.tone} size={38} />
+              <Text style={st.title}>{item?.title}</Text>
+              <ChevronRight size={18} color={palette.faint} />
+            </Pressable>
+          );
+        })}
+      </Card>
+    </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  row: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingVertical: 12},
+  rowBorder: {borderTopWidth: 1, borderTopColor: palette.line},
+  title: {flex: 1, fontFamily: fonts.bold, fontSize: 15, color: palette.text},
+});
