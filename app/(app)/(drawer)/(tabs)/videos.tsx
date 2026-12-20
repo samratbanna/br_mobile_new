@@ -4,7 +4,7 @@ import {useRouter} from 'expo-router';
 import {ChevronRight, FolderOpen, GraduationCap} from 'lucide-react-native';
 import {size} from 'lodash';
 import {CommonLoader} from '~/components/commonLoader';
-import {Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
+import {Press, Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
 import {CourseTile, ProgressBar} from '~/components/training/ui';
 import {fonts, palette, shadows} from '~/lib/theme';
 import {useSessionContext} from '~/providers/session/ctx';
@@ -149,7 +149,7 @@ const ContinueCard = ({item, onOpen, onResume}: {item: any; onOpen: () => void; 
   const percent = item.progressPercent || 0;
   return (
     <View style={{width: HERO_W, backgroundColor: palette.surface, borderRadius: 24, ...shadows.raised}}>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`${started ? 'Continue' : 'Start'} ${(started && item.lastLessonTitle) || t.title}`}
         onPress={onResume}
@@ -172,8 +172,8 @@ const ContinueCard = ({item, onOpen, onResume}: {item: any; onOpen: () => void; 
             </T>
           </View>
         </View>
-      </Pressable>
-      <Pressable
+      </Press>
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`Open ${t.title}`}
         onPress={onOpen}
@@ -194,7 +194,7 @@ const ContinueCard = ({item, onOpen, onResume}: {item: any; onOpen: () => void; 
           View training
         </T>
         <ChevronRight size={16} color={palette.primaryText} />
-      </Pressable>
+      </Press>
     </View>
   );
 };

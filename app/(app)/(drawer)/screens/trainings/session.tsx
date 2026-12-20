@@ -7,7 +7,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {BookOpen, Check, ChevronLeft, ChevronRight, ListVideo, LucideIcon, RefreshCw, VideoOff} from 'lucide-react-native';
 import {size} from 'lodash';
 import {CommonLoader} from '~/components/commonLoader';
-import {ActionBar, Button, Card, EmptyState, GlassButton, InkHeader, Screen, T} from '~/components/ds';
+import {Press, ActionBar, Button, Card, EmptyState, GlassButton, InkHeader, Screen, T} from '~/components/ds';
 import {ResourceList} from '~/components/training/ResourceList';
 import {HtmlBlock} from '~/components/training/HtmlBlock';
 import {MediaTick, MediaWebPlayer} from '~/components/training/MediaWebPlayer';
@@ -491,7 +491,7 @@ const NavButton = ({
   disabled?: boolean;
   onPress: () => void;
 }) => (
-  <Pressable
+  <Press
     accessibilityRole="button"
     accessibilityLabel={label}
     accessibilityState={{disabled: !!disabled}}
@@ -507,7 +507,7 @@ const NavButton = ({
       opacity: disabled ? 0.35 : pressed ? 0.75 : 1,
     })}>
     <Icon size={20} color={palette.text} strokeWidth={2} />
-  </Pressable>
+  </Press>
 );
 
 /** Har session alag mount — Next / Previous pe player ka saara state naya */

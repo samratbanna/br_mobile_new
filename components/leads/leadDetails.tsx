@@ -52,7 +52,7 @@ import Modal from 'react-native-modal';
 import {useLeadStore} from '~/store/lead.store';
 import {CustomField, Followups, LeadDemo} from '~/interfaces/lead.interface';
 import {useSessionContext} from '~/providers/session/ctx';
-import {
+import {Press, 
   ActionBar,
   Avatar,
   Button,
@@ -114,7 +114,7 @@ const FieldLabel = ({children}: {children: string}) => (
 
 /** Tappable field that opens the date-time picker */
 const DateField = ({value, onPress}: {value?: string; onPress: () => void}) => (
-  <Pressable
+  <Press
     accessibilityRole="button"
     accessibilityLabel="Select date and time"
     onPress={onPress}
@@ -133,7 +133,7 @@ const DateField = ({value, onPress}: {value?: string; onPress: () => void}) => (
     <Text style={{fontFamily: fonts.medium, fontSize: 14, color: value ? palette.text : palette.faint}}>
       {value ?? 'Select Date Time'}
     </Text>
-  </Pressable>
+  </Press>
 );
 
 /** Bottom sheet wrapper used by every lead form */
@@ -237,7 +237,7 @@ const QuickAction = ({
 }) => {
   const disabled = !onPress;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{disabled}}
@@ -256,7 +256,7 @@ const QuickAction = ({
         <Icon size={20} color="#fff" strokeWidth={2} />
       </View>
       <Text style={{fontFamily: fonts.semibold, fontSize: 12, color: palette.inkMuted}}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 };
 
@@ -271,7 +271,7 @@ const BarAction = ({
   onPress: () => void;
   highlight?: boolean;
 }) => (
-  <Pressable
+  <Press
     accessibilityRole="button"
     accessibilityLabel={label}
     onPress={onPress}
@@ -294,7 +294,7 @@ const BarAction = ({
       style={{fontFamily: fonts.extrabold, fontSize: 13, color: highlight ? palette.onHighlight : '#fff'}}>
       {label}
     </Text>
-  </Pressable>
+  </Press>
 );
 
 /**
@@ -878,7 +878,7 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, updateLeadPending
   };
   return (
     <SheetCard title="Add Followup" onClose={toggleVisible}>
-      <Pressable
+      <Press
         accessibilityRole="checkbox"
         accessibilityState={{checked: isChecked}}
         onPress={() => setIsChecked(!isChecked)}
@@ -889,7 +889,7 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, updateLeadPending
           <Circle size={22} color={palette.faint} />
         )}
         <T variant="label">Need Followup</T>
-      </Pressable>
+      </Press>
 
       {isChecked ? (
         <View>
@@ -1079,7 +1079,7 @@ export const AddCallLogModal = ({toggleVisible, setIsVisible, refetch}: any) => 
           const on = selectedIndex === s;
           const tone = callLogStatusTone[s];
           return (
-            <Pressable
+            <Press
               key={s}
               accessibilityRole="radio"
               accessibilityState={{selected: on}}
@@ -1097,7 +1097,7 @@ export const AddCallLogModal = ({toggleVisible, setIsVisible, refetch}: any) => 
               <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>
                 {callLogStatus[s]}
               </Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>

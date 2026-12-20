@@ -12,7 +12,7 @@ import {
 import {useSessionContext} from '~/providers/session/ctx';
 import {NotificationLoader} from '../loader/notificationLoader';
 import {getTimeDifference} from '~/lib/constants';
-import {EmptyState, IconTile, InkHeader, T} from '~/components/ds';
+import {Press, EmptyState, IconTile, InkHeader, T} from '~/components/ds';
 import {fonts, palette, radius, shadows} from '~/lib/theme';
 
 /** Same clock shift getTimeDifference applies, so "New" matches the shown time */
@@ -122,7 +122,7 @@ const RenderItems: React.FC<{
   const isTask = !!notification?.taskId;
 
   return (
-    <Pressable
+    <Press
       key={notification?._id}
       accessibilityRole="button"
       onPress={_onNotification}
@@ -170,6 +170,6 @@ const RenderItems: React.FC<{
           style={{width: 9, height: 9, borderRadius: 5, marginTop: 6, backgroundColor: palette.primary}}
         />
       ) : null}
-    </Pressable>
+    </Press>
   );
 };

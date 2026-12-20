@@ -14,7 +14,7 @@ import {
 import {CommonLoader} from '~/components/commonLoader';
 import {useMyLeads, useMyWallet, useReferralMe} from '~/services/referral.service';
 import {ShareLinkCard} from '~/components/referral/ShareLinkCard';
-import {Avatar, Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
+import {Press, Avatar, Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
 import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
 import {inr, StatTile} from '~/components/referral/ui';
 
@@ -93,14 +93,14 @@ export default function ReferralHome() {
             <Text style={st.amount} numberOfLines={1} adjustsFontSizeToFit>
               {inr(w.available)}
             </Text>
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel="Open wallet to withdraw"
               onPress={() => router.push('/screens/referral/wallet')}
               style={({pressed}) => [st.withdraw, pressed && {opacity: 0.85}]}>
               <Text style={st.withdrawText}>Withdraw</Text>
               <ArrowRight size={16} color={palette.onHighlight} strokeWidth={2.4} />
-            </Pressable>
+            </Press>
           </View>
           <View style={{flexDirection: 'row', gap: 12, marginTop: 18}}>
             <HeroStat label="Total earned" value={inr(w.earnedLifetime)} />
@@ -271,7 +271,7 @@ const Row = ({
   onPress: () => void;
   first?: boolean;
 }) => (
-  <Pressable
+  <Press
     accessibilityRole="button"
     onPress={onPress}
     style={({pressed}) => [st.row, !first && st.rowBorder, pressed && {opacity: 0.7}]}>
@@ -285,7 +285,7 @@ const Row = ({
       </T>
     </View>
     <ChevronRight size={18} color={palette.faint} />
-  </Pressable>
+  </Press>
 );
 
 const st = StyleSheet.create({

@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import {APP_CONFIG} from '~/lib/appConfig';
 import {showErrorToast} from '~/lib/Toast';
-import {Avatar as DsAvatar, Chip, Pill as DsPill} from '~/components/ds';
+import {Press, Avatar as DsAvatar, Chip, Pill as DsPill} from '~/components/ds';
 import {fonts, palette, radius, shadows, tones, ToneName} from '~/lib/theme';
 
 /**
@@ -257,7 +257,7 @@ export const Btn = ({
     whatsapp: {bg: tones.green.solid, fg: C.white, border: tones.green.solid},
   }[variant];
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{disabled: !!disabled || !!loading, busy: !!loading}}
       onPress={onPress}
@@ -275,7 +275,7 @@ export const Btn = ({
           <Text style={[s.btnText, {color: v.fg}, textStyle]}>{label}</Text>
         </>
       )}
-    </Pressable>
+    </Press>
   );
 };
 

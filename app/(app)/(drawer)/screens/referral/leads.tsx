@@ -18,7 +18,7 @@ import {ArrowRight, Check, ChevronDown, Plus, Search, UserPlus, Users, X} from '
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import {NewLead, useAddMyLead, useMyLeads, useReferralMe, useSetMyLeadStatus} from '~/services/referral.service';
 import {ShareLinkCard} from '~/components/referral/ShareLinkCard';
-import {Avatar, Button, Card, EmptyState, IconButton, IconTile, InkHeader, Pill, Screen} from '~/components/ds';
+import {Press, Avatar, Button, Card, EmptyState, IconButton, IconTile, InkHeader, Pill, Screen} from '~/components/ds';
 import {fonts, leadStatusMeta, palette, radius, shadows, tones, ToneName} from '~/lib/theme';
 import {Chips, errorText, inr, ListFooter, shortDate} from '~/components/referral/ui';
 
@@ -122,9 +122,9 @@ export default function ReferralLeads() {
             returnKeyType="search"
           />
           {search ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')} hitSlop={12}>
+            <Press accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')} hitSlop={12}>
               <X size={16} color={palette.muted} />
-            </Pressable>
+            </Press>
           ) : null}
         </View>
 
@@ -183,14 +183,14 @@ export default function ReferralLeads() {
         }
       />
 
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel="Add lead"
         onPress={() => setAdding(true)}
         style={({pressed}) => [st.fab, pressed && {opacity: 0.9}]}>
         <Plus size={20} color={palette.onHighlight} strokeWidth={2.4} />
         <Text style={st.fabText}>Add lead</Text>
-      </Pressable>
+      </Press>
 
       <AddLeadSheet visible={adding} onClose={() => setAdding(false)} />
       <StatusSheet lead={statusFor} onClose={() => setStatusFor(null)} />
@@ -227,7 +227,7 @@ const LeadRow = ({l, onStatus}: {l: any; onStatus: () => void}) => {
         {locked ? (
           <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
         ) : (
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel={`Change status, currently ${statusLabel(l.status)}`}
             onPress={onStatus}
@@ -235,7 +235,7 @@ const LeadRow = ({l, onStatus}: {l: any; onStatus: () => void}) => {
             style={st.statusBtn}>
             <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
             <ChevronDown size={16} color={palette.muted} />
-          </Pressable>
+          </Press>
         )}
       </View>
 
@@ -301,21 +301,21 @@ const StatusSheet = ({lead, onClose}: {lead: any; onClose: () => void}) => {
             const on = s === current;
             const saving = isPending && variables?.status === s;
             return (
-              <Pressable
+              <Press
                 key={s}
                 disabled={isPending}
                 onPress={() => pick(s)}
                 accessibilityRole="button"
                 accessibilityState={{selected: on, busy: saving}}
-                style={({pressed}) => [st.statusRow, on && {backgroundColor: palette.primarySoft}, pressed && {opacity: 0.8}]}>
+                style={({pressed}) => [st.statusRow, on && {backgroundColor: palette.primarySoft, borderColor: palette.primary}, pressed && {opacity: 0.8}]}>
                 <View style={[st.statusDot, {backgroundColor: tones[statusTone(s)].solid}]} />
-                <Text style={[st.statusText, on && {color: palette.primaryText}]}>{statusLabel(s)}</Text>
+                <Text style={[st.statusText, on && {color: palette.primaryText, fontFamily: fonts.extrabold}]}>{statusLabel(s)}</Text>
                 {saving ? (
                   <ActivityIndicator size="small" color={palette.primaryText} />
                 ) : on ? (
                   <Check size={18} color={palette.primaryText} strokeWidth={2.4} />
                 ) : null}
-              </Pressable>
+              </Press>
             );
           })}
         </ScrollView>
@@ -390,14 +390,14 @@ const AddLeadSheet = ({visible, onClose}: {visible: boolean; onClose: () => void
               {LEAD_FOR.map(o => {
                 const on = form.leadFor === o.key;
                 return (
-                  <Pressable
+                  <Press
                     key={o.key}
                     accessibilityRole="radio"
                     accessibilityState={{selected: on}}
                     onPress={() => set('leadFor')(on ? '' : (o.key as string))}
                     style={[st.seg, on && {backgroundColor: palette.ink}]}>
                     <Text style={[st.segText, on && {color: '#fff'}]}>{o.label}</Text>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>
@@ -542,6 +542,9 @@ const st = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 14,
     borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "transparent",
+    marginBottom: 4,
   },
   statusDot: {width: 10, height: 10, borderRadius: 5},
   statusText: {flex: 1, fontFamily: fonts.semibold, fontSize: 15, color: palette.text},

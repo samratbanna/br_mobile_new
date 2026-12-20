@@ -7,7 +7,7 @@ import {useSessionContext} from '~/providers/session/ctx';
 import {getDashboardData, getTeamDashboardData} from '~/services';
 import {LeadStatus} from '~/lib/constants';
 import {formatINR, palette, tones} from '~/lib/theme';
-import {Card, Donut, IconTile, LegendRow, Pill, Segmented, SectionHeader, Stat, T} from '~/components/ds';
+import {Press, Card, Donut, IconTile, LegendRow, Pill, Segmented, SectionHeader, Stat, T} from '~/components/ds';
 import {Pressable} from 'react-native';
 
 export type Period = 'today' | 'total';
@@ -124,20 +124,21 @@ export function QuickActions() {
     {label: 'Learn', icon: GraduationCap, tone: 'pink' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/videos')},
   ];
   return (
-    <View style={{flexDirection: 'row'}}>
+    <Card style={{flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 16, paddingHorizontal: 6}}>
       {items.map(i => (
-        <Pressable
+        <Press
           key={i.label}
           accessibilityRole="button"
+          accessibilityLabel={i.label}
           onPress={i.go}
-          style={({pressed}) => ({flex: 1, alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1})}>
-          <IconTile icon={i.icon} tone={i.tone} size={56} />
-          <T variant="caption" color={palette.body}>
+          style={({pressed}) => ({flex: 1, alignItems: 'center', gap: 8, paddingHorizontal: 4, opacity: pressed ? 0.7 : 1})}>
+          <IconTile icon={i.icon} tone={i.tone} size={52} />
+          <T variant="caption" color={palette.body} numberOfLines={1}>
             {i.label}
           </T>
-        </Pressable>
+        </Press>
       ))}
-    </View>
+    </Card>
   );
 }
 

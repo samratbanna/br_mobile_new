@@ -33,6 +33,34 @@ import {
   ToneName,
 } from '~/lib/theme';
 
+/* ----------------------------------------------------------------- Press */
+
+/**
+ * Pressable jiska `style={({pressed}) => …}` sach mein chalta hai.
+ * NativeWind (css-interop) Pressable ko wrap karta hai aur function-style
+ * ko gira deta hai — isliye flex, background, selected state gayab ho jaate
+ * the. Yahan pressed state khud track karke plain style pass karte hain.
+ */
+export function Press({style, onPressIn, onPressOut, ...rest}: PressableProps) {
+  const [pressed, setPressed] = React.useState(false);
+  const resolved =
+    typeof style === 'function' ? style({pressed, hovered: false} as any) : style;
+  return (
+    <Pressable
+      {...rest}
+      onPressIn={e => {
+        setPressed(true);
+        onPressIn?.(e);
+      }}
+      onPressOut={e => {
+        setPressed(false);
+        onPressOut?.(e);
+      }}
+      style={StyleSheet.flatten(resolved as StyleProp<ViewStyle>)}
+    />
+  );
+}
+
 /* ------------------------------------------------------------------ Text */
 
 type TVariant = 'display' | 'title' | 'heading' | 'body' | 'label' | 'caption' | 'overline';
@@ -200,7 +228,7 @@ export function GlassButton({
   badge?: boolean;
 }) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -230,7 +258,7 @@ export function GlassButton({
           }}
         />
       ) : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -253,7 +281,7 @@ export function IconButton({
 }) {
   const t = tones[tone];
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -268,7 +296,7 @@ export function IconButton({
         opacity: pressed ? 0.75 : 1,
       })}>
       <Icon size={size * 0.44} color={solid ? '#fff' : t.fg} strokeWidth={2} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -291,12 +319,12 @@ export function Card({
   };
   if (onPress) {
     return (
-      <Pressable
+      <Press
         accessibilityRole="button"
         onPress={onPress}
         style={({pressed}) => [base, {opacity: pressed ? 0.85 : 1}, style]}>
         {children}
-      </Pressable>
+      </Press>
     );
   }
   return <View style={[base, style]}>{children}</View>;
@@ -330,11 +358,11 @@ export function SectionHeader({
     <View style={[{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}, style]}>
       <T variant="heading">{title}</T>
       {action ? (
-        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={10}>
+        <Press accessibilityRole="button" onPress={onAction} hitSlop={10}>
           <T variant="caption" color={palette.primaryText} style={{fontFamily: fonts.bold, fontSize: 13}}>
             {action}
           </T>
-        </Pressable>
+        </Press>
       ) : null}
     </View>
   );
@@ -376,7 +404,7 @@ export function Button({
   }[variant];
   const h = size === 'lg' ? 52 : size === 'md' ? 44 : 36;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{disabled: !!disabled || !!loading, busy: !!loading}}
       disabled={disabled || loading}
@@ -405,7 +433,7 @@ export function Button({
           <Text style={{fontFamily: fonts.extrabold, fontSize: size === 'sm' ? 13 : 15, color: v.fg}}>{label}</Text>
         </>
       )}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -422,7 +450,7 @@ export function Chip({
   onPress?: () => void;
 }) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="tab"
       accessibilityState={{selected: !!active}}
       onPress={onPress}
@@ -442,7 +470,7 @@ export function Chip({
           {count}
         </Text>
       ) : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -489,7 +517,7 @@ export function Segmented<V extends string>({
       {options.map(o => {
         const on = o.value === value;
         return (
-          <Pressable
+          <Press
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{selected: on}}
@@ -511,7 +539,7 @@ export function Segmented<V extends string>({
               }}>
               {o.label}
             </Text>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -618,9 +646,9 @@ export function InfoRow({
     </View>
   );
   return onPress ? (
-    <Pressable accessibilityRole="button" onPress={onPress}>
+    <Press accessibilityRole="button" onPress={onPress}>
       {content}
-    </Pressable>
+    </Press>
   ) : (
     content
   );
@@ -686,7 +714,7 @@ export function ActionBar({children}: {children: React.ReactNode}) {
 /** Round floating add button, sits above the tab bar */
 export function Fab({icon: Icon, label, onPress, bottom = 96}: {icon: LucideIcon; label: string; onPress?: () => void; bottom?: number}) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -704,7 +732,7 @@ export function Fab({icon: Icon, label, onPress, bottom = 96}: {icon: LucideIcon
         ...shadows.raised,
       })}>
       <Icon size={26} color={palette.onHighlight} strokeWidth={2.4} />
-    </Pressable>
+    </Press>
   );
 }
 

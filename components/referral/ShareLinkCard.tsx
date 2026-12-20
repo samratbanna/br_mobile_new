@@ -4,7 +4,7 @@ import {Globe, Link2, MessageCircle, Share2, X} from 'lucide-react-native';
 import Modal from 'react-native-modal';
 import QRCode from 'react-native-qrcode-svg';
 import {useSessionContext} from '~/providers/session/ctx';
-import {Button, Card, IconButton, IconTile, T} from '~/components/ds';
+import {Press, Button, Card, IconButton, IconTile, T} from '~/components/ds';
 import {fonts, palette, tones} from '~/lib/theme';
 import {leadInviteMessage, shareOnWhatsApp, shareText, siteInviteMessage} from './ui';
 
@@ -43,13 +43,13 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
       <View style={{padding: 18}}>
         <View style={{flexDirection: 'row', gap: 16, alignItems: 'center'}}>
           {/* QR — tap karke bada */}
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel="Show QR code"
             onPress={() => setQrOpen(true)}
             style={({pressed}) => [st.qrThumb, pressed && {opacity: 0.8}]}>
             <QRCode value={leadLink} size={80} color={palette.ink} backgroundColor={palette.field} />
-          </Pressable>
+          </Press>
           <View style={{flex: 1, minWidth: 0}}>
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
               <T variant="heading" style={{fontSize: 16, flexShrink: 1}} numberOfLines={1}>
@@ -64,7 +64,7 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
             <T variant="caption" style={{marginTop: 4, lineHeight: 18, fontFamily: fonts.medium}}>
               Whoever fills this form lands in your leads.
             </T>
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel="Share lead link"
               onPress={() => shareText(leadLink)}
@@ -73,7 +73,7 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
                 {leadLink.replace(/^https?:\/\//, '')}
               </Text>
               <Share2 size={15} color={palette.primaryText} />
-            </Pressable>
+            </Press>
           </View>
         </View>
 
@@ -86,18 +86,18 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
             style={{flex: 1}}
             size="md"
           />
-          <Pressable
+          <Press
             accessibilityRole="button"
             onPress={() => shareOnWhatsApp(leadMsg)}
             style={({pressed}) => [st.whatsapp, pressed && {opacity: 0.85}]}>
             <MessageCircle size={18} color={tones.green.fg} strokeWidth={2.2} />
             <Text style={st.whatsappText}>WhatsApp</Text>
-          </Pressable>
+          </Press>
         </View>
       </View>
 
       {!compact && siteLink ? (
-        <Pressable
+        <Press
           accessibilityRole="button"
           onPress={() => shareText(siteInviteMessage(siteLink))}
           style={({pressed}) => [st.site, pressed && {opacity: 0.8}]}>
@@ -111,7 +111,7 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
             </T>
           </View>
           <Share2 size={16} color={palette.primaryText} />
-        </Pressable>
+        </Press>
       ) : null}
 
       <Modal

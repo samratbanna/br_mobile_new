@@ -3,7 +3,7 @@ import {Pressable, StyleSheet, Text} from 'react-native';
 import {Href, useRouter} from 'expo-router';
 import {AtSign, Bell, Building2, ChevronRight, KeyRound, LucideIcon} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
-import {Card, GlassButton, IconTile, InkHeader, Screen} from '~/components/ds';
+import {Press, Card, GlassButton, IconTile, InkHeader, Screen} from '~/components/ds';
 import {fonts, palette, ToneName} from '~/lib/theme';
 
 const Settings: {id: number; title: string; routeName: Href}[] = [
@@ -62,7 +62,7 @@ export default function AccountSetting() {
         {settings?.map((item, i) => {
           const meta = ICONS[item.id] || {icon: KeyRound, tone: 'neutral' as ToneName};
           return (
-            <Pressable
+            <Press
               key={item?.id}
               accessibilityRole="button"
               onPress={() => router.navigate(item?.routeName)}
@@ -70,7 +70,7 @@ export default function AccountSetting() {
               <IconTile icon={meta.icon} tone={meta.tone} size={38} />
               <Text style={st.title}>{item?.title}</Text>
               <ChevronRight size={18} color={palette.faint} />
-            </Pressable>
+            </Press>
           );
         })}
       </Card>

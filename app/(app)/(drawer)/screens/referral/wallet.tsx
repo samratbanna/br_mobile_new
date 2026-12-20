@@ -32,7 +32,7 @@ import {
   useMyWallet,
   useRequestPayout,
 } from '~/services/referral.service';
-import {Button, Card, EmptyState, IconButton, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
+import {Press, Button, Card, EmptyState, IconButton, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
 import {fonts, palette, radius, tones} from '~/lib/theme';
 import {Chips, errorText, inr, ListFooter, Pill, shortDate, StatTile} from '~/components/referral/ui';
 
@@ -106,7 +106,7 @@ export default function ReferralWallet() {
           <Mini label="Paid out" value={inr(w.paid)} />
         </View>
         {settings.allowPayoutRequests !== false ? (
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityState={{disabled: !canWithdraw}}
             onPress={() => setWithdraw(true)}
@@ -114,7 +114,7 @@ export default function ReferralWallet() {
             style={({pressed}) => [st.withdraw, !canWithdraw && {opacity: 0.5}, pressed && {opacity: 0.85}]}>
             <ArrowUpRight size={18} color={palette.onHighlight} strokeWidth={2.4} />
             <Text style={st.withdrawText}>Request payout</Text>
-          </Pressable>
+          </Press>
         ) : (
           <Text style={st.balNote}>Payouts are handled by your admin.</Text>
         )}
@@ -379,13 +379,13 @@ const WithdrawSheet = ({
               style={st.amountInput}
               autoFocus
             />
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel="Use maximum amount"
               onPress={() => setAmount(String(Math.floor(available)))}
               style={st.maxBtn}>
               <Text style={st.maxText}>Max</Text>
-            </Pressable>
+            </Press>
           </View>
           {tooLow || tooHigh ? (
             <Text style={[st.sheetSub, {color: tones.danger.fg}]}>

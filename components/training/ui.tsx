@@ -2,7 +2,7 @@ import React from 'react';
 import {Dimensions, Modal, Pressable, ScrollView, Text, View} from 'react-native';
 import {Image} from 'expo-image';
 import {Check, CheckCircle2, ChevronRight, GraduationCap, LucideIcon, PlayCircle, X} from 'lucide-react-native';
-import {Button, IconButton, T as DsT} from '~/components/ds';
+import {Press, Button, IconButton, T as DsT} from '~/components/ds';
 import {avatarTone, fonts, palette, radius, shadows, tones} from '~/lib/theme';
 
 /**
@@ -239,7 +239,7 @@ export const SessionRow = ({
   const thumb = lesson.thumbnail || fallbackThumb;
   const meta = [label, minsLabel(lesson.durationSec)].filter(Boolean).join('  ·  ');
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{selected: !!current}}
       accessibilityLabel={`${lesson.title}${done ? ', completed' : ''}${current ? ', current' : ''}`}
@@ -295,7 +295,7 @@ export const SessionRow = ({
       ) : done ? null : (
         <ChevronRight size={18} color={palette.faint} strokeWidth={2} />
       )}
-    </Pressable>
+    </Press>
   );
 };
 
@@ -373,7 +373,7 @@ export const SessionsSheet = ({
   children: React.ReactNode;
 }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-    <Pressable
+    <Press
       accessibilityLabel="Close sessions"
       onPress={onClose}
       style={{flex: 1, backgroundColor: 'rgba(0,0,0,0.55)'}}
@@ -452,7 +452,7 @@ export const SessionCompleteModal = ({
                 <CheckCircle2 size={56} color={palette.highlight} strokeWidth={1.5} />
               </View>
             )}
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel="Close"
               onPress={onClose}
@@ -469,7 +469,7 @@ export const SessionCompleteModal = ({
                 backgroundColor: 'rgba(0,0,0,0.4)',
               }}>
               <X size={18} color="#fff" />
-            </Pressable>
+            </Press>
           </View>
           <View style={{alignItems: 'center', paddingHorizontal: 24, paddingTop: 22, paddingBottom: 22}}>
             <View

@@ -10,7 +10,7 @@ import {
   Presentation,
   Share2,
 } from 'lucide-react-native';
-import {IconButton, T} from '~/components/ds';
+import {Press, IconButton, T} from '~/components/ds';
 import {fonts, palette, radius, shadows, tones, ToneName} from '~/lib/theme';
 import {
   VIEWABLE_RESOURCE_TYPES,
@@ -57,7 +57,7 @@ export const ResourceRow = ({
   const viewable = VIEWABLE_RESOURCE_TYPES.includes(resource.type);
   const shareable = canShareResource(resource);
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`${viewable ? 'Open' : 'Download'} ${resource.title}`}
       onPress={() => onOpen(resource)}
@@ -109,7 +109,7 @@ export const ResourceRow = ({
           <Download size={18} color={palette.muted} />
         )}
       </View>
-    </Pressable>
+    </Press>
   );
 };
 

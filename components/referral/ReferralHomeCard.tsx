@@ -5,7 +5,7 @@ import Svg, {Path, Rect} from 'react-native-svg';
 import {MessageCircle, Share2} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useMyWallet, useReferralMe} from '~/services/referral.service';
-import {Button, T} from '~/components/ds';
+import {Press, Button, T} from '~/components/ds';
 import {formatINR, palette} from '~/lib/theme';
 import {leadInviteMessage, shareOnWhatsApp, shareText} from './ui';
 
@@ -44,7 +44,7 @@ export const ReferralHomeCard = () => {
   const msg = leadLink ? leadInviteMessage(leadLink, user?.name) : '';
 
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel="Open Refer and Earn"
       onPress={() => router.push('/screens/referral')}
@@ -79,6 +79,6 @@ export const ReferralHomeCard = () => {
           />
         </View>
       ) : null}
-    </Pressable>
+    </Press>
   );
 };

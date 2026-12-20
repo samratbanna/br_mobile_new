@@ -27,7 +27,7 @@ import {useOpenResource} from '~/components/training/ResourceList';
 import {useReferralMe} from '~/services/referral.service';
 import {openUrl} from '~/constants/helper';
 import {APP_CONFIG} from '~/lib/appConfig';
-import {Button, Card, IconTile, InfoRow, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
+import {Press, Button, Card, IconTile, InfoRow, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
 import {fonts, initialsOf, palette, tones, ToneName} from '~/lib/theme';
 
 export default function UpdatesScreen() {
@@ -331,7 +331,7 @@ interface param {
 /** Menu row: tinted icon tile · title · value/chevron */
 export const CardTab = ({icon, tone = 'neutral', title, onPress, value, first}: param) => {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       onPress={onPress}
       style={({pressed}) => [st.row, !first && st.rowBorder, pressed && {opacity: 0.7}]}>
@@ -341,7 +341,7 @@ export const CardTab = ({icon, tone = 'neutral', title, onPress, value, first}: 
       </Text>
       {value ? <Text style={st.rowValue}>{value}</Text> : null}
       <ChevronRight size={18} color={palette.faint} />
-    </Pressable>
+    </Press>
   );
 };
 

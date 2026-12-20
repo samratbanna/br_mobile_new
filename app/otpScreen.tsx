@@ -23,7 +23,7 @@ import {useSessionContext} from '~/providers/session/ctx';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {CircleHelp, Clock, Smartphone, RotateCw} from 'lucide-react-native';
 import {fonts, palette, radius} from '~/lib/theme';
-import {Button, InkHeader, T} from '~/components/ds';
+import {Press, Button, InkHeader, T} from '~/components/ds';
 import {FIELD_BG, TextLink} from '~/components/auth/AuthKit';
 
 export default function OtpScreen() {
@@ -160,7 +160,7 @@ export default function OtpScreen() {
         title={route?.id === 'password' ? 'Reset Password' : 'Phone Verification'}
         onBack={() => router.back()}
         right={
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel="Need help? Open support"
             onPress={() => router.navigate('/support')}
@@ -178,7 +178,7 @@ export default function OtpScreen() {
             <T variant="caption" color="#fff" style={{fontFamily: fonts.bold, fontSize: 13}}>
               Need Help?
             </T>
-          </Pressable>
+          </Press>
         }
       />
       <KeyboardAvoidingView
@@ -236,7 +236,7 @@ export default function OtpScreen() {
               <T style={{fontFamily: fonts.bold, fontSize: 14, color: palette.text}}>{timeLeft}</T>
             </View>
           ) : (
-            <Pressable
+            <Press
               accessibilityRole="button"
               onPress={handleResend}
               disabled={isPending}
@@ -249,7 +249,7 @@ export default function OtpScreen() {
                   <T style={{fontFamily: fonts.bold, fontSize: 14, color: palette.primaryText}}>Resend OTP</T>
                 </>
               )}
-            </Pressable>
+            </Press>
           )}
 
           <Button

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react-native';
 import {fonts, palette, shadows} from '~/lib/theme';
 
+import {Press} from '~/components/ds';
 /**
  * Redesign: floating tab bar. Active tab = dark pill + label, baaki sirf icon.
  * Profile tab bar me nahi dikhta (Home header ke avatar se khulta hai).
@@ -55,7 +56,7 @@ function FloatingTabBar({state, descriptors, navigation}: BottomTabBarProps) {
             if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
           };
           return (
-            <Pressable
+            <Press
               key={route.key}
               accessibilityRole="tab"
               accessibilityLabel={label}
@@ -78,7 +79,7 @@ function FloatingTabBar({state, descriptors, navigation}: BottomTabBarProps) {
               {focused ? (
                 <Text style={{fontFamily: fonts.bold, fontSize: 13, color: '#fff'}}>{label}</Text>
               ) : null}
-            </Pressable>
+            </Press>
           );
         })}
       </View>
