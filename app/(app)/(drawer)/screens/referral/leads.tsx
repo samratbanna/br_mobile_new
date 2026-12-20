@@ -15,10 +15,10 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useLocalSearchParams} from 'expo-router';
 import Modal from 'react-native-modal';
-import {ArrowRight, Plus, Search, UserPlus, Users, X} from 'lucide-react-native';
+import {ArrowRight, Check, ChevronDown, Plus, Search, UserPlus, Users, X} from 'lucide-react-native';
 import Header from '../header';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
-import {NewLead, useAddMyLead, useMyLeads, useReferralMe} from '~/services/referral.service';
+import {NewLead, useAddMyLead, useMyLeads, useReferralMe, useSetMyLeadStatus} from '~/services/referral.service';
 import {ShareLinkCard} from '~/components/referral/ShareLinkCard';
 import {
   Avatar,
@@ -72,6 +72,25 @@ const statusTone = (s: string): any => {
   return 'amber';
 };
 
+/** Referral jo status laga sakta hai — CONVERTED / DONE nahi */
+const SETTABLE = [
+  'PENDING',
+  'RINGING',
+  'NON_CONTACTABLE',
+  'FOLLOWUP',
+  'MEETING_SCHEDULED',
+  'DEMO_SCHEDULED',
+  'DEMO_DONE',
+  'IN_PROCESS',
+  'NOT_INTERESTED',
+  'REJECTED',
+  'DUPLICATE',
+  'WRONG_NO',
+];
+
+/** Converted / registered lead ka status referral nahi badal sakta */
+const isLocked = (l: any) => l?.status === 'CONVERTED' || l?.status === 'DONE' || !!l?.convertedTo;
+
 const CONVERTED_AS: Record<string, string> = {STUDENT: 'Student', SCHOOL: 'School', CLIENT: 'Client'};
 
 /** Meri leads — link se aayi + khud daali. Status, kya bani, kitna share */
@@ -81,6 +100,7 @@ export default function ReferralLeads() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(params?.add === '1');
+  const [statusFor, setStatusFor] = useState<any>(null);
   const me = useReferralMe();
   const leads = useMyLeads(filter, query);
 
@@ -150,7 +170,7 @@ export default function ReferralLeads() {
         keyExtractor={(r: any, i) => String(r?._id || i)}
         ListHeaderComponent={header}
         contentContainerStyle={{padding: 16, paddingBottom: 110}}
-        renderItem={({item}) => <LeadRow l={item} />}
+        renderItem={({item}) => <LeadRow l={item} onStatus={() => setStatusFor(item)} />}
         ItemSeparatorComponent={() => <View style={{height: 8}} />}
         onEndReached={() => leads.hasNextPage && !leads.isFetchingNextPage && leads.fetchNextPage()}
         onEndReachedThreshold={0.4}
@@ -183,6 +203,7 @@ export default function ReferralLeads() {
       </Pressable>
 
       <AddLeadSheet visible={adding} onClose={() => setAdding(false)} />
+      <StatusSheet lead={statusFor} onClose={() => setStatusFor(null)} />
     </SafeAreaView>
   );
 }
@@ -196,8 +217,9 @@ const SumCell = ({label, value, color}: {label: string; value: string; color?: s
   </View>
 );
 
-const LeadRow = ({l}: {l: any}) => {
+const LeadRow = ({l, onStatus}: {l: any; onStatus: () => void}) => {
   const conv = l.convertedTo;
+  const locked = isLocked(l);
   return (
     <Card style={{padding: 14}}>
       <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
@@ -210,7 +232,14 @@ const LeadRow = ({l}: {l: any}) => {
             {[l.contact, l.schoolName && l.name ? l.schoolName : null].filter(Boolean).join(' · ') || '—'}
           </Text>
         </View>
-        <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
+        {locked ? (
+          <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
+        ) : (
+          <Pressable onPress={onStatus} hitSlop={8} style={st.statusBtn}>
+            <Pill label={statusLabel(l.status)} tone={statusTone(l.status)} />
+            <ChevronDown size={16} color={C.body} />
+          </Pressable>
+        )}
       </View>
 
       {conv ? (
@@ -233,6 +262,63 @@ const LeadRow = ({l}: {l: any}) => {
         <Text style={st.date}>Added {shortDate(l.createdAt)}</Text>
       )}
     </Card>
+  );
+};
+
+/** Status badlo — bottom sheet, ek tap me save */
+const StatusSheet = ({lead, onClose}: {lead: any; onClose: () => void}) => {
+  const {mutate, isPending, variables} = useSetMyLeadStatus();
+  const current = lead?.status || 'PENDING';
+  const pick = (status: string) => {
+    if (!lead || status === current) return onClose();
+    mutate(
+      {id: String(lead._id), status},
+      {
+        onSuccess: () => {
+          showSuccessToast('Status updated', statusLabel(status));
+          onClose();
+        },
+        onError: (e: any) => showErrorToast(errorText(e, 'Could not update status')),
+      },
+    );
+  };
+  return (
+    <Modal
+      isVisible={!!lead}
+      onBackdropPress={onClose}
+      onBackButtonPress={onClose}
+      style={{margin: 0, justifyContent: 'flex-end'}}>
+      <View style={st.sheet}>
+        <View style={st.sheetHead}>
+          <View style={{flex: 1}}>
+            <Text style={st.sheetTitle}>Change status</Text>
+            <Text style={st.sub} numberOfLines={1}>
+              {lead?.name || lead?.schoolName || 'Lead'}
+            </Text>
+          </View>
+          <Pressable onPress={onClose} hitSlop={10}>
+            <X size={22} color={C.body} />
+          </Pressable>
+        </View>
+        <ScrollView style={{maxHeight: 440}}>
+          {SETTABLE.map(s => {
+            const on = s === current;
+            const saving = isPending && variables?.status === s;
+            return (
+              <Pressable
+                key={s}
+                disabled={isPending}
+                onPress={() => pick(s)}
+                style={({pressed}) => [st.statusRow, on && {backgroundColor: tint(BRAND, 0.08)}, pressed && {opacity: 0.8}]}>
+                <Text style={[st.statusText, on && {color: BRAND}]}>{statusLabel(s)}</Text>
+                {saving ? <ActivityIndicator size="small" color={BRAND} /> : on ? <Check size={18} color={BRAND} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <Text style={[st.sub, {marginTop: 12}]}>Conversion is done by your team.</Text>
+      </View>
+    </Modal>
   );
 };
 
@@ -470,4 +556,14 @@ const st = StyleSheet.create({
     justifyContent: 'center',
   },
   segText: {fontFamily: F.semibold, fontSize: 14, color: C.body},
+  statusBtn: {flexDirection: 'row', alignItems: 'center', gap: 4},
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+  },
+  statusText: {fontFamily: F.semibold, fontSize: 15, color: C.ink},
 });

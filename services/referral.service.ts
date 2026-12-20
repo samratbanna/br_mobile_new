@@ -135,6 +135,16 @@ export const useAddMyLead = () => {
   });
 };
 
+/** Apni lead ka status badlo — Converted / Registered nahi (wo team karti hai, backend bhi rokta hai) */
+export const useSetMyLeadStatus = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({id, status}: {id: string; status: string}) =>
+      unwrap(await apiClient.patch(`referral/me/leads/${id}/status`, {status})),
+    onSuccess: () => qc.invalidateQueries({queryKey: [REFERRAL_QUERY_KEY, 'leads']}),
+  });
+};
+
 export const useRequestPayout = () => {
   const qc = useQueryClient();
   return useMutation({
