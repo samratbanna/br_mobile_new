@@ -132,7 +132,7 @@ export default ({config}: ConfigContext): ExpoConfig => {
     orientation: 'portrait',
     icon: `${BRAND_DIR}/icon.png`,
     scheme: brand.scheme,
-    userInterfaceStyle: 'automatic',
+    userInterfaceStyle: 'light', // app UI light-only hai; phone dark mode me bhi light
     ios: {
       supportsTablet: true,
       bundleIdentifier: brand.ios.bundleIdentifier || undefined,

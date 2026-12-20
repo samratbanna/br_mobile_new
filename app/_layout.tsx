@@ -9,7 +9,6 @@ import {SessionProvider} from '~/providers/session';
 import {NAV_THEME} from '~/lib/constants';
 import {useColorScheme} from '~/lib/useColorScheme';
 import '../global.css';
-import {useColorScheme as useRnColorScheme} from '~/hooks/useRnColorScheme';
 import {StatusBar} from 'expo-status-bar';
 import {PortalHost} from '@rn-primitives/portal';
 import QueryProvider from '~/providers/query/query-client.provider';
@@ -31,8 +30,6 @@ export {
 export default function RootLayout() {
   const {colorScheme, setColorScheme, isDarkColorScheme} = useColorScheme();
   const [isColorSchemeLoaded, setIsColorSchemeLoaded] = React.useState(false);
-
-  const platformScheme = useRnColorScheme();
 
   // console.log({isDarkColorScheme, colorScheme});
 
@@ -58,11 +55,11 @@ export default function RootLayout() {
   // Foreground message (app khula ho). Background handler index.js me hai.
   useEffect(() => messaging().onMessage(backgroundNotificationHandler), []);
 
+  // App sirf light theme me chalti hai (phone dark mode me bhi). Pehle ye
+  // platformScheme milne par hi chalta tha — null aaya to app khali rehti.
   useEffect(() => {
-    if (platformScheme) {
-      setColorScheme('light');
-      setIsColorSchemeLoaded(true);
-    }
+    setColorScheme('light');
+    setIsColorSchemeLoaded(true);
   }, []);
 
   // React.useEffect(() => {
