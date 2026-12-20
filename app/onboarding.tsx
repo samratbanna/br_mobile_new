@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
-import Carousel, {Pagination} from 'react-native-snap-carousel';
+import {Eye, EyeOff} from 'lucide-react-native';
 import {Icon} from '~/components/navigation/TabBarIcon';
 import {useRouter} from 'expo-router';
 import {showErrorToast} from '~/lib/Toast';
@@ -22,23 +22,11 @@ import {APP_CONFIG} from '~/lib/appConfig';
 export default function OnboardingScreen() {
   const {isLoggedIn, loginComplete} = useSessionContext();
   const windowWidth = Dimensions.get('window').width;
-  const [index, setIndex] = useState(0);
   const [username, setUsername] = useState<string>('');
   const [password, setpassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const sliderRef = useRef(null);
   const router = useRouter();
-
-  const onboardingData: any = [
-    {
-      image: 'intro1',
-      id: 1,
-    },
-    {
-      image: 'intro2',
-      id: 2,
-    },
-  ];
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -78,31 +66,6 @@ export default function OnboardingScreen() {
     },
   });
 
-  const renderItem = ({item, dataIndex}: any) => {
-    return (
-      <Box key={dataIndex} className="h-full">
-        <Icon
-          icon={item?.image}
-          style={{
-            width: windowWidth,
-            height: '85%',
-          }}
-          imgMode="contain"
-        />
-        {!keyboardHeight ? (
-          <Box className="mx-3">
-            <Text className="w-[90%] text-2xl font-extrabold">
-              {item?.title ?? APP_CONFIG.name}
-            </Text>
-            <Text className="mt-2 font-normal text-lg">
-              {item?.description ?? APP_CONFIG.companyName}
-            </Text>
-          </Box>
-        ) : null}
-      </Box>
-    );
-  };
-
   function handleOnOtp() {
     if (!username || !password) {
       showErrorToast('username password is mendatory');
@@ -121,34 +84,21 @@ export default function OnboardingScreen() {
       <Box className="flex-1 bg-white">
         <Box className="flex-1 bg-white">
           <Box className="flex-1 bg-white">
-            <Carousel
-              data={onboardingData}
-              renderItem={renderItem}
-              sliderWidth={windowWidth}
-              itemWidth={windowWidth}
-              ref={sliderRef}
-              onSnapToItem={index => {
-                setIndex(index);
-              }}
-              vertical={false}
-              autoplay={true}
-              autoplayDelay={1500}
-              autoplayInterval={4500}
+            {/* Ek hi intro screen — pehle 2 slides ka carousel tha */}
+            <Icon
+              icon="intro1"
+              style={{width: windowWidth, height: keyboardHeight ? '100%' : '85%'}}
+              imgMode="contain"
             />
             {!keyboardHeight ? (
-              <Pagination
-                dotsLength={onboardingData.length}
-                activeDotIndex={index}
-                carouselRef={sliderRef}
-                inactiveDotOpacity={0.4}
-                inactiveDotScale={0.6}
-                tappableDots={true}
-                containerStyle={{
-                  paddingVertical: 0,
-                  marginTop: 5,
-                  height: 20,
-                }}
-              />
+              <Box className="mx-3">
+                <Text className="w-[90%] text-2xl font-extrabold">
+                  {APP_CONFIG.name}
+                </Text>
+                <Text className="mt-2 font-normal text-lg">
+                  {APP_CONFIG.companyName}
+                </Text>
+              </Box>
             ) : null}
           </Box>
           <Box className="mx-3 mb-10 bg-white p-2">
@@ -166,7 +116,7 @@ export default function OnboardingScreen() {
                   maxLength={10}
                   placeholder="Enter Username... "
                   placeholderTextColor={'#646464'}
-                  style={{fontFamily: 'Poppins', fontSize: 16}}
+                  style={{fontFamily: 'Poppins', fontSize: 16, color: '#1F1F1F'}}
                 />
                 <Icon
                   icon="phone"
@@ -179,16 +129,28 @@ export default function OnboardingScreen() {
               <Box className="mt-1 flex-row items-center justify-between rounded-md border-[1px] border-border2 bg-white px-4 py-2">
                 <TextInput
                   value={password}
-                  secureTextEntry={true}
+                  secureTextEntry={!showPassword}
                   onChangeText={v => setpassword(v)}
                   className="w-[90%] py-1 font-normal"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  maxLength={10}
+                  textContentType="password"
+                  autoComplete="password"
                   placeholder="Enter Password... "
                   placeholderTextColor={'#646464'}
-                  style={{fontFamily: 'Poppins', fontSize: 16}}
+                  // Color na ho to kuch phones pe text / dots safed (dikhte nahi)
+                  style={{fontFamily: 'Poppins', fontSize: 16, color: '#1F1F1F'}}
                 />
+                <TouchableOpacity
+                  hitSlop={10}
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  onPress={() => setShowPassword(v => !v)}>
+                  {showPassword ? (
+                    <EyeOff size={20} color="#4E5058" />
+                  ) : (
+                    <Eye size={20} color="#4E5058" />
+                  )}
+                </TouchableOpacity>
               </Box>
               <TouchableOpacity
                 className="mt-4 flex-row items-center justify-center rounded-xl bg-main py-3"

@@ -5,7 +5,7 @@ import {Image} from 'expo-image';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {useQueryClient} from '@tanstack/react-query';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {ArrowLeft, ArrowRight, CheckCircle2, RefreshCw, VideoOff} from 'lucide-react-native';
+import {ArrowLeft, ArrowRight, BookOpen, CheckCircle2, RefreshCw, VideoOff} from 'lucide-react-native';
 import {size} from 'lodash';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
@@ -13,7 +13,7 @@ import {CommonLoader} from '~/components/commonLoader';
 import {ResourceList} from '~/components/training/ResourceList';
 import {HtmlBlock} from '~/components/training/HtmlBlock';
 import {MediaTick, MediaWebPlayer} from '~/components/training/MediaWebPlayer';
-import {showSuccessToast} from '~/lib/Toast';
+import {SessionCompleteModal, SessionList, SessionsSheet, T} from '~/components/training/ui';
 import {flattenSessions, htmlToText, sessionNumbers} from '~/lib/training';
 import {
   TRAINING_QUERY_KEY,
@@ -25,7 +25,8 @@ import {
 import Header from '../header';
 import EmptyScreen from '../emptyScreen';
 
-const W = Dimensions.get('screen').width;
+// Player web jaisa — 16px andar, gol kone
+const W = Dimensions.get('screen').width - 32;
 const PLAYER_H = Math.round((W * 9) / 16);
 const SAVE_EVERY = 15000;
 
@@ -50,6 +51,9 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
   const [error, setError] = useState('');
   const [completed, setCompleted] = useState(false);
   const [ytPlaying, setYtPlaying] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+  const celebratedRef = useRef(false);
 
   const ytRef = useRef<YoutubeIframeRef>(null);
   const watchedRef = useRef(0);
@@ -102,10 +106,23 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
         isCompleted: true,
       });
       refreshLists();
-      if (!silent) showSuccessToast('Session complete', 'Nice work — keep going!');
+      if (!silent) showDone();
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [lessonId, refreshLists],
   );
+
+  /** Complete wala modal — ek session me ek hi baar (90% pe chupchap complete, khatam hone pe modal) */
+  const showDone = useCallback(() => {
+    if (celebratedRef.current) return;
+    celebratedRef.current = true;
+    setCelebrate(true);
+  }, []);
+
+  const onEnded = useCallback(async () => {
+    await markComplete(true);
+    showDone();
+  }, [markComplete, showDone]);
 
   const onTick = useCallback(
     (t: number, d: number, playing: boolean) => {
@@ -186,7 +203,7 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
     if (e.type === 'tick') onTick(Number(e.t || 0), Number(e.d || 0), !!e.playing);
     if (e.type === 'ended') {
       posRef.current = Number(e.t || 0);
-      markComplete(true);
+      onEnded();
     }
     // signed link expire (5 min) — naya link, wahi position
     if (e.type === 'error') loadPlayback(true);
@@ -214,6 +231,14 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
 
   const renderStage = () => {
     if (lesson.type === 'TEXT') return null;
+    return (
+      <Box className="mx-4 overflow-hidden bg-black" style={{borderRadius: 20}}>
+        {stage()}
+      </Box>
+    );
+  };
+
+  const stage = () => {
     if (loadingPlayback || (!playback && !error))
       return (
         <Box className="items-center justify-center bg-black" style={{height: PLAYER_H}}>
@@ -256,7 +281,7 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
             }}
             onChangeState={(state: string) => {
               setYtPlaying(state === 'playing');
-              if (state === 'ended') markComplete(true);
+              if (state === 'ended') onEnded();
             }}
           />
         </Box>
@@ -297,59 +322,40 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
   const prev = index > 0 ? sessions[index - 1] : null;
   const next = index < sessions.length - 1 ? sessions[index + 1] : null;
 
+  const label = numbers.get(String(lesson._id));
+  const doneCount = sessions.filter(l => l.progress?.isCompleted || (String(l._id) === String(lessonId) && completed)).length;
+
   return (
     <SafeAreaView style={{flex: 1, backgroundColor: 'white'}} edges={['top']}>
-      <Header title={data?.course?.title || 'Training'} />
-      <ScrollView contentContainerStyle={{paddingBottom: 32}}>
+      <Header
+        title={data?.course?.title || 'Training'}
+        right={
+          <TouchableOpacity hitSlop={10} onPress={() => setSheetOpen(true)} accessibilityLabel="All sessions">
+            <BookOpen size={22} color={T.ink} />
+          </TouchableOpacity>
+        }
+      />
+      <ScrollView contentContainerStyle={{paddingBottom: 24}}>
+        {/* Web jaisa: session ka naam upar, phir player */}
+        <Box className="items-center px-5 pb-5 pt-6">
+          {label ? <Text style={{fontSize: 13, fontWeight: '600', color: T.ink3}}>{label}</Text> : null}
+          <Text style={{fontSize: 22, lineHeight: 28, fontWeight: '600', color: T.ink, textAlign: 'center', marginTop: 4}}>
+            {lesson.title}
+          </Text>
+        </Box>
+
         {renderStage()}
 
-        <Box className="p-4">
-          <Text className="text-[11px] font-semibold uppercase text-graniteGray">
-            {numbers.get(String(lesson._id))}
-          </Text>
-          <Text className="mt-0.5 font-bold text-xl text-black">{lesson.title}</Text>
+        <Box className="px-4 pt-5">
+          {lesson.type === 'TEXT' ? <HtmlBlock html={lesson.contentHtml || ''} /> : null}
 
-          {lesson.type === 'TEXT' ? (
-            <Box className="mt-3">
-              <HtmlBlock html={lesson.contentHtml || ''} />
-            </Box>
+          {description ? (
+            <Text style={{fontSize: 15, lineHeight: 23, color: T.ink, letterSpacing: 0.2, marginTop: 4}}>{description}</Text>
           ) : null}
 
-          {description ? <Text className="mt-3 text-sm leading-5 text-greyTxt">{description}</Text> : null}
-
-          {completed ? (
-            <Box className="mt-5 flex-row items-center justify-center rounded-full bg-lightGreen py-3">
-              <CheckCircle2 size={20} color="#1BB458" />
-              <Text className="ml-2 font-semibold text-greennn">Completed</Text>
-            </Box>
-          ) : (
-            <TouchableOpacity
-              onPress={() => markComplete(false)}
-              className="mt-5 items-center justify-center rounded-full bg-main py-3">
-              <Text className="font-semibold text-base color-white">Mark as complete</Text>
-            </TouchableOpacity>
-          )}
-
-          <Box className="mt-3 flex-row justify-between">
-            <TouchableOpacity
-              disabled={!prev}
-              onPress={() => go(prev)}
-              className={`flex-row items-center rounded-full border-[1px] border-border2 px-4 py-2 ${prev ? '' : 'opacity-40'}`}>
-              <ArrowLeft size={16} color="#373737" />
-              <Text className="ml-1.5 font-medium text-greyTxt">Previous</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              disabled={!next}
-              onPress={() => go(next)}
-              className={`flex-row items-center rounded-full border-[1px] border-border2 px-4 py-2 ${next ? '' : 'opacity-40'}`}>
-              <Text className="mr-1.5 font-medium text-greyTxt">Next</Text>
-              <ArrowRight size={16} color="#373737" />
-            </TouchableOpacity>
-          </Box>
-
           {size(sessionResources) ? (
-            <Box className="mt-6">
-              <Text className="mb-1 font-semibold text-base text-black">
+            <Box className="mt-7">
+              <Text style={{fontSize: 18, fontWeight: '600', color: T.ink, marginBottom: 4}}>
                 {sessionResources.length} {sessionResources.length === 1 ? 'Resource' : 'Resources'}
               </Text>
               <ResourceList resources={sessionResources} grouped={false} />
@@ -357,6 +363,74 @@ const SessionView = ({trainingId, lessonId}: {trainingId: string; lessonId: stri
           ) : null}
         </Box>
       </ScrollView>
+
+      {/* Neeche tiki patti — Previous | Mark complete | Next (web .lsnav) */}
+      <Box
+        className="flex-row items-center justify-between bg-white px-3"
+        style={{minHeight: 72, borderTopWidth: 1, borderColor: T.panel}}>
+        <TouchableOpacity
+          disabled={!prev}
+          onPress={() => go(prev)}
+          className="flex-row items-center rounded-full px-3 py-2"
+          style={{opacity: prev ? 1 : 0.35}}>
+          <ArrowLeft size={16} color={T.ink} />
+          <Text style={{marginLeft: 6, fontSize: 14, fontWeight: '500', color: T.ink}}>Previous</Text>
+        </TouchableOpacity>
+
+        {completed ? (
+          <Box className="flex-row items-center px-3 py-3">
+            <CheckCircle2 size={18} color={T.done} />
+            <Text style={{marginLeft: 6, fontSize: 14, fontWeight: '500', color: T.ink2}}>Completed</Text>
+          </Box>
+        ) : (
+          <TouchableOpacity onPress={() => markComplete(false)} className="rounded-full bg-black px-4 py-3">
+            <Text style={{fontSize: 14, fontWeight: '500', color: 'white'}}>Mark as complete</Text>
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity
+          disabled={!next}
+          onPress={() => go(next)}
+          className="flex-row items-center rounded-full px-3 py-2"
+          style={{opacity: next ? 1 : 0.35}}>
+          <Text style={{marginRight: 6, fontSize: 14, fontWeight: '500', color: T.ink}}>Next</Text>
+          <ArrowRight size={16} color={T.ink} />
+        </TouchableOpacity>
+      </Box>
+
+      <SessionsSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={data?.course?.title || 'Sessions'}
+        done={doneCount}
+        total={sessions.length}>
+        <SessionList
+          data={data}
+          numbers={numbers}
+          currentId={lessonId}
+          onOpen={l => {
+            setSheetOpen(false);
+            if (String(l._id) !== String(lessonId)) go(l);
+          }}
+        />
+      </SessionsSheet>
+
+      <SessionCompleteModal
+        visible={celebrate}
+        label={label}
+        thumbnail={lesson.thumbnail || data?.course?.thumbnail}
+        next={next}
+        nextLabel={next ? numbers.get(String(next._id)) : undefined}
+        onNext={() => {
+          setCelebrate(false);
+          go(next);
+        }}
+        onAll={() => {
+          setCelebrate(false);
+          router.back();
+        }}
+        onClose={() => setCelebrate(false)}
+      />
     </SafeAreaView>
   );
 };

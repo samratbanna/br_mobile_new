@@ -32,6 +32,12 @@ export const APP_CONFIG = {
   supportPhone: brand.support?.phone || '',
   supportEmail: brand.support?.email || '',
   colors,
+  /**
+   * Screenshot / screen recording band — CoachUniverse Builder ke "Block screen
+   * capture" switch se brand.json me aata hai. Na ho to band nahi (testing).
+   */
+  blockScreenCapture:
+    (brand as {features?: {blockScreenCapture?: boolean}}).features?.blockScreenCapture === true,
   version: brand.version,
   /** Store wala build number — update gate isi se milata hai */
   buildNumber:

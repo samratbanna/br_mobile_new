@@ -2,13 +2,22 @@ import React from 'react';
 import {TouchableOpacity} from 'react-native';
 import {Image} from 'expo-image';
 import {useRouter} from 'expo-router';
-import {ChevronRight, Download, FileText, Image as ImageIcon, Presentation} from 'lucide-react-native';
+import {
+  ChevronRight,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Presentation,
+  Share2,
+} from 'lucide-react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
 import {
   VIEWABLE_RESOURCE_TYPES,
+  canShareResource,
   downloadTrainingResource,
   groupResources,
+  shareTrainingResource,
 } from '~/lib/training';
 
 const iconOf = (type: string) => (type === 'IMAGE' ? ImageIcon : type === 'DOC' ? Presentation : FileText);
@@ -61,21 +70,33 @@ export const ResourceRow = ({resource, onOpen}: {resource: any; onOpen: (r: any)
           </Text>
         )}
       </Box>
-      {viewable ? (
-        <Box className="flex-row items-center">
-          {resource.isDownloadable !== false && (
-            <TouchableOpacity
-              hitSlop={10}
-              className="mr-2 p-1"
-              onPress={() => downloadTrainingResource(resource)}>
-              <Download size={18} color="#616161" />
-            </TouchableOpacity>
-          )}
-          <ChevronRight size={20} color="#616161" strokeWidth={1.5} />
-        </Box>
-      ) : (
-        <Download size={20} color="#616161" />
-      )}
+      <Box className="flex-row items-center">
+        {canShareResource(resource) && (
+          <TouchableOpacity
+            hitSlop={10}
+            className="mr-2 p-1"
+            accessibilityLabel="Share"
+            onPress={() => shareTrainingResource(resource)}>
+            <Share2 size={18} color="#616161" />
+          </TouchableOpacity>
+        )}
+        {viewable ? (
+          <>
+            {canShareResource(resource) && (
+              <TouchableOpacity
+                hitSlop={10}
+                className="mr-2 p-1"
+                accessibilityLabel="Download"
+                onPress={() => downloadTrainingResource(resource)}>
+                <Download size={18} color="#616161" />
+              </TouchableOpacity>
+            )}
+            <ChevronRight size={20} color="#616161" strokeWidth={1.5} />
+          </>
+        ) : (
+          <Download size={20} color="#616161" />
+        )}
+      </Box>
     </TouchableOpacity>
   );
 };

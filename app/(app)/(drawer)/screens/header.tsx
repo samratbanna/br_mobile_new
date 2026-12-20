@@ -16,14 +16,16 @@ export default function Header(props: any) {
   
   return (<>
     <Box className="flex-row items-center shadow-[1px] justify-between border-b-[0.5px] border-border bg-white p-[16px]">
-      <Box className="flex-row items-center">
+      <Box className="flex-1 flex-row items-center">
         <TouchableOpacity
           className="h-[24px] w-[24px] items-center justify-center"
           onPress={() => router.back()}>
             <ArrowLeft size={22} color='black'/>
         </TouchableOpacity>
-        <Text className="ml-[16px] text-xl font-semibold">{props?.title}</Text>
+        <Text className="ml-[16px] flex-1 text-xl font-semibold" numberOfLines={1}>{props?.title}</Text>
       </Box>
+      {/* Screen ka apna button (jaise session player me session list) */}
+      {props?.right ? <Box className="ml-3">{props.right}</Box> : null}
       {props?.showNotificationIcon && (
         <TouchableOpacity
           onPress={() => router.navigate('/screens/notification/notification')}>

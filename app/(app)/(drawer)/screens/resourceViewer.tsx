@@ -4,11 +4,11 @@ import Pdf from 'react-native-pdf';
 import {Image} from 'expo-image';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {ArrowLeft, Download} from 'lucide-react-native';
+import {ArrowLeft, Download, Share2} from 'lucide-react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
 import {useSessionContext} from '~/providers/session/ctx';
-import {downloadTrainingResource} from '~/lib/training';
+import {downloadTrainingResource, shareTrainingResource} from '~/lib/training';
 import {resourceViewSource} from '~/services/training.service';
 
 const {width: W, height: H} = Dimensions.get('window');
@@ -66,11 +66,20 @@ export default function ResourceViewerScreen() {
           ) : null}
         </Box>
         {dl !== '0' ? (
-          <TouchableOpacity
-            className="p-1"
-            onPress={() => downloadTrainingResource({_id: id, title, isDownloadable: true})}>
-            <Download size={22} color="white" />
-          </TouchableOpacity>
+          <>
+            <TouchableOpacity
+              className="mr-3 p-1"
+              accessibilityLabel="Share"
+              onPress={() => shareTrainingResource({_id: id, title, isDownloadable: true})}>
+              <Share2 size={22} color="white" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              className="p-1"
+              accessibilityLabel="Download"
+              onPress={() => downloadTrainingResource({_id: id, title, isDownloadable: true})}>
+              <Download size={22} color="white" />
+            </TouchableOpacity>
+          </>
         ) : null}
       </Box>
 

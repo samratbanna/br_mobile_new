@@ -1,9 +1,8 @@
 import React, {useMemo, useState} from 'react';
 import {Dimensions, RefreshControl, ScrollView, TouchableOpacity} from 'react-native';
-import {Image} from 'expo-image';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {CheckCircle2, ChevronRight, GraduationCap, PlayCircle} from 'lucide-react-native';
+import {PlayCircle} from 'lucide-react-native';
 import {size} from 'lodash';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
@@ -11,39 +10,11 @@ import {CommonLoader} from '~/components/commonLoader';
 import {ResourceList} from '~/components/training/ResourceList';
 import {useTrainingCurriculum, useTrainingResources} from '~/services/training.service';
 import {durationText, flattenSessions, htmlToText, sessionNumbers} from '~/lib/training';
+import {ProgressBar, SessionList, T, TrainingThumb} from '~/components/training/ui';
 import Header from '../header';
 import EmptyScreen from '../emptyScreen';
 
 const W = Dimensions.get('screen').width;
-
-const SessionRow = ({lesson, label, onPress}: any) => {
-  const done = !!lesson.progress?.isCompleted;
-  return (
-    <TouchableOpacity onPress={onPress} className="flex-row items-center border-b-[0.5px] border-border1 py-3">
-      <Box className="h-[54px] w-[96px] items-center justify-center overflow-hidden rounded-lg bg-border1">
-        {lesson.thumbnail ? (
-          <Image source={{uri: lesson.thumbnail}} style={{height: 54, width: 96}} contentFit="cover" />
-        ) : (
-          <PlayCircle size={22} color="#616161" strokeWidth={1.5} />
-        )}
-      </Box>
-      <Box className="ml-3 flex-1">
-        <Text className="text-[11px] font-semibold uppercase text-graniteGray">{label}</Text>
-        <Text className="font-medium text-base text-black" numberOfLines={2}>
-          {lesson.title}
-        </Text>
-        {durationText(lesson.durationSec) ? (
-          <Text className="text-xs text-graniteGray">{durationText(lesson.durationSec)}</Text>
-        ) : null}
-      </Box>
-      {done ? (
-        <CheckCircle2 size={22} color="#1BB458" />
-      ) : (
-        <ChevronRight size={20} color="#616161" strokeWidth={1.5} />
-      )}
-    </TouchableOpacity>
-  );
-};
 
 /** Training ka page — web ke course page jaisa: parichay, Sessions, Resources */
 export default function TrainingDetailScreen() {
@@ -81,33 +52,22 @@ export default function TrainingDetailScreen() {
       <ScrollView
         refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}
         contentContainerStyle={{paddingBottom: 40}}>
-        {cover ? (
-          <Image source={{uri: cover}} style={{width: W, height: (W * 9) / 16}} contentFit="cover" />
-        ) : (
-          <Box className="items-center justify-center bg-main" style={{width: W, height: (W * 9) / 16}}>
-            <GraduationCap size={56} color="white" strokeWidth={1.25} />
-          </Box>
-        )}
+        <TrainingThumb uri={cover} title={training.title} width={W} height={(W * 9) / 16} radius={0} titleSize={26} />
 
         <Box className="p-4">
-          <Text className="font-bold text-2xl text-black">{training.title}</Text>
-          {training.subtitle ? <Text className="mt-1 text-sm text-graniteGray">{training.subtitle}</Text> : null}
-          <Text className="mt-2 text-xs text-graniteGray">
+          <Text style={{fontSize: 24, fontWeight: '800', color: T.ink, letterSpacing: -0.3}}>{training.title}</Text>
+          {training.subtitle ? <Text style={{fontSize: 14, color: T.ink3, marginTop: 4}}>{training.subtitle}</Text> : null}
+          <Text style={{fontSize: 12, color: T.ink3, marginTop: 8}}>
             {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}
             {durationText(training.totalDurationSec) ? `  ·  ${durationText(training.totalDurationSec)}` : ''}
           </Text>
 
-          <Box className="mt-4 h-[6px] overflow-hidden rounded-full bg-border1">
-            <Box className={percent >= 100 ? 'h-full bg-greennn' : 'h-full bg-main'} style={{width: `${percent}%`}} />
-          </Box>
-          <Text className="mt-1.5 text-xs text-graniteGray">
-            {done} / {sessions.length} sessions completed · {percent}%
-          </Text>
 
           {next ? (
             <TouchableOpacity
               onPress={() => openSession(next)}
-              className="mt-4 flex-row items-center justify-center rounded-full bg-main py-3">
+              className="mt-4 flex-row items-center justify-center rounded-full bg-main"
+              style={{height: 46}}>
               <PlayCircle size={20} color="white" />
               <Text className="ml-2 font-semibold text-base color-white">
                 {percent >= 100 ? 'Watch again' : done ? 'Continue training' : 'Start training'}
@@ -116,12 +76,23 @@ export default function TrainingDetailScreen() {
           ) : null}
 
           {training.shortDescription ? (
-            <Text className="mt-4 text-sm text-greyTxt">{training.shortDescription}</Text>
+            <Text style={{fontSize: 14, lineHeight: 21, color: T.ink2, marginTop: 16}}>{training.shortDescription}</Text>
           ) : null}
-          {about ? <Text className="mt-3 text-sm leading-5 text-greyTxt">{about}</Text> : null}
+          {about ? <Text style={{fontSize: 14, lineHeight: 21, color: T.ink2, marginTop: 10}}>{about}</Text> : null}
         </Box>
 
-        <Box className="flex-row border-b-[1px] border-border1 px-4">
+        {/* Web jaisi progress patti */}
+        <Box className="px-4 py-4" style={{backgroundColor: T.panel, borderTopWidth: 1, borderBottomWidth: 1, borderColor: T.line}}>
+          <Box className="flex-row items-center">
+            <ProgressBar percent={percent} done={percent >= 100} />
+            <Text style={{fontSize: 12, fontWeight: '700', color: T.ink, marginLeft: 10}}>{percent}%</Text>
+          </Box>
+          <Text style={{fontSize: 12, fontWeight: '500', color: T.ink2, marginTop: 6}}>
+            {done} / {sessions.length} sessions completed
+          </Text>
+        </Box>
+
+        <Box className="flex-row px-4" style={{borderBottomWidth: 1, borderColor: T.line}}>
           {[
             {key: 'sessions', label: `Sessions (${sessions.length})`},
             ...(size(resources) ? [{key: 'resources', label: `Resources (${size(resources)})`}] : []),
@@ -129,58 +100,28 @@ export default function TrainingDetailScreen() {
             <TouchableOpacity
               key={t.key}
               onPress={() => setTab(t.key)}
-              className={`mr-6 pb-2.5 ${tab === t.key ? 'border-b-[3px] border-main' : ''}`}>
-              <Text className={`font-semibold ${tab === t.key ? 'text-black' : 'text-graniteGray'}`}>{t.label}</Text>
+              className={`mr-6 pb-3 pt-4 ${tab === t.key ? 'border-b-[4px] border-main' : ''}`}>
+              <Text
+                className={tab === t.key ? 'text-main' : ''}
+                style={{fontSize: 15, fontWeight: '600', ...(tab === t.key ? {} : {color: T.ink, opacity: 0.6})}}>
+                {t.label}
+              </Text>
             </TouchableOpacity>
           ))}
         </Box>
 
-        <Box className="px-4 pt-2">
-          {tab === 'resources' && size(resources) ? (
-            <Box className="pt-2">
-              <ResourceList resources={resources} />
-            </Box>
-          ) : (
-            <>
-              {(data.sections || []).map((s: any) => {
-                const list = s.lessons || [];
-                if (!list.length) return null;
-                const dn = list.filter((l: any) => l.progress?.isCompleted).length;
-                return (
-                  <Box key={s._id} className="mt-3">
-                    <Box className="flex-row items-center justify-between">
-                      <Text className="font-semibold text-base text-black">{s.title}</Text>
-                      {!s.isIntro ? (
-                        <Text className="text-xs text-graniteGray">
-                          {dn} / {list.length} completed
-                        </Text>
-                      ) : null}
-                    </Box>
-                    {list.map((l: any) => (
-                      <SessionRow
-                        key={l._id}
-                        lesson={l}
-                        label={numbers.get(String(l._id))}
-                        onPress={() => openSession(l)}
-                      />
-                    ))}
-                  </Box>
-                );
-              })}
-              {(data.lessons || []).map((l: any) => (
-                <SessionRow
-                  key={l._id}
-                  lesson={l}
-                  label={numbers.get(String(l._id))}
-                  onPress={() => openSession(l)}
-                />
-              ))}
-              {!sessions.length ? (
-                <Text className="py-8 text-center text-graniteGray">Sessions are on their way</Text>
-              ) : null}
-            </>
-          )}
-        </Box>
+        {tab === 'resources' && size(resources) ? (
+          <Box className="px-4 pt-4">
+            <ResourceList resources={resources} />
+          </Box>
+        ) : sessions.length ? (
+          // Agla adhoora session highlight — wahi "Continue" se khulta hai
+          <SessionList data={data} numbers={numbers} currentId={percent < 100 ? next?._id : undefined} onOpen={openSession} />
+        ) : (
+          <Text className="py-8 text-center" style={{color: T.ink3}}>
+            Sessions are on their way
+          </Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

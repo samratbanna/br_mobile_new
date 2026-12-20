@@ -61,6 +61,8 @@ type Brand = {
   };
   links: {baseUrl: string; privacyPolicyUrl: string; accountDeletionUrl?: string};
   support: {phone?: string; email?: string};
+  /** Builder build ke waqt likhta hai (backend nahi) — JS lib/appConfig.ts padhta hai */
+  features?: {blockScreenCapture?: boolean};
 };
 
 function loadBrand(): Brand {

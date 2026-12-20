@@ -18,6 +18,8 @@ import {BottomSheetProvider} from '~/components/BottomSheetProvider';
 import messaging from '@react-native-firebase/messaging';
 import { backgroundNotificationHandler } from '~/firbase/backGroundService';
 import UpdateGate from '~/components/UpdateGate';
+import * as ScreenCapture from 'expo-screen-capture';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -51,6 +53,12 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [loaded]);
+
+  // Screenshot / recording band — sirf jab build me Builder ka switch ON tha
+  useEffect(() => {
+    if (!APP_CONFIG.blockScreenCapture) return;
+    ScreenCapture.preventScreenCaptureAsync('app').catch(() => {});
+  }, []);
 
   // Foreground message (app khula ho). Background handler index.js me hai.
   useEffect(() => messaging().onMessage(backgroundNotificationHandler), []);

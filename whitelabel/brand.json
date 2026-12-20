@@ -34,5 +34,8 @@
   "support": {
     "phone": "+91 8448443326",
     "email": "info@schoollog.in"
+  },
+  "features": {
+    "blockScreenCapture": false
   }
 }
