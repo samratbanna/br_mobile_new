@@ -21,6 +21,7 @@ import {Download, Share2} from 'lucide-react-native';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import Header from './header';
 import {APP_CONFIG} from '~/lib/appConfig';
+import {StaffWatermark} from '~/components/Watermark';
 // import RNFetchBlob from 'rn-fetch-blob';
 
 export default function DocumentViewer(props: any) {
@@ -206,6 +207,7 @@ export default function DocumentViewer(props: any) {
             showsVerticalScrollIndicator={false}
           />
           <PageView currentPage={currentPage} total={totalPage} />
+          <StaffWatermark />
         </Box>
       )}
       {view === 'image' && (
@@ -215,6 +217,7 @@ export default function DocumentViewer(props: any) {
             enableSwipeDown={true} // Optional: Allow swipe-down to close
             backgroundColor="white"
           />
+          <StaffWatermark />
         </Box>
 
         // <Box className="flex-1 items-center justify-center">

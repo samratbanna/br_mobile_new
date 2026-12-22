@@ -7,33 +7,11 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {ArrowLeft, Download, Share2} from 'lucide-react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
-import {useSessionContext} from '~/providers/session/ctx';
 import {downloadTrainingResource, shareTrainingResource} from '~/lib/training';
 import {resourceViewSource} from '~/services/training.service';
+import {StaffWatermark} from '~/components/Watermark';
 
 const {width: W, height: H} = Dimensions.get('window');
-
-/** Har page pe halka staff ka naam — screenshot ghoome to pata chale kiska hai */
-const Watermark = ({text}: {text: string}) =>
-  text ? (
-    <Box
-      pointerEvents="none"
-      style={{position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'space-around'}}>
-      {[0, 1, 2, 3].map(i => (
-        <Text
-          key={i}
-          style={{
-            transform: [{rotate: '-28deg'}],
-            textAlign: 'center',
-            color: 'rgba(120,120,120,0.16)',
-            fontSize: 20,
-            fontWeight: '700',
-          }}>
-          {text}
-        </Text>
-      ))}
-    </Box>
-  ) : null;
 
 /**
  * Training / library resource ka view-only reader — file login ke header ke
@@ -42,12 +20,10 @@ const Watermark = ({text}: {text: string}) =>
  */
 export default function ResourceViewerScreen() {
   const router = useRouter();
-  const {user} = useSessionContext();
   const {id, type, title, dl} = useLocalSearchParams<{id: string; type: string; title: string; dl: string}>();
   const [page, setPage] = useState({current: 0, total: 0});
   const [error, setError] = useState('');
   const source = resourceViewSource(String(id));
-  const mark = [user?.name, user?.contact].filter(Boolean).join(' · ');
 
   return (
     <SafeAreaView style={{flex: 1, backgroundColor: '#121212'}} edges={['top']}>
@@ -112,7 +88,7 @@ export default function ResourceViewerScreen() {
             />
           </ScrollView>
         )}
-        <Watermark text={mark} />
+        <StaffWatermark />
       </Box>
     </SafeAreaView>
   );
