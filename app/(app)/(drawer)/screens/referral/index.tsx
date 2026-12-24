@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {Pressable, RefreshControl, StyleSheet, Text, View} from 'react-native';
 import {useRouter} from 'expo-router';
 import {
@@ -13,17 +13,19 @@ import {
 } from 'lucide-react-native';
 import {CommonLoader} from '~/components/commonLoader';
 import {useMyLeads, useMyWallet, useReferralMe} from '~/services/referral.service';
+import {AddLeadSheet} from '~/components/referral/AddLeadSheet';
 import {ShareLinkCard} from '~/components/referral/ShareLinkCard';
-import {Press, Avatar, Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
-import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
+import {Press, Card, EmptyState, IconTile, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
+import {fonts, palette, tones, ToneName} from '~/lib/theme';
 import {inr, StatTile} from '~/components/referral/ui';
 
 /**
  * Refer & Earn — referral partner ka ghar. Kamaai, apni link share,
- * leads aur conversions ek jagah. Web admin ke "My wallet" jaisa hi data.
+ * conversions ek jagah. Leads ki list sirf Leads tab me. Web admin ke "My wallet" jaisa hi data.
  */
 export default function ReferralHome() {
   const router = useRouter();
+  const [adding, setAdding] = useState(false);
   const me = useReferralMe();
   const on = !!me.data?.enabled;
   const wallet = useMyWallet('all', on);
@@ -63,7 +65,6 @@ export default function ReferralHome() {
   const w = wallet.data?.wallet || {};
   const stats = wallet.data?.stats || {};
   const summary = leads.data?.pages?.[0]?.summary || {};
-  const recent: any[] = (leads.data?.pages?.[0]?.docs || []).slice(0, 3);
   const planName = me.data?.plan?.name || wallet.data?.plan?.name;
 
   return (
@@ -149,41 +150,6 @@ export default function ReferralHome() {
         />
       </View>
 
-      <Card style={{paddingBottom: recent.length ? 8 : 18}}>
-        <SectionHeader
-          title="Your leads"
-          action="View all"
-          onAction={() => router.push('/screens/referral/leads')}
-        />
-        {recent.length ? (
-          recent.map((l: any, i: number) => {
-            const meta = leadStatusMeta(l.status);
-            return (
-              <View key={String(l._id || i)} style={[st.leadRow, i === 0 && {borderTopWidth: 0, marginTop: 4}]}>
-                <Avatar name={l.name || l.schoolName} size={40} />
-                <View style={{flex: 1, minWidth: 0}}>
-                  <T variant="label" numberOfLines={1}>
-                    {l.name || l.schoolName || 'Lead'}
-                  </T>
-                  <T variant="caption" numberOfLines={1} style={{fontFamily: fonts.medium, marginTop: 1}}>
-                    {l.contact || '—'}
-                  </T>
-                </View>
-                {l.convertedTo && l.earned ? (
-                  <Pill label={`+${inr(l.earned)}`} tone="success" />
-                ) : (
-                  <Pill label={meta.label} tone={meta.tone} />
-                )}
-              </View>
-            );
-          })
-        ) : (
-          <T variant="caption" style={{marginTop: 8, fontFamily: fonts.medium, fontSize: 13}}>
-            No leads yet — share your link to get started.
-          </T>
-        )}
-      </Card>
-
       <SectionHeader title="Quick actions" style={{marginTop: 4}} />
       <Card padded={false} style={{paddingHorizontal: 16}}>
         <Row
@@ -191,15 +157,8 @@ export default function ReferralHome() {
           tone="success"
           title="Add a lead"
           text="Know someone interested? Add them yourself"
-          onPress={() => router.push({pathname: '/screens/referral/leads', params: {add: '1'}})}
+          onPress={() => setAdding(true)}
           first
-        />
-        <Row
-          icon={Users}
-          tone="info"
-          title="My leads"
-          text="Status of everyone you referred"
-          onPress={() => router.push('/screens/referral/leads')}
         />
         <Row
           icon={BadgeCheck}
@@ -241,6 +200,8 @@ export default function ReferralHome() {
           </View>
         ))}
       </Card>
+
+      <AddLeadSheet visible={adding} onClose={() => setAdding(false)} />
     </Screen>
   );
 }
@@ -320,14 +281,6 @@ const st = StyleSheet.create({
   withdrawText: {fontFamily: fonts.extrabold, fontSize: 14, color: palette.onHighlight},
   heroStatLabel: {fontFamily: fonts.semibold, fontSize: 12, color: palette.inkMuted},
   heroStatValue: {fontFamily: fonts.extrabold, fontSize: 16, color: '#fff', marginTop: 3},
-  leadRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: palette.line,
-  },
   row: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14},
   rowBorder: {borderTopWidth: 1, borderTopColor: palette.line},
   stepNum: {

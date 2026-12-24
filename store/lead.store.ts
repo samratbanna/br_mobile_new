@@ -4,6 +4,9 @@ import {Lead} from '~/interfaces/lead.interface';
 type LeadCategory = 'all' | 'bucket' | 'meeting' | 'followup' | 'conversions';
 
 interface LeadStore {
+  /** badhte hi khuli lead lists dobara load hoti hain */
+  leadsVersion: number;
+  refreshLeads: () => void;
   selectedLeadIndex: number;
   selectedCategory: LeadCategory;
   setSelectedLeadIndex: (index: number) => void;
@@ -25,6 +28,8 @@ interface LeadStore {
 }
 
 export const useLeadStore = create<LeadStore>((set, get) => ({
+  leadsVersion: 0,
+  refreshLeads: () => set(state => ({leadsVersion: state.leadsVersion + 1})),
   selectedLeadIndex: 0,
   selectedCategory: 'all',
   setSelectedLeadIndex: index => set({selectedLeadIndex: index}),

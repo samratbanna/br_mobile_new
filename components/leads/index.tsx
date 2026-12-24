@@ -43,7 +43,9 @@ export const LeadList = ({
     categorizedLeads,
     setLeadList,
     setSelectedLeadIndex,
-    setSelectedCategory
+    setSelectedCategory,
+    leadsVersion,
+    refreshLeads,
   } = useLeadStore();
   
   const leadList: Lead[] = useMemo(() => {
@@ -105,7 +107,7 @@ export const LeadList = ({
 
   useEffect(() => {
     setPage(1);
-  }, [type, onlyMyLead, selectedIndex, searchName, selectedStatus]);
+  }, [type, onlyMyLead, selectedIndex, searchName, selectedStatus, leadsVersion]);
 
   useEffect(() => {
     if (page === 1) {
@@ -172,7 +174,7 @@ export const LeadList = ({
       }
       getFollowupLeads(params);
     }
-  }, [page, type, selectedIndex, onlyMyLead, searchName, selectedStatus]);
+  }, [page, type, selectedIndex, onlyMyLead, searchName, selectedStatus, leadsVersion]);
 
   const isLoading = isPending || pending || ispending;
 
@@ -268,7 +270,7 @@ export const LeadList = ({
               refreshing={isPending}
               tintColor={palette.primary}
               colors={[palette.primary]}
-              onRefresh={() => setPage(1)}
+              onRefresh={refreshLeads}
             />
           }
         />
