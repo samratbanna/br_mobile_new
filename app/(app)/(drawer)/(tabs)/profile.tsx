@@ -16,7 +16,6 @@ import {
   Mail,
   Phone,
   ShieldCheck,
-  Users,
   Wallet,
 } from 'lucide-react-native';
 import {map, size} from 'lodash';
@@ -130,13 +129,6 @@ const ReferEarn = ({enabled}: {enabled: boolean}) => {
           value={'Open'}
           onPress={() => router.push('/screens/referral')}
           first
-        />
-        <CardTab
-          icon={Users}
-          tone="info"
-          title={'My leads'}
-          value={'View'}
-          onPress={() => router.push('/screens/referral/leads')}
         />
         <CardTab
           icon={Wallet}
