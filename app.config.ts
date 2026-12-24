@@ -70,7 +70,7 @@ function loadBrand(): Brand {
   const brand = JSON.parse(fs.readFileSync(file, 'utf8')) as Brand;
   if (brand.schemaVersion !== 1) {
     throw new Error(
-      `whitelabel/brand.json schemaVersion ${brand.schemaVersion} samajh nahi aaya (sirf 1 chalta hai)`,
+      `whitelabel/brand.json schemaVersion ${brand.schemaVersion} is not supported (only 1 is supported)`,
     );
   }
   const missing: string[] = [];
@@ -83,7 +83,7 @@ function loadBrand(): Brand {
     missing.push('android.package / ios.bundleIdentifier');
   }
   if (missing.length) {
-    throw new Error(`whitelabel/brand.json adhoora hai: ${missing.join(', ')}`);
+    throw new Error(`whitelabel/brand.json is incomplete, missing: ${missing.join(', ')}`);
   }
   return brand;
 }

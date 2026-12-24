@@ -53,7 +53,7 @@ export default function UpdateGate() {
         <View style={{backgroundColor: 'white', borderRadius: 12, padding: 20}}>
           <Text className="mb-2 text-lg font-bold">Update available</Text>
           <Text className="mb-5 text-base text-grey">
-            {target.message || `${APP_CONFIG.name} ka naya version aa gaya hai. Aage badhne ke liye update karein.`}
+            {target.message || `A new version of ${APP_CONFIG.name} is available. Please update to continue.`}
           </Text>
           <View style={{flexDirection: 'row', justifyContent: 'flex-end', gap: 12}}>
             {canSkip ? (
