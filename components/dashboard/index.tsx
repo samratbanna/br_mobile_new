@@ -195,7 +195,7 @@ export function TeamPipelineCard({team, onSeeAll}: {team: ReturnType<typeof useD
 
 /** Kept for any old import: the full dashboard body below the header */
 export const Dashboard = () => {
-  const [period, setPeriod] = useState<Period>('today');
+  const [period, setPeriod] = useState<Period>('total');
   const {stats, team} = useDashboardStats();
   return (
     <View style={{gap: 20}}>

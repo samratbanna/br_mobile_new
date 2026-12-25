@@ -493,7 +493,6 @@ export const LeadDetailView = ({
       </Screen>
 
       <ActionBar>
-        <BarAction icon={PhoneCall} label="Call log" onPress={onAddCallLog} />
         <BarAction icon={CalendarClock} label="Follow-up" onPress={onAddFollowup} highlight />
         <BarAction icon={Presentation} label="Demo" onPress={onAddDemo} />
       </ActionBar>

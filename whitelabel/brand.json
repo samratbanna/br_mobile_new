@@ -13,7 +13,7 @@
     "versionCode": 10
   },
   "ios": {
-    "bundleIdentifier": "com.anonymous.slexpo",
+    "bundleIdentifier": "com.brainrecoding.brbusiness",
     "buildNumber": "10",
     "teamId": ""
   },

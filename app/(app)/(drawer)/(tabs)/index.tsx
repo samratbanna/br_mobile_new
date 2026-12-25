@@ -26,7 +26,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const {user} = useSessionContext();
-  const [period, setPeriod] = useState<Period>('today');
+  const [period, setPeriod] = useState<Period>('total');
   const [refreshing, setRefreshing] = useState(false);
   const {stats, team} = useDashboardStats();
 
