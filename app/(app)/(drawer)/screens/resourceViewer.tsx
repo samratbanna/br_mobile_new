@@ -1,6 +1,5 @@
 import React, {useState} from 'react';
-import {ActivityIndicator, Dimensions, ScrollView, TouchableOpacity} from 'react-native';
-import Pdf from 'react-native-pdf';
+import {Dimensions, ScrollView, TouchableOpacity} from 'react-native';
 import {Image} from 'expo-image';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -9,6 +8,7 @@ import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
 import {downloadTrainingResource, shareTrainingResource} from '~/lib/training';
 import {resourceViewSource} from '~/services/training.service';
+import {StaffPdf} from '~/components/StaffPdf';
 import {StaffWatermark} from '~/components/Watermark';
 
 const {width: W, height: H} = Dimensions.get('window');
@@ -65,30 +65,32 @@ export default function ResourceViewerScreen() {
             <Text className="text-center color-white">{error}</Text>
           </Box>
         ) : type === 'PDF' ? (
-          <Pdf
-            source={{...source, cache: false}}
+          <StaffPdf
+            source={source}
+            spinnerColor="white"
             style={{flex: 1, width: W, backgroundColor: '#121212'}}
             trustAllCerts={false}
-            renderActivityIndicator={() => <ActivityIndicator color="white" />}
             onLoadComplete={total => setPage(p => ({...p, total}))}
             onPageChanged={(current, total) => setPage({current, total})}
             onError={() => setError("Couldn't open this file")}
           />
         ) : (
-          <ScrollView
-            maximumZoomScale={4}
-            minimumZoomScale={1}
-            contentContainerStyle={{flexGrow: 1, alignItems: 'center', justifyContent: 'center'}}>
-            <Image
-              source={source}
-              style={{width: W, height: H * 0.75}}
-              contentFit="contain"
-              cachePolicy="none"
-              onError={() => setError("Couldn't open this file")}
-            />
-          </ScrollView>
+          <>
+            <ScrollView
+              maximumZoomScale={4}
+              minimumZoomScale={1}
+              contentContainerStyle={{flexGrow: 1, alignItems: 'center', justifyContent: 'center'}}>
+              <Image
+                source={source}
+                style={{width: W, height: H * 0.75}}
+                contentFit="contain"
+                cachePolicy="none"
+                onError={() => setError("Couldn't open this file")}
+              />
+            </ScrollView>
+            <StaffWatermark />
+          </>
         )}
-        <StaffWatermark />
       </Box>
     </SafeAreaView>
   );

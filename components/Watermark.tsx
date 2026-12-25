@@ -44,9 +44,11 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Watermark with the logged-in staff's name + mobile (email if no mobile). */
-export const StaffWatermark = () => {
+/** Logged-in staff's name + mobile (email if no mobile). */
+export const useStaffMark = () => {
   const {user} = useSessionContext();
-  const mark = [user?.name, user?.contact || user?.email].filter(Boolean).join(' · ');
-  return <Watermark text={mark} />;
+  return [user?.name, user?.contact || user?.email].filter(Boolean).join(' · ');
 };
+
+/** On-screen mark for images. PDFs carry it on the page itself — see StaffPdf. */
+export const StaffWatermark = () => <Watermark text={useStaffMark()} />;

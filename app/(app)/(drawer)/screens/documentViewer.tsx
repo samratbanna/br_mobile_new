@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
-import Pdf from 'react-native-pdf';
 import {Icon} from '~/components/navigation/TabBarIcon';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import AudioPlayer from './audioPlayer';
@@ -21,6 +20,7 @@ import {Download, Share2} from 'lucide-react-native';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import Header from './header';
 import {APP_CONFIG} from '~/lib/appConfig';
+import {StaffPdf} from '~/components/StaffPdf';
 import {StaffWatermark} from '~/components/Watermark';
 // import RNFetchBlob from 'rn-fetch-blob';
 
@@ -65,7 +65,6 @@ export default function DocumentViewer(props: any) {
 
   const source: any = {
     uri: params?.uri || props.uri,
-    cache: true,
   };
 
   const PageView = ({total, currentPage}: any) => {
@@ -194,7 +193,7 @@ export default function DocumentViewer(props: any) {
       )}
       {view === 'pdf' && (
         <Box className="mx-2 flex-1">
-          <Pdf
+          <StaffPdf
             source={source}
             style={{flex: 1}}
             trustAllCerts={false}
@@ -204,10 +203,10 @@ export default function DocumentViewer(props: any) {
             onPageChanged={page => {
               setCurrentPage(page);
             }}
+            onError={() => showErrorToast("Couldn't open this file")}
             showsVerticalScrollIndicator={false}
           />
           <PageView currentPage={currentPage} total={totalPage} />
-          <StaffWatermark />
         </Box>
       )}
       {view === 'image' && (

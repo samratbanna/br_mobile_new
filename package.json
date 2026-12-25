@@ -70,6 +70,7 @@
     "lucide-react-native": "^0.445.0",
     "moment": "^2.30.1",
     "nativewind": "^4.1.10",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.53.0",
