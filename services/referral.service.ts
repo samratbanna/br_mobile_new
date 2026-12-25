@@ -1,4 +1,5 @@
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import type {BankAccount, BankFields} from '~/lib/bankAccount';
 import {apiClient} from './api';
 
 /**
@@ -201,6 +202,28 @@ export const useRequestPayout = () => {
   return useMutation({
     mutationFn: async (body: {amount: number; note?: string}) =>
       unwrap(await apiClient.post('referral/me/payout-request', body)),
+    onSuccess: () => qc.invalidateQueries({queryKey: [REFERRAL_QUERY_KEY]}),
+  });
+};
+
+/* ------------------------------------------------ Payout ka bank account */
+
+/** Apna bank account — `null` = abhi add nahi kiya */
+export const useMyBank = () =>
+  useQuery({
+    queryKey: [REFERRAL_QUERY_KEY, 'bank'],
+    queryFn: async (): Promise<BankAccount | null> => {
+      const data: any = unwrap(await apiClient.get('referral/me/bank'));
+      return data?.accountNumber ? data : null;
+    },
+    retry: false,
+  });
+
+/** Bharo / badlo — har baar admin dobara verify karta hai; verify ke baad band */
+export const useSaveMyBank = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: BankFields) => unwrap(await apiClient.put('referral/me/bank', body)),
     onSuccess: () => qc.invalidateQueries({queryKey: [REFERRAL_QUERY_KEY]}),
   });
 };

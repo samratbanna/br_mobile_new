@@ -159,7 +159,7 @@ export const LeadFormInput = ({
 };
 
 /** Chips — ek (radio) ya kai (checkbox / multiselect) */
-const Choices = ({
+export const Choices = ({
   options,
   selected,
   onPress,
@@ -188,7 +188,7 @@ const Choices = ({
 );
 
 /** Dropdown — list wahin neeche khulti hai (sheet ke upar doosra modal nahi) */
-const SelectInput = ({
+export const SelectInput = ({
   label,
   value,
   onChange,

@@ -18,6 +18,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   Clock,
+  Landmark,
   RotateCcw,
   Wallet as WalletIcon,
   X,
@@ -34,6 +35,8 @@ import {
 } from '~/services/referral.service';
 import {Press, Button, Card, EmptyState, IconButton, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
 import {fonts, palette, radius, tones} from '~/lib/theme';
+import {BankAccount, bankShortName} from '~/lib/bankAccount';
+import {BankAccountCard} from '~/components/referral/BankAccountCard';
 import {Chips, errorText, inr, ListFooter, Pill, shortDate, StatTile} from '~/components/referral/ui';
 
 type Tab = 'ALL' | 'EARNING' | 'PAYOUT' | 'REFUND' | 'DUES';
@@ -89,6 +92,11 @@ export default function ReferralWallet() {
   }
 
   const canWithdraw = Number(w.available) > 0;
+  // Payout sirf verified bank account pe. `undefined` = purana backend (bank feature nahi) — tab koi rok nahi.
+  const bank: BankAccount | null | undefined = data.bank;
+  const bankPending = bank?.status === 'PENDING';
+  const needsBank = bank === null || bank?.status === 'REJECTED';
+  const openBank = () => router.push('/screens/referral/bank');
 
   const header = (
     <View>
@@ -105,7 +113,22 @@ export default function ReferralWallet() {
           <Mini label="Requested" value={inr(w.pending)} />
           <Mini label="Paid out" value={inr(w.paid)} />
         </View>
-        {settings.allowPayoutRequests !== false ? (
+        {settings.allowPayoutRequests === false ? (
+          <Text style={st.balNote}>Payouts are handled by your admin.</Text>
+        ) : needsBank ? (
+          <Press
+            accessibilityRole="button"
+            onPress={openBank}
+            style={({pressed}) => [st.withdraw, pressed && {opacity: 0.85}]}>
+            <Landmark size={18} color={palette.onHighlight} strokeWidth={2.4} />
+            <Text style={st.withdrawText}>{bank ? 'Correct bank details' : 'Add bank account'}</Text>
+          </Press>
+        ) : bankPending ? (
+          <View style={[st.withdraw, {opacity: 0.5}]}>
+            <Clock size={18} color={palette.onHighlight} strokeWidth={2.4} />
+            <Text style={st.withdrawText}>Bank verification in process</Text>
+          </View>
+        ) : (
           <Press
             accessibilityRole="button"
             accessibilityState={{disabled: !canWithdraw}}
@@ -115,8 +138,6 @@ export default function ReferralWallet() {
             <ArrowUpRight size={18} color={palette.onHighlight} strokeWidth={2.4} />
             <Text style={st.withdrawText}>Request payout</Text>
           </Press>
-        ) : (
-          <Text style={st.balNote}>Payouts are handled by your admin.</Text>
         )}
       </InkHeader>
 
@@ -137,7 +158,16 @@ export default function ReferralWallet() {
           </View>
         ) : null}
 
-        <SectionHeader title="Performance" style={{marginTop: pendingRequests.length ? 22 : 6, marginBottom: 10}} />
+        {bank !== undefined ? (
+          <View style={{marginTop: pendingRequests.length ? 12 : 0}}>
+            <BankAccountCard bank={bank} onPress={openBank} />
+          </View>
+        ) : null}
+
+        <SectionHeader
+          title="Performance"
+          style={{marginTop: pendingRequests.length || bank !== undefined ? 22 : 6, marginBottom: 10}}
+        />
         <Chips options={RANGE_OPTIONS} value={range} onChange={setRange} />
         <View style={[st.grid, {marginTop: 12}]}>
           <StatTile label="Earned" value={inr(stats.earned)} hint={`${stats.orders ?? 0} sales`} tone="green" />
@@ -239,6 +269,7 @@ export default function ReferralWallet() {
         available={Number(w.available) || 0}
         minPayout={Number(settings.minPayout) || 0}
         tdsPercent={Number(settings.tdsPercent) || 0}
+        bank={bank}
       />
     </Screen>
   );
@@ -319,12 +350,14 @@ const WithdrawSheet = ({
   available,
   minPayout,
   tdsPercent,
+  bank,
 }: {
   visible: boolean;
   onClose: () => void;
   available: number;
   minPayout: number;
   tdsPercent: number;
+  bank?: BankAccount | null;
 }) => {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -367,6 +400,7 @@ const WithdrawSheet = ({
             <IconButton icon={X} label="Close" onPress={onClose} size={44} />
           </View>
           <Text style={st.sheetSub}>Available: {inr(available, {decimals: true})}</Text>
+          {bank ? <Text style={st.sheetSub}>Sent to {bankShortName(bank)}</Text> : null}
 
           <View style={st.amountBox}>
             <Text style={st.rupee}>₹</Text>
@@ -402,7 +436,7 @@ const WithdrawSheet = ({
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder="Note for admin (optional) — e.g. UPI ID"
+            placeholder={bank ? 'Note for admin (optional)' : 'Note for admin (optional) — e.g. UPI ID'}
             placeholderTextColor={palette.faint}
             style={st.note}
             maxLength={300}
