@@ -1,7 +1,7 @@
-import {filter, find, sumBy} from 'lodash';
-import React, {useMemo, useState} from 'react';
+import {filter, find, sum, sumBy} from 'lodash';
+import React, {useCallback, useMemo, useState} from 'react';
 import {View} from 'react-native';
-import {useRouter} from 'expo-router';
+import {useFocusEffect, useRouter} from 'expo-router';
 import {CalendarDays, ClipboardCheck, GraduationCap} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {getDashboardData, getTeamDashboardData} from '~/services';
@@ -12,11 +12,23 @@ import {Pressable} from 'react-native';
 
 export type Period = 'today' | 'total';
 
-/** Dashboard API ka data → screen pe dikhne wale numbers (logic pehle jaisa) */
+/** Dashboard API ka data → screen pe dikhne wale numbers. Ginti Leads ke tabs jaisi. */
 export function useDashboardStats() {
   const {user} = useSessionContext();
-  const {data: dashboardData, isLoading} = getDashboardData({staffId: user?._id});
-  const {data: teamDashBoardData, isLoading: teamLoading} = getTeamDashboardData({staffId: user?._id});
+  const {data: dashboardData, isLoading, refetch} = getDashboardData({staffId: user?._id});
+  const {
+    data: teamDashBoardData,
+    isLoading: teamLoading,
+    refetch: refetchTeam,
+  } = getTeamDashboardData({staffId: user?._id});
+
+  // Tab band nahi hota, isliye Home pe wapas aane par ginti khud nayi nahi aati thi
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+      refetchTeam();
+    }, [refetch, refetchTeam]),
+  );
 
   const stats = useMemo(() => {
     const d = dashboardData || {};
@@ -27,7 +39,8 @@ export function useDashboardStats() {
     return {
       today: {
         leads: sumLeads(d.todayLead) || 0,
-        converted: converted(d.todayLead),
+        // aaj convert hui (lead pehle ki ho to bhi); purane backend pe aaj bani + converted
+        converted: d.todayConverted ?? converted(d.todayLead),
         earned: amount(d.todayTotalAmount, 'CREDIT'),
         paid: amount(d.todayTotalAmount, 'DEBIT'),
       },
@@ -47,20 +60,31 @@ export function useDashboardStats() {
         filter(t, (x: any) => statuses.includes(x?.status)),
         (x: any) => x.count,
       ) || 0;
-    return {
-      total: sumBy(t, (x: any) => x.count) || 0,
-      bucket: count([LeadStatus.PENDING]),
-      followup: count([LeadStatus.FOLLOWUP, LeadStatus.RINGING, LeadStatus.NON_CONTACTABLE]),
-      meeting: count([LeadStatus.MEETING_SCHEDULED, LeadStatus.DEMO_SCHEDULED]),
-      rejected: count([LeadStatus.WRONG_NUMBER, LeadStatus.REJECTED, LeadStatus.DUPLICATE]),
+    const total = sumBy(t, (x: any) => x.count) || 0;
+    // Status wahi jo Leads ke Bucket / Follow-Up / Conversion tab me aate hain
+    const groups = {
+      bucket: count([LeadStatus.PENDING, LeadStatus.RINGING]),
+      followup: count([LeadStatus.FOLLOWUP, LeadStatus.IN_PROCESS]),
+      meeting: count([LeadStatus.MEETING_SCHEDULED, LeadStatus.DEMO_SCHEDULED, LeadStatus.DEMO_DONE]),
+      rejected: count([
+        LeadStatus.WRONG_NUMBER,
+        LeadStatus.REJECTED,
+        LeadStatus.DUPLICATE,
+        LeadStatus.NOT_INTERESTED,
+        LeadStatus.NON_CONTACTABLE,
+      ]),
       converted: count([LeadStatus.CONVERTED]),
     };
+    // baaki status (jaise Registered) — taaki rows ka jod total ke barabar rahe
+    return {total, ...groups, other: total - sum(Object.values(groups))};
   }, [teamDashBoardData]);
 
   return {stats, team, isLoading: isLoading || teamLoading};
 }
 
-const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%');
+// Aaj purani leads convert ho to converted > aaj ki leads — tab % ka matlab nahi
+const pct = (part: number, whole: number) =>
+  part > whole ? '—' : whole > 0 ? `${Math.round((part / whole) * 100)}%` : '0%';
 
 /** Hero numbers shown inside the dark header */
 export function DashboardHero({
@@ -149,6 +173,7 @@ export function TeamPipelineCard({team, onSeeAll}: {team: ReturnType<typeof useD
     {label: 'Meeting / demo', value: team.meeting, color: tones.warn.solid},
     {label: 'Rejected', value: team.rejected, color: tones.danger.solid},
     {label: 'Converted', value: team.converted, color: palette.primary},
+    ...(team.other > 0 ? [{label: 'Other', value: team.other, color: palette.faint}] : []),
   ];
   return (
     <Card>

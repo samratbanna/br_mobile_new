@@ -1,5 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
-import {size} from 'lodash';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,7 +16,7 @@ import {
   getAllMeetingList,
 } from '~/services/lead.service';
 import {CommonLoader} from '../commonLoader';
-import {Lead} from '~/interfaces/lead.interface';
+import {Lead, LeadResponse} from '~/interfaces/lead.interface';
 import {useRouter} from 'expo-router';
 import {useLeadStore} from '~/store/lead.store';
 import {Clock, Mail, MessageCircle, Phone, Search, UserRound, X} from 'lucide-react-native';
@@ -53,57 +52,24 @@ export const LeadList = ({
   }, [categorizedLeads]);
 
 
-  //
-  const {mutate, reset, isPending} = getAllLeads({
-    onSuccess: response => {
-      if (response && size(response?.docs) > 0) {
-        if (page === 1) {
-          setLeadList(type as keyof typeof categorizedLeads, response?.docs);
-        } else {
-          setLeadList(type as keyof typeof categorizedLeads, [
-            ...leadList,
-            ...response?.docs,
-          ]);
-        }
-      }
-      setPaginationData(response);
-    },
-    onError: (error: Error) => {},
-  });
-  //
-  const {mutate: getFollowupLeads, reset: followupReset, isPending: pending} = getAllFollowupLeads({
-    onSuccess: response => {
-      if (response && response?.docs) {
-        if (page === 1) {
-          setLeadList(type as keyof typeof categorizedLeads, response?.docs);
-        } else {
-          setLeadList(type as keyof typeof categorizedLeads, [
-            ...leadList,
-            ...response?.docs,
-          ]);
-        }
-      }
-      setPaginationData(response);
-    },
-    onError: (error: Error) => {},
-  });
-  //
-  const {mutate: getMeetingLeads, reset: meetingListReset, isPending: ispending} = getAllMeetingList({
-    onSuccess: response => {
-      if (response && size(response?.docs) > 0) {
-        if (page === 1) {
-          setLeadList(type as keyof typeof categorizedLeads, response?.docs);
-        } else {
-          setLeadList(type as keyof typeof categorizedLeads, [
-            ...leadList,
-            ...response?.docs,
-          ]);
-        }
-      }
-      setPaginationData(response);
-    },
-    onError: (error: Error) => {},
-  });
+  // Refresh / filter badalne ke baad purane page ka late jawab list na bigaade
+  const pageRef = useRef(page);
+  pageRef.current = page;
+
+  const onLoaded = (response: LeadResponse) => {
+    if (response?.page && response.page !== pageRef.current) return;
+    if (response?.docs) {
+      setLeadList(
+        type as keyof typeof categorizedLeads,
+        page === 1 ? response.docs : [...leadList, ...response.docs],
+      );
+    }
+    setPaginationData(response);
+  };
+
+  const {mutate, reset, isPending} = getAllLeads({onSuccess: onLoaded});
+  const {mutate: getFollowupLeads, reset: followupReset, isPending: pending} = getAllFollowupLeads({onSuccess: onLoaded});
+  const {mutate: getMeetingLeads, reset: meetingListReset, isPending: ispending} = getAllMeetingList({onSuccess: onLoaded});
 
   useEffect(() => {
     setPage(1);
@@ -236,7 +202,7 @@ export const LeadList = ({
       </View>
       {isLoading && page === 1 ? (
         <CommonLoader />
-      ) : size(leadList) > 0 ? (
+      ) : (
         <FlatList
           data={leadList}
           contentContainerStyle={{paddingHorizontal: 16, paddingTop: 14, paddingBottom: 110, gap: 12}}
@@ -264,7 +230,13 @@ export const LeadList = ({
           ListFooterComponent={() =>
             isPending ? <ActivityIndicator size="small" color={palette.primary} style={{marginVertical: 12}} /> : null
           }
-          ListEmptyComponent={<EmptyState title="No leads" subtitle="Leads you can work on will show up here." />}
+          ListEmptyComponent={
+            <EmptyState
+              title="No leads"
+              subtitle={searchName ? `Nothing matches "${searchName}".` : 'Leads you can work on will show up here.'}
+              icon={UserRound}
+            />
+          }
           refreshControl={
             <RefreshControl
               refreshing={isPending}
@@ -273,12 +245,6 @@ export const LeadList = ({
               onRefresh={refreshLeads}
             />
           }
-        />
-      ) : (
-        <EmptyState
-          title="No leads"
-          subtitle={searchName ? `Nothing matches "${searchName}".` : 'Leads you can work on will show up here.'}
-          icon={UserRound}
         />
       )}
     </View>

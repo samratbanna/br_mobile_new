@@ -829,36 +829,57 @@ export const CustomFieldsModal = ({
   );
 };
 
-export const ModalContent = ({toggleVisible, udpateLeadStatus, updateLeadPending, refetch}: any) => {
+/** In status pe dated follow-up lagne se status nahi badalta — lead apni jagah (Follow-Up / Meeting) dikhti rahe */
+const KEEP_STATUS_ON_FOLLOWUP: string[] = [
+  LeadStatus.FOLLOWUP,
+  LeadStatus.IN_PROCESS,
+  LeadStatus.MEETING_SCHEDULED,
+  LeadStatus.DEMO_SCHEDULED,
+  LeadStatus.DEMO_DONE,
+  LeadStatus.REGISTRATION_DONE,
+  LeadStatus.CONVERTED,
+];
+
+/** Follow-Up tab in status ki leads dikhata hai (backend FOLLOWUP_STATUSES) */
+const IN_FOLLOWUP_TAB: string[] = [LeadStatus.FOLLOWUP, LeadStatus.IN_PROCESS];
+
+export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: any) => {
   const {user} = useSessionContext();
-  const {selectedLeadIndex, categorizedLeads} = useLeadStore();
 
   const [isChecked, setIsChecked] = React.useState(false);
   const [showPicker, setShowPicker] = React.useState(false);
   const [date, setDate] = React.useState<any>();
   const [note, setNote] = React.useState<string>('');
-  const {updateLeadStatus, selectedCategory} = useLeadStore();
-
-  const leadList = useMemo(
-    () => categorizedLeads[selectedCategory],
-    [updateLeadPending],
-  );
-  const lead = useMemo(
-    () => leadList.at(selectedLeadIndex),
-    [updateLeadPending],
-  );
 
   const {mutate, isPending} = addFollowup({
-    onSuccess: (response: any) => {
-      showSuccessToast('Followup added successfully');
-      if (lead?.status === 'PENDING')
-        udpateLeadStatus({id: lead?._id, status: 'FOLLOWUP'});
+    onSuccess: () => {
+      const dated = isChecked && !!date;
+      const moveToFollowup = dated
+        ? !KEEP_STATUS_ON_FOLLOWUP.includes(lead?.status)
+        : lead?.status === LeadStatus.PENDING;
+      // Lead ab Leads > Follow-Up ke kis hisse me milegi
+      const today = moment();
+      const section = date?.isSame(today, 'day') ? 'Today' : date?.isAfter(today) ? 'Upcoming' : 'Passed';
+      const inTab = moveToFollowup || IN_FOLLOWUP_TAB.includes(lead?.status);
+      const done = () =>
+        showSuccessToast('Followup added', dated && inTab ? `See it in Leads > Follow-Up > ${section}` : undefined);
+
+      if (moveToFollowup) {
+        udpateLeadStatus(
+          {id: lead?._id, status: LeadStatus.FOLLOWUP},
+          {
+            onSuccess: done,
+            onError: () => showErrorToast('Followup added, but the lead status could not be changed'),
+          },
+        );
+      } else {
+        done();
+      }
+      refetch();
       toggleVisible();
-      //   followupList({leadId: lead?._id});
     },
-    onError: (error: Error) => {},
+    onError: () => showErrorToast('Could not add followup'),
   });
-  console.log('date', date);
 
   const handleDateChange = (data: any) => {
     setDate(moment(data));
@@ -868,11 +889,8 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, updateLeadPending
   const _onSubmit = () => {
     let params: any = {leadId: lead?._id, remark: note, assignedTo: user?._id};
     if (isChecked) {
-      if (date) {
-        params = {...params, follow: true, dateTime: date.toDate()};
-      } else {
-        showErrorToast('Please select date time for followup');
-      }
+      if (!date) return showErrorToast('Please select date time for followup');
+      params = {...params, follow: true, dateTime: date.toDate()};
     }
     mutate(params);
   };
@@ -921,8 +939,7 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, updateLeadPending
   );
 };
 
-export const AddDemoModal = ({toggleVisible, udpateLeadStatus, updateLeadPending, refetch}: any) => {
-  const {selectedLeadIndex, categorizedLeads} = useLeadStore();
+export const AddDemoModal = ({toggleVisible, udpateLeadStatus, refetch, lead}: any) => {
   const {user} = useSessionContext();
   const [isChecked, setIsChecked] = React.useState(false);
   const [showPicker, setShowPicker] = React.useState(false);
@@ -930,16 +947,6 @@ export const AddDemoModal = ({toggleVisible, udpateLeadStatus, updateLeadPending
   const [note, setNote] = React.useState<string>('');
   const [title, setTitle] = React.useState<string>('');
   const [link, setLink] = React.useState<string>('');
-  const {updateLeadStatus, selectedCategory} = useLeadStore();
-
-  const leadList = useMemo(
-    () => categorizedLeads[selectedCategory],
-    [updateLeadPending],
-  );
-  const lead = useMemo(
-    () => leadList.at(selectedLeadIndex),
-    [updateLeadPending],
-  );
 
   const {mutate, isPending} = addDemo({
     onSuccess: (response: any) => {
@@ -1027,14 +1034,12 @@ export const AddDemoModal = ({toggleVisible, udpateLeadStatus, updateLeadPending
 
 const CALL_STATUSES = ['ANSWERED', 'INVALID_NUMBER', 'NO_ANSWER', 'BUSY'];
 
-export const AddCallLogModal = ({toggleVisible, setIsVisible, refetch}: any) => {
-  const {selectedLeadIndex, categorizedLeads} = useLeadStore();
+export const AddCallLogModal = ({toggleVisible, refetch, lead}: any) => {
   const {user} = useSessionContext();
   const [showPicker, setShowPicker] = React.useState(false);
   const [date, setDate] = React.useState<any>();
   const [note, setNote] = React.useState<string>('');
   const [selectedIndex, setSelectedIndex] = React.useState<any>();
-  const {updateLeadStatus, selectedCategory} = useLeadStore();
 
   const {mutate, isPending: updateLeadPending} = addCallLog({
     onSuccess: (response: any) => {
@@ -1043,15 +1048,6 @@ export const AddCallLogModal = ({toggleVisible, setIsVisible, refetch}: any) => 
     },
     onError: (error: Error) => {},
   });
-
-  const leadList = useMemo(
-    () => categorizedLeads[selectedCategory],
-    [updateLeadPending],
-  );
-  const lead = useMemo(
-    () => leadList.at(selectedLeadIndex),
-    [updateLeadPending],
-  );
 
   const handleDateChange = (data: any) => {
     setDate(moment(data));

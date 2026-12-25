@@ -141,7 +141,9 @@ export enum LeadStatus {
   DUPLICATE = 'DUPLICATE',
   WRONG_NUMBER = 'WRONG_NO',
   CONVERTED = 'CONVERTED',
-  // IN_PROCESS = 'IN_PROCESS',
+  // app se set nahi hote, par backend se aate hain
+  IN_PROCESS = 'IN_PROCESS',
+  DEMO_DONE = 'DEMO_DONE',
 }
 export const LEAD_STATUS_LIST: string[] = [
   'PENDING',

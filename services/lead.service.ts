@@ -8,6 +8,7 @@ import {
 import {apiClient, URIS} from './api';
 import {CallLogs, Followups, Lead, LeadDemo, LeadResponse} from '~/interfaces/lead.interface';
 import { useRef } from 'react';
+import {useLeadStore} from '~/store/lead.store';
 
 interface Payload {
   leadId: string;
@@ -103,6 +104,7 @@ export const addFollowup = (config: MutationOptions) => {
     mutationFn: async (payload: any): Promise<any> => {
       const res = await apiClient.post(URIS.ADD_FOLLOWUP, payload);
       if (res.ok) {
+        useLeadStore.getState().markLeadsDirty();
         return res.data;
       }
       throw res;
@@ -117,6 +119,7 @@ export const updateLead = (config: any) => {
     mutationFn: async (payload: any): Promise<any> => {
       const res = await apiClient.patch(URIS.LEAD, payload);
       if (res.ok) {
+        useLeadStore.getState().markLeadsDirty();
         return res.data;
       }
       throw res;
@@ -142,6 +145,7 @@ export const addDemo = (config: any) => {
     mutationFn: async (payload: any): Promise<any> => {
       const res = await apiClient.post(URIS.ADD_MEETING_LIST, payload);
       if (res.ok) {
+        useLeadStore.getState().markLeadsDirty();
         return res.data;
       }
       throw res;

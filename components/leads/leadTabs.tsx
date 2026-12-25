@@ -1,10 +1,12 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
+import {useFocusEffect} from 'expo-router';
 import {useWindowDimensions, View} from 'react-native';
 import {SceneMap, TabView} from 'react-native-tab-view';
 import {LeadList} from '.';
 import {Chip, ChipRow, InkHeader, Segmented} from '~/components/ds';
 import {palette} from '~/lib/theme';
 import {useSessionContext} from '~/providers/session/ctx';
+import {useLeadStore} from '~/store/lead.store';
 
 type Scope = 'mine' | 'all';
 
@@ -12,6 +14,14 @@ export default () => {
   const layout = useWindowDimensions();
   const {onlyMyLead, setOnlyMyLead} = useSessionContext();
   const [index, setIndex] = React.useState(0);
+
+  // Lead detail me follow-up / status badla ho to wapas aate hi saari lists nayi
+  useFocusEffect(
+    useCallback(() => {
+      const {leadsDirty, refreshLeads} = useLeadStore.getState();
+      if (leadsDirty) refreshLeads();
+    }, []),
+  );
 
   const [routes] = useState([
     {
