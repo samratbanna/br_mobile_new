@@ -117,20 +117,81 @@ export const useMyStudents = (search: string) =>
     ...pagedQuery('referral/me/students', search ? {search} : {}),
   });
 
-export interface NewLead {
-  name: string;
-  contact: string;
-  email?: string;
-  leadFor?: 'STUDENT' | 'SCHOOL' | 'CLIENT' | '';
-  schoolName?: string;
-  city?: string;
-  note?: string;
+/* ------------------------------------------------ Add lead ka form */
+
+export interface LeadFormField {
+  key: string;
+  label: string;
+  fieldType: string;
+  required?: boolean;
+  order?: number;
+  isActive?: boolean;
+  maxLength?: number;
+  options?: {name: string; order?: number}[];
+  standardField?: string;
 }
 
-export const useAddMyLead = () => {
+export interface LeadForm {
+  name: string;
+  description?: string;
+  fields: LeadFormField[];
+}
+
+/**
+ * Partner ko mila hua form — wahi jo uski lead link (`links.leadForm`) kholti hai:
+ *   `/admin/f/<token>?ref=CODE` → admin ka chuna "Referral form"
+ *   `/contact?ref=CODE`         → website ka Contact Us form
+ */
+export const leadFormPath = (leadForm?: string): string | null => {
+  if (!leadForm) return null;
+  const token = leadForm.match(/\/f\/([^/?#]+)/)?.[1];
+  return token ? `public/forms/${token}` : 'public/website-form';
+};
+
+/** Form ke fields — koi form na mila / band ho to `null` (error nahi) */
+export const useMyLeadForm = (path: string | null, organizationId: string, enabled = true) =>
+  useQuery({
+    enabled: enabled && !!path,
+    queryKey: [REFERRAL_QUERY_KEY, 'lead-form', path, organizationId],
+    queryFn: async (): Promise<LeadForm | null> => {
+      const res: any = await apiClient.get(path as string, {organizationId});
+      if (res.status === 404) return null;
+      return unwrap(res)?.data || null;
+    },
+    retry: false,
+  });
+
+/** Form ke State / District / Area — org ke apne jode hue bhi */
+export const useLeadFormGeo = (
+  path: string | null,
+  kind: 'states' | 'districts' | 'areas',
+  params: Record<string, string>,
+  enabled: boolean,
+) =>
+  useQuery({
+    enabled: enabled && !!path,
+    queryKey: [REFERRAL_QUERY_KEY, 'lead-form', path, kind, params],
+    queryFn: async (): Promise<{_id: string; name: string}[]> => {
+      const data: any = unwrap(await apiClient.get(`${path}/${kind}`, params));
+      return Array.isArray(data) ? data : data?.docs || [];
+    },
+    retry: false,
+    staleTime: 10 * 60 * 1000,
+  });
+
+/** Form bhar ke lead — `referralCode` se lead isi partner ki banti hai */
+export const useSubmitLeadForm = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: NewLead) => unwrap(await apiClient.post('referral/me/leads', body)),
+    mutationFn: async ({
+      path,
+      ...body
+    }: {
+      path: string;
+      organizationId: string;
+      referralCode: string;
+      values: {fieldKey: string; value: any}[];
+    }) => unwrap(await apiClient.post(`${path}/submit`, body)),
     onSuccess: () => qc.invalidateQueries({queryKey: [REFERRAL_QUERY_KEY, 'leads']}),
   });
 };

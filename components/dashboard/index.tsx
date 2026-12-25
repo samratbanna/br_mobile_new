@@ -2,7 +2,7 @@ import {filter, find, sumBy} from 'lodash';
 import React, {useMemo, useState} from 'react';
 import {View} from 'react-native';
 import {useRouter} from 'expo-router';
-import {CalendarDays, ClipboardCheck, GraduationCap, UsersRound} from 'lucide-react-native';
+import {CalendarDays, ClipboardCheck, GraduationCap} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {getDashboardData, getTeamDashboardData} from '~/services';
 import {LeadStatus} from '~/lib/constants';
@@ -115,10 +115,10 @@ export function DashboardStatsCard({stats, period}: {stats: ReturnType<typeof us
   );
 }
 
+/** Leads yahan nahi — wo sirf Leads tab me */
 export function QuickActions() {
   const router = useRouter();
   const items = [
-    {label: 'My leads', icon: UsersRound, tone: 'success' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/leads')},
     {label: 'Tasks', icon: ClipboardCheck, tone: 'info' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/task')},
     {label: 'Meetings', icon: CalendarDays, tone: 'warn' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/meeting')},
     {label: 'Learn', icon: GraduationCap, tone: 'pink' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/videos')},

@@ -201,7 +201,7 @@ export default function ReferralHome() {
         ))}
       </Card>
 
-      <AddLeadSheet visible={adding} onClose={() => setAdding(false)} />
+      <AddLeadSheet me={me.data} visible={adding} onClose={() => setAdding(false)} />
     </Screen>
   );
 }

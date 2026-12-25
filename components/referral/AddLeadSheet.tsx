@@ -1,46 +1,146 @@
-import React, {useState} from 'react';
-import {KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
+import React, {useMemo, useState} from 'react';
+import {ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View} from 'react-native';
 import Modal from 'react-native-modal';
-import {ArrowRight, UserPlus, X} from 'lucide-react-native';
+import {ArrowRight, FileText, UserPlus, X} from 'lucide-react-native';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
-import {NewLead, useAddMyLead} from '~/services/referral.service';
+import {APP_CONFIG} from '~/lib/appConfig';
+import {useSessionContext} from '~/providers/session/ctx';
+import {
+  LeadFormField,
+  leadFormPath,
+  useLeadFormGeo,
+  useMyLeadForm,
+  useSubmitLeadForm,
+} from '~/services/referral.service';
 import {useLeadStore} from '~/store/lead.store';
-import {Button, IconButton, IconTile, Press} from '~/components/ds';
-import {fonts, palette, radius} from '~/lib/theme';
+import {Button, EmptyState, IconButton, IconTile} from '~/components/ds';
+import {fonts, palette} from '~/lib/theme';
 import {errorText} from '~/components/referral/ui';
+import {FormValues, LeadFormInput, toSubmitValues, validateFields, valueOf} from '~/components/referral/LeadFormFields';
 
-const LEAD_FOR: {key: NewLead['leadFor']; label: string}[] = [
-  {key: 'STUDENT', label: 'Student'},
-  {key: 'SCHOOL', label: 'School'},
-  {key: 'CLIENT', label: 'Product'},
-];
+/**
+ * Referral khud lead daale — sirf wahi form jo use mila hai (uski lead link
+ * wala, admin → Forms). Lead uske naam banti hai aur Leads tab me dikhti hai.
+ */
+export const AddLeadSheet = ({me, visible, onClose}: {me: any; visible: boolean; onClose: () => void}) => {
+  const {organization} = useSessionContext();
+  const orgId: string = organization?._id || APP_CONFIG.organizationId;
+  const path = leadFormPath(me?.links?.leadForm);
 
-const emptyForm: NewLead = {name: '', contact: '', email: '', leadFor: '', schoolName: '', city: '', note: ''};
-
-/** Referral khud lead daale — wo Leads tab me dikhti hai */
-export const AddLeadSheet = ({visible, onClose}: {visible: boolean; onClose: () => void}) => {
-  const [form, setForm] = useState<NewLead>(emptyForm);
-  const {mutate, isPending} = useAddMyLead();
+  const [values, setValues] = useState<FormValues>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const refreshLeads = useLeadStore(s => s.refreshLeads);
-  const set = (k: keyof NewLead) => (v: string) => setForm(f => ({...f, [k]: v}));
+  const {data: form, isLoading, isError, refetch} = useMyLeadForm(path, orgId, visible);
+  const {mutate, isPending} = useSubmitLeadForm();
+
+  const fields = useMemo(
+    () => (form?.fields || []).filter(f => f.isActive !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [form],
+  );
+  const keyOf = (standard: string) => fields.find(f => f.standardField === standard)?.key;
+  const stateKey = keyOf('state');
+  const districtKey = keyOf('district');
+  const areaKey = keyOf('area');
+  const stateId: string = (stateKey && values[stateKey]) || '';
+  const districtId: string = (districtKey && values[districtKey]) || '';
+
+  const states = useLeadFormGeo(path, 'states', {organizationId: orgId}, visible && !!stateKey);
+  const districts = useLeadFormGeo(
+    path,
+    'districts',
+    {organizationId: orgId, stateId},
+    visible && !!districtKey && !!stateId,
+  );
+  const areas = useLeadFormGeo(
+    path,
+    'areas',
+    {organizationId: orgId, stateId, districtId},
+    visible && !!areaKey && !!stateId && !!districtId,
+  );
+
+  const setField = (key: string, value: any) => {
+    setValues(prev => {
+      const next = {...prev, [key]: value};
+      // upar wala badla to neeche ka chuna hua galat ho jaata hai
+      if (key === stateKey && districtKey) next[districtKey] = '';
+      if ((key === stateKey || key === districtKey) && areaKey) next[areaKey] = '';
+      return next;
+    });
+    setErrors(({[key]: _gone, ...rest}) => rest);
+  };
+
+  /** State / district / area ki list — baaki fields ke liye kuch nahi */
+  const locationProps = (f: LeadFormField) => {
+    const q = {state: states, district: districts, area: areas}[f.standardField || ''];
+    if (!q) return {};
+    const waitFor = f.standardField === 'district' && !stateId ? 'state' : f.standardField === 'area' && !districtId ? 'district' : '';
+    return {
+      options: (q.data || []).map(o => ({value: o._id, label: o.name})),
+      loading: q.isLoading,
+      disabled: !!waitFor,
+      placeholder: waitFor ? `Select a ${waitFor} first` : `Select ${f.label.toLowerCase()}`,
+    };
+  };
 
   const submit = () => {
-    const name = form.name.trim();
-    const contact = form.contact.replace(/\D/g, '').slice(-10);
-    if (!name) return showErrorToast('Enter a name');
-    if (contact.length !== 10) return showErrorToast('Enter a 10 digit mobile number');
+    const found = validateFields(fields, values);
+    setErrors(found);
+    const first = Object.values(found)[0];
+    if (first) return showErrorToast(first);
+    if (!path) return;
     mutate(
-      {...form, name, contact},
+      {path, organizationId: orgId, referralCode: String(me?.code || ''), values: toSubmitValues(fields, values)},
       {
         onSuccess: (res: any) => {
-          if (res?.isDuplicate) showSuccessToast('Lead already exists', 'Our team already has this number');
+          if (res?.data?.isDuplicate) showSuccessToast('Lead already exists', 'Our team already has this number');
           else showSuccessToast('Lead added', 'Our team will reach out soon');
-          setForm(emptyForm);
+          setValues({});
           refreshLeads();
           onClose();
         },
         onError: (e: any) => showErrorToast(errorText(e, 'Could not add lead')),
       },
+    );
+  };
+
+  const body = () => {
+    if (isLoading) return <ActivityIndicator color={palette.primary} style={{marginVertical: 60}} />;
+    if (isError) {
+      return (
+        <EmptyState
+          icon={FileText}
+          title="Couldn't load your form"
+          subtitle="Check your internet and try again."
+          action="Try again"
+          onAction={() => refetch()}
+        />
+      );
+    }
+    if (!fields.length) {
+      return (
+        <EmptyState
+          icon={FileText}
+          title="No form assigned yet"
+          subtitle="Ask your admin to choose a referral form for you. It will open here."
+        />
+      );
+    }
+    return (
+      <>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight: 460}}>
+          {fields.map(f => (
+            <LeadFormInput
+              key={f.key}
+              field={f}
+              value={valueOf(f, values)}
+              error={errors[f.key]}
+              onChange={v => setField(f.key, v)}
+              {...locationProps(f)}
+            />
+          ))}
+        </ScrollView>
+        <Button label="Add lead" onPress={submit} loading={isPending} icon={ArrowRight} style={{marginTop: 18}} />
+      </>
     );
   };
 
@@ -57,90 +157,19 @@ export const AddLeadSheet = ({visible, onClose}: {visible: boolean; onClose: () 
           <View style={st.sheetHead}>
             <IconTile icon={UserPlus} tone="success" size={44} />
             <View style={{flex: 1}}>
-              <Text style={st.sheetTitle}>Add a lead</Text>
+              <Text style={st.sheetTitle} numberOfLines={1}>
+                {form?.name || 'Add a lead'}
+              </Text>
               <Text style={st.sub}>It goes to your team and counts as yours.</Text>
             </View>
             <IconButton icon={X} label="Close" onPress={onClose} size={44} />
           </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight: 460}}>
-            <Field label="Full name *" value={form.name} onChange={set('name')} placeholder="e.g. Rahul Sharma" />
-            <Field
-              label="Mobile number *"
-              value={form.contact}
-              onChange={t => set('contact')(t.replace(/[^0-9]/g, '').slice(0, 10))}
-              placeholder="10 digit number"
-              keyboardType="phone-pad"
-            />
-            <Text style={st.fieldLabel}>Interested in</Text>
-            <View style={{flexDirection: 'row', gap: 8}}>
-              {LEAD_FOR.map(o => {
-                const on = form.leadFor === o.key;
-                return (
-                  <Press
-                    key={o.key}
-                    accessibilityRole="radio"
-                    accessibilityState={{selected: on}}
-                    onPress={() => set('leadFor')(on ? '' : (o.key as string))}
-                    style={[st.seg, on && {backgroundColor: palette.ink}]}>
-                    <Text style={[st.segText, on && {color: '#fff'}]}>{o.label}</Text>
-                  </Press>
-                );
-              })}
-            </View>
-            {form.leadFor === 'SCHOOL' ? (
-              <Field label="School name" value={form.schoolName || ''} onChange={set('schoolName')} placeholder="School name" />
-            ) : null}
-            <Field
-              label="Email"
-              value={form.email || ''}
-              onChange={set('email')}
-              placeholder="Optional"
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <Field label="City" value={form.city || ''} onChange={set('city')} placeholder="Optional" />
-            <Field
-              label="Note"
-              value={form.note || ''}
-              onChange={set('note')}
-              placeholder="Anything the team should know"
-              multiline
-            />
-          </ScrollView>
-
-          <Button label="Add lead" onPress={submit} loading={isPending} icon={ArrowRight} style={{marginTop: 18}} />
+          {body()}
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 };
-
-const Field = ({
-  label,
-  value,
-  onChange,
-  multiline,
-  ...rest
-}: {
-  label: string;
-  value: string;
-  onChange: (t: string) => void;
-  multiline?: boolean;
-  [k: string]: any;
-}) => (
-  <View>
-    <Text style={st.fieldLabel}>{label}</Text>
-    <TextInput
-      value={value}
-      onChangeText={onChange}
-      placeholderTextColor={palette.faint}
-      style={[st.input, multiline && {height: 84, paddingTop: 14, textAlignVertical: 'top'}]}
-      multiline={multiline}
-      {...rest}
-    />
-  </View>
-);
 
 const st = StyleSheet.create({
   sub: {fontFamily: fonts.medium, fontSize: 13, color: palette.muted, marginTop: 2},
@@ -162,23 +191,4 @@ const st = StyleSheet.create({
   },
   sheetHead: {flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8},
   sheetTitle: {fontFamily: fonts.extrabold, fontSize: 20, color: palette.text},
-  fieldLabel: {fontFamily: fonts.bold, fontSize: 13, color: palette.text, marginTop: 14, marginBottom: 6},
-  input: {
-    height: 52,
-    borderRadius: radius.md,
-    paddingHorizontal: 14,
-    fontFamily: fonts.medium,
-    fontSize: 15,
-    color: palette.text,
-    backgroundColor: palette.field,
-  },
-  seg: {
-    flex: 1,
-    height: 44,
-    borderRadius: 13,
-    backgroundColor: palette.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segText: {fontFamily: fonts.semibold, fontSize: 14, color: palette.body},
 });
