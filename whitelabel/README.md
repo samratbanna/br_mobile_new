@@ -7,7 +7,7 @@ banti hai. Code ek hi hai; org ka data build ke waqt in files me aata hai:
 |---|---|
 | `whitelabel/brand.json` | Naam, IDs, version, colors, API URL, org slug |
 | `assets/brand/icon.png` | App icon, 1024×1024, bina transparency |
-| `assets/brand/adaptive-icon.png` | Android adaptive icon foreground |
+| `assets/brand/adaptive-icon.png` | Android launcher icon, 1024×1024. `icon.png` hi, par chhota karke: poora logo beech ke 626px diameter circle (safe zone) me ho, warna launcher kaat deta hai. `icon.png` badle to ise bhi dobara banayein |
 | `assets/brand/splash.png` | Splash image |
 | `assets/brand/logo.png` | Login / drawer logo |
 | `assets/brand/notification-icon.png` | (optional) Android notification icon, transparent pe safed |
