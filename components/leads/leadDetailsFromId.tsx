@@ -18,6 +18,7 @@ import {
   leadFieldIcon,
   LeadSheet,
   ModalContent,
+  stateOrDash,
 } from './leadDetails';
 
 export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
@@ -69,12 +70,11 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
     {title: 'School Type', value: lead?.schoolType},
     {title: 'Block', value: lead?.blockName},
     {title: 'Tehsil', value: lead?.tehsil},
+    {title: 'State', value: stateOrDash(lead)},
     {title: 'District', value: lead?.district},
-    {title: 'State', value: lead?.state},
     {title: 'Pincode', value: lead?.pincode},
     {title: 'message', value: lead?.message},
     {title: 'totalStudent', value: lead?.totalStudent},
-    {title: 'referralBy', value: lead?.referralBy},
   ].map(f => ({...f, icon: leadFieldIcon[f.title] ?? Info}));
 
   return (

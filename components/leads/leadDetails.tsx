@@ -29,7 +29,6 @@ import {
   PhoneOff,
   Presentation,
   School,
-  Share2,
   Sparkles,
   StickyNote,
   ThumbsDown,
@@ -226,8 +225,10 @@ export const leadFieldIcon: Record<string, LucideIcon> = {
   Remark: StickyNote,
   'About You': Info,
   totalStudent: Users,
-  referralBy: Share2,
 };
+
+/** State khaali ho par District bhara ho to row chhupti nahi, "—" dikhta hai */
+export const stateOrDash = (lead: any): string | undefined => lead?.state || (lead?.district ? '—' : undefined);
 
 type DetailTab = 'details' | 'followup' | 'demo' | 'calls';
 
@@ -670,14 +671,13 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
     {title: 'School Type', value: l?.schoolType},
     {title: 'Block', value: l?.blockName},
     {title: 'Tehsil', value: l?.tehsil},
+    {title: 'State', value: stateOrDash(l)},
     {title: 'District', value: l?.district},
-    {title: 'State', value: l?.state},
     {title: 'Pincode', value: l?.pincode},
     {title: 'message', value: l?.message},
     {title: 'Remark', value: l?.remark},
     {title: 'About You', value: l?.aboutYou},
     {title: 'totalStudent', value: l?.totalStudent},
-    {title: 'referralBy', value: l?.referralBy},
   ].map(f => ({...f, icon: leadFieldIcon[f.title] ?? Info}));
 
   return (
