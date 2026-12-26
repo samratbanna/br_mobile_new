@@ -1,16 +1,18 @@
 import React, {useMemo, useState} from 'react';
 import {ScrollView} from 'react-native-gesture-handler';
-import SelectDropdown from 'react-native-select-dropdown';
 import {LEAD_STATUS_LIST, LeadStatus} from '~/lib/constants';
 import {
+  Ban,
   Building2,
   CalendarClock,
   CalendarDays,
   Check,
-  ChevronDown,
+  ChevronUp,
   Circle,
   CircleCheck,
+  Copy,
   Flag,
+  Handshake,
   Hash,
   Info,
   Landmark,
@@ -24,10 +26,13 @@ import {
   Navigation,
   Phone,
   PhoneCall,
+  PhoneOff,
   Presentation,
   School,
   Share2,
+  Sparkles,
   StickyNote,
+  ThumbsDown,
   Type,
   UserRound,
   Users,
@@ -69,7 +74,7 @@ import {Press,
   Segmented,
   T,
 } from '~/components/ds';
-import {fonts, leadStatusMeta, palette, shadows, tones, ToneName} from '~/lib/theme';
+import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
 
 /* ------------------------------------------------------------ helpers */
 
@@ -297,8 +302,148 @@ const BarAction = ({
   </Press>
 );
 
+/* ------------------------------------------------------------- stage */
+
+const STAGE_ICON: Record<string, LucideIcon> = {
+  [LeadStatus.PENDING]: Sparkles,
+  [LeadStatus.RINGING]: PhoneCall,
+  [LeadStatus.FOLLOWUP]: CalendarClock,
+  [LeadStatus.MEETING_SCHEDULED]: Handshake,
+  [LeadStatus.DEMO_SCHEDULED]: Presentation,
+  [LeadStatus.NOT_INTERESTED]: ThumbsDown,
+  [LeadStatus.WRONG_NUMBER]: PhoneOff,
+  [LeadStatus.DUPLICATE]: Copy,
+  [LeadStatus.REJECTED]: Ban,
+};
+
+/** Is stage pe lead band ho jaati hai — sheet me alag group me dikhte hain */
+const CLOSED_STAGES: string[] = [
+  LeadStatus.NOT_INTERESTED,
+  LeadStatus.WRONG_NUMBER,
+  LeadStatus.DUPLICATE,
+  LeadStatus.REJECTED,
+];
+
+const STAGE_GROUPS = [
+  {title: 'In progress', stages: LEAD_STATUS_LIST.filter(s => !CLOSED_STAGES.includes(s))},
+  {title: 'Closed', stages: LEAD_STATUS_LIST.filter(s => CLOSED_STAGES.includes(s))},
+];
+
+/** Action-bar button: current stage dikhata hai, tap pe stage sheet kholta hai */
+const StageButton = ({status, onPress}: {status?: string; onPress?: () => void}) => {
+  const meta = leadStatusMeta(status);
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`Stage: ${meta.label}`}
+      accessibilityHint={onPress ? 'Opens the stage list' : undefined}
+      accessibilityState={{disabled: !onPress}}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({pressed}) => ({
+        flex: 1,
+        height: 52,
+        borderRadius: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 12,
+        backgroundColor: palette.ink,
+        opacity: pressed ? 0.85 : 1,
+      })}>
+      <View style={{width: 8, height: 8, borderRadius: 4, backgroundColor: toneDot(meta.tone)}} />
+      <View style={{flex: 1, minWidth: 0}}>
+        <Text style={{fontFamily: fonts.semibold, fontSize: 11, color: palette.inkMuted}}>Stage</Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{fontFamily: fonts.extrabold, fontSize: 13, color: '#fff'}}>
+          {meta.label}
+        </Text>
+      </View>
+      {onPress ? <ChevronUp size={16} color={palette.inkMuted} strokeWidth={2.2} /> : null}
+    </Press>
+  );
+};
+
+const StageOption = ({status, selected, onPress}: {status: string; selected: boolean; onPress: () => void}) => {
+  const meta = leadStatusMeta(status);
+  return (
+    <Press
+      accessibilityRole="radio"
+      accessibilityLabel={meta.label}
+      accessibilityState={{checked: selected}}
+      onPress={onPress}
+      style={({pressed}) => ({
+        // do column — gap ke liye 50% se thoda kam, baaki flexGrow bharta hai
+        flexBasis: '47%',
+        flexGrow: 1,
+        minHeight: 56,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingHorizontal: 10,
+        paddingVertical: 9,
+        borderRadius: 16,
+        borderWidth: 1.5,
+        borderColor: selected ? palette.primary : palette.border,
+        backgroundColor: selected ? palette.primarySoft : palette.surface,
+        opacity: pressed ? 0.8 : 1,
+      })}>
+      <IconTile icon={STAGE_ICON[status] ?? Flag} tone={meta.tone} size={36} />
+      <Text
+        numberOfLines={2}
+        style={{flex: 1, fontFamily: selected ? fonts.bold : fonts.semibold, fontSize: 13, color: palette.text}}>
+        {meta.label}
+      </Text>
+      {selected ? <Check size={16} color={palette.primaryText} strokeWidth={2.6} /> : null}
+    </Press>
+  );
+};
+
+/** Stage chuno, phir confirm — galat tap se lead ka stage nahi badalta */
+const StageSheet = ({
+  current,
+  onClose,
+  onSubmit,
+}: {
+  current?: string;
+  onClose: () => void;
+  onSubmit: (status: string) => void;
+}) => {
+  const [picked, setPicked] = useState(current);
+  return (
+    <SheetCard title="Change stage" onClose={onClose} maxHeight="88%">
+      <ScrollView style={{flexGrow: 0, flexShrink: 1}} showsVerticalScrollIndicator={false}>
+        <View accessibilityRole="radiogroup">
+          {STAGE_GROUPS.map(group => (
+            <View key={group.title}>
+              <T variant="caption" style={{marginTop: 16, marginBottom: 8}}>
+                {group.title}
+              </T>
+              <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+                {group.stages.map(s => (
+                  <StageOption key={s} status={s} selected={s === picked} onPress={() => setPicked(s)} />
+                ))}
+                {/* odd count: aakhri tile poori width na le */}
+                {group.stages.length % 2 ? <View style={{flexBasis: '47%', flexGrow: 1}} /> : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      <Button
+        label="Update stage"
+        disabled={!picked || picked === current}
+        onPress={() => picked && onSubmit(picked)}
+        style={{marginTop: 20}}
+      />
+    </SheetCard>
+  );
+};
+
 /**
- * Presentation of a lead (header, stage, details, activity, action bar).
+ * Presentation of a lead (header, details, activity, action bar with stage).
  * Data + mutations stay in the caller (LeadDetails / LeadDetails-from-id).
  */
 export const LeadDetailView = ({
@@ -337,41 +482,12 @@ export const LeadDetailView = ({
   const [tab, setTab] = useState<DetailTab>('details');
   const name = lead?.ownerName || lead?.schoolName || 'Lead';
   const contactLine = [lead?.ownerName ? lead?.schoolName : null, lead?.contact].filter(Boolean).join(' · ');
+  const [stageOpen, setStageOpen] = useState(false);
   const isConverted = lead?.status === LeadStatus.CONVERTED;
-  const shownStatus = isConverted ? lead?.status : LEAD_STATUS_LIST.at(statusIndex);
-  const stage = leadStatusMeta(shownStatus);
+  // Jo status app ki list me nahi (IN_PROCESS, DONE…) use waisa hi dikhao, "New" nahi
+  const shownStatus =
+    lead?.status && !LEAD_STATUS_LIST.includes(lead.status) ? lead.status : LEAD_STATUS_LIST.at(statusIndex);
   const visibleFields = fields.filter(f => !!f.value);
-
-  const stageCard = (open?: boolean) => (
-    <Card style={{flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16}}>
-      <IconTile icon={Flag} tone={stage.tone} size={44} />
-      <View style={{flex: 1, minWidth: 0}}>
-        <T variant="overline">Stage</T>
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4}}>
-          <Pill label={stage.label} tone={stage.tone} />
-        </View>
-      </View>
-      {isConverted ? null : (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            height: 36,
-            paddingHorizontal: 12,
-            borderRadius: 12,
-            backgroundColor: palette.field,
-          }}>
-          <Text style={{fontFamily: fonts.bold, fontSize: 13, color: palette.text}}>Change</Text>
-          <ChevronDown
-            size={16}
-            color={palette.text}
-            style={open ? {transform: [{rotate: '180deg'}]} : undefined}
-          />
-        </View>
-      )}
-    </Card>
-  );
 
   const header = (
     <InkHeader title="Lead Detail" onBack={onBack}>
@@ -408,42 +524,6 @@ export const LeadDetailView = ({
   return (
     <View style={{flex: 1, backgroundColor: palette.canvas}}>
       <Screen scroll header={header} bottomInset={100} contentStyle={{paddingTop: 16}}>
-        {isConverted ? (
-          stageCard()
-        ) : (
-          <SelectDropdown
-            data={LEAD_STATUS_LIST}
-            onSelect={(selectedItem, index) => onSelectStatus(index)}
-            renderButton={(_selected, isOpened) => <View>{stageCard(isOpened)}</View>}
-            renderItem={(action, index) => {
-              const meta = leadStatusMeta(action);
-              const on = index === statusIndex;
-              return (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingHorizontal: 16,
-                    paddingVertical: 13,
-                    borderBottomWidth: 1,
-                    borderBottomColor: palette.line,
-                    backgroundColor: on ? palette.primarySoft : palette.surface,
-                  }}>
-                  <Pill label={meta.label} tone={meta.tone} />
-                  {on ? <Check size={18} color={palette.primaryText} /> : null}
-                </View>
-              );
-            }}
-            showsVerticalScrollIndicator={false}
-            dropdownStyle={{
-              backgroundColor: palette.surface,
-              borderRadius: 18,
-              ...shadows.floating,
-            }}
-          />
-        )}
-
         <Segmented<DetailTab>
           options={[
             {label: 'Details', value: 'details'},
@@ -493,9 +573,20 @@ export const LeadDetailView = ({
       </Screen>
 
       <ActionBar>
-        <BarAction icon={CalendarClock} label="Follow-up" onPress={onAddFollowup} highlight />
-        <BarAction icon={Presentation} label="Demo" onPress={onAddDemo} />
+        <StageButton status={shownStatus} onPress={isConverted ? undefined : () => setStageOpen(true)} />
+        <BarAction icon={CalendarClock} label="Add Follow-up" onPress={onAddFollowup} highlight />
       </ActionBar>
+
+      <LeadSheet isVisible={stageOpen} onClose={() => setStageOpen(false)}>
+        <StageSheet
+          current={shownStatus}
+          onClose={() => setStageOpen(false)}
+          onSubmit={status => {
+            setStageOpen(false);
+            onSelectStatus(LEAD_STATUS_LIST.indexOf(status));
+          }}
+        />
+      </LeadSheet>
 
       {children}
     </View>
