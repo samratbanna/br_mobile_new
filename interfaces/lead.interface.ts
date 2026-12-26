@@ -73,6 +73,11 @@ export interface LeadDemo {
   isActive: boolean;
   isDemo: boolean;
   meetingtype: string;
+  /** ZOOM = `url` was created automatically in the org's Zoom */
+  meetingSource?: 'ZOOM' | 'MANUAL';
+  durationMin?: number;
+  zoom?: {meetingId?: string; password?: string};
+  remark?: string;
   createdAt: string;
   updatedAt: string;
   __v: number;

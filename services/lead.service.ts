@@ -129,14 +129,17 @@ export const updateLead = (config: any) => {
 };
 
 export interface AddDemoParams {
-  assignedTo: string
+  staffId?: string
   dateTime: string
   isDemo: boolean
   leadId: string
   meetingtype: string
   time: string
   title: string
-  url: string
+  remark?: string
+  url?: string
+  meetingSource?: 'ZOOM' | 'MANUAL'
+  durationMin?: number
 }
 
 export const addDemo = (config: any) => {
@@ -152,6 +155,31 @@ export const addDemo = (config: any) => {
     },
     ...config,
   });
+};
+
+/** Add Meeting / Add Demo — org ka Zoom juda hai to link apne aap banta hai */
+export const getMeetingZoomStatus = () => {
+  return useQuery<{connected: boolean; plan: string}, Error>({
+    queryKey: [URIS.MEETING_ZOOM_STATUS],
+    queryFn: async () => {
+      const res: any = await apiClient.get(URIS.MEETING_ZOOM_STATUS);
+      if (res.ok) {
+        return res.data;
+      }
+      throw res?.data;
+    },
+    retry: false,
+    staleTime: 60000,
+  });
+};
+
+/** "Start as host" — har baar taaza (Zoom ka start link jaldi expire hota hai) */
+export const fetchMeetingStartUrl = async (id: string): Promise<string> => {
+  const res: any = await apiClient.get(URIS.MEETING_START_URL, {id});
+  if (res.ok && res.data?.startUrl) {
+    return res.data.startUrl;
+  }
+  throw new Error(res?.data?.message || 'Could not start the meeting');
 };
 
 export const addCallLog = (config: any) => {
