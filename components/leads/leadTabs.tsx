@@ -1,6 +1,6 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useFocusEffect} from 'expo-router';
-import {useWindowDimensions, View} from 'react-native';
+import {ScrollView, useWindowDimensions, View} from 'react-native';
 import {SceneMap, TabView} from 'react-native-tab-view';
 import {LeadList} from '.';
 import {Chip, ChipRow, InkHeader, Segmented} from '~/components/ds';
@@ -14,6 +14,9 @@ export default () => {
   const layout = useWindowDimensions();
   const {onlyMyLead, setOnlyMyLead} = useSessionContext();
   const [index, setIndex] = React.useState(0);
+  // User ne khud tab chuna (chip ya swipe) — uske baad hum tab nahi badalte
+  const picked = useRef(false);
+  const chipsRef = useRef<ScrollView>(null);
 
   // Lead detail me follow-up / status badla ho to wapas aate hi saari lists nayi
   useFocusEffect(
@@ -46,16 +49,27 @@ export default () => {
     },
   ]);
 
+  // Bucket me 0 lead ho to default tab "All"
+  const onBucketEmpty = useCallback(() => {
+    if (!picked.current) setIndex(routes.findIndex(r => r.key === 'all'));
+  }, [routes]);
+
+  // Chips screen se chaudi hain — aakhri chips (Conversion, All) active ho to unhe saamne lao
+  useEffect(() => {
+    if (index >= routes.length / 2) chipsRef.current?.scrollToEnd();
+    else chipsRef.current?.scrollTo({x: 0});
+  }, [index, routes]);
+
   const renderScene = useMemo(
     () =>
       SceneMap({
-        bucket: () => <LeadList type={'bucket'} extraTabs={false} />,
+        bucket: () => <LeadList type={'bucket'} extraTabs={false} onEmpty={onBucketEmpty} />,
         meeting: () => <LeadList type={'meeting'} extraTabs={true} />,
         followup: () => <LeadList type={'followup'} extraTabs={true} />,
         conversion: () => <LeadList type={'conversions'} extraTabs={false} />,
         all: () => <LeadList type={'all'} extraTabs={false} />,
       }),
-    [],
+    [onBucketEmpty],
   );
 
   return (
@@ -81,18 +95,25 @@ export default () => {
       <TabView
         navigationState={{index, routes}}
         renderScene={renderScene}
-        onIndexChange={setIndex}
+        onIndexChange={i => {
+          // native pager khulte hi index 0 bhi bhejta hai, wo user ka chunna nahi
+          if (i !== index) picked.current = true;
+          setIndex(i);
+        }}
         lazy
         initialLayout={{width: layout.width, height: layout.height}}
         renderTabBar={props => (
           <View style={{paddingTop: 14, paddingBottom: 6}}>
-            <ChipRow>
+            <ChipRow scrollRef={chipsRef}>
               {props.navigationState.routes.map((route, i) => (
                 <Chip
                   key={route.key}
                   label={route.title ?? route.key}
                   active={props.navigationState.index === i}
-                  onPress={() => props.jumpTo(route.key)}
+                  onPress={() => {
+                    picked.current = true;
+                    props.jumpTo(route.key);
+                  }}
                 />
               ))}
             </ChipRow>

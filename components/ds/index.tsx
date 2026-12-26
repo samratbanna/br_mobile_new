@@ -474,9 +474,18 @@ export function Chip({
   );
 }
 
-export function ChipRow({children, style}: {children: React.ReactNode; style?: StyleProp<ViewStyle>}) {
+export function ChipRow({
+  children,
+  style,
+  scrollRef,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  scrollRef?: React.Ref<ScrollView>;
+}) {
   return (
     <ScrollView
+      ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{flexGrow: 0}}

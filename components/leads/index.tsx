@@ -26,9 +26,12 @@ import {fonts, leadStatusMeta, palette, shadows} from '~/lib/theme';
 export const LeadList = ({
   type,
   extraTabs,
+  onEmpty,
 }: {
   type: string;
   extraTabs: boolean;
+  /** Bina search ke bhi is list me ek bhi lead nahi (sirf bucket) */
+  onEmpty?: () => void;
 }) => {
   const {onlyMyLead} = useSessionContext();
   const router = useRouter();
@@ -98,7 +101,12 @@ export const LeadList = ({
     }
     if (type === 'bucket') {
       params = {...params, isBucket: true};
-      mutate(params);
+      // mutate ka apna onSuccess sirf aakhri call pe chalta hai — purane filter ka late jawab nahi ginta
+      mutate(params, {
+        onSuccess: r => {
+          if (page === 1 && !searchName && r?.docs?.length === 0) onEmpty?.();
+        },
+      });
     }
     if (type === 'conversions') {
       params = {...params, isConverted: true};
