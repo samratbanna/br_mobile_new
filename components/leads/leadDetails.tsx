@@ -40,7 +40,7 @@ import {
   X,
 } from 'lucide-react-native';
 import {findIndex, size} from 'lodash';
-import {ActivityIndicator, Linking, Pressable, Share, Text, TextInput, TextStyle, View} from 'react-native';
+import {ActivityIndicator, Keyboard, Linking, Pressable, Share, Text, TextInput, TextStyle, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   getFollowUps,
@@ -57,7 +57,6 @@ import {
 import moment from 'moment';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
-import Modal from 'react-native-modal';
 import {useLeadStore} from '~/store/lead.store';
 import {CustomField, Followups, LeadDemo} from '~/interfaces/lead.interface';
 import {useSessionContext} from '~/providers/session/ctx';
@@ -78,6 +77,7 @@ import {Press,
   Segmented,
   T,
 } from '~/components/ds';
+import {BottomSheet, KeyboardScrollView} from '~/components/ds/keyboard';
 import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
 
 /* ------------------------------------------------------------ helpers */
@@ -126,7 +126,10 @@ const DateField = ({value, onPress}: {value?: string; onPress: () => void}) => (
   <Press
     accessibilityRole="button"
     accessibilityLabel="Select date and time"
-    onPress={onPress}
+    onPress={() => {
+      Keyboard.dismiss(); // warna iOS picker keyboard ke peeche khulta hai
+      onPress();
+    }}
     style={({pressed}) => ({
       backgroundColor: palette.field,
       borderRadius: 14,
@@ -155,20 +158,17 @@ export const LeadSheet = ({
   onClose: () => void;
   children: React.ReactNode;
 }) => (
-  <Modal
+  <BottomSheet
     testID={'modal'}
-    isVisible={isVisible}
+    visible={isVisible}
+    onClose={onClose}
     backdropColor={palette.ink}
     backdropOpacity={0.5}
     animationIn="slideInUp"
     animationOut="slideOutDown"
-    onBackdropPress={onClose}
-    onBackButtonPress={onClose}
-    avoidKeyboard
-    useNativeDriverForBackdrop
-    style={{margin: 0, justifyContent: 'flex-end'}}>
+    useNativeDriverForBackdrop>
     {children}
-  </Modal>
+  </BottomSheet>
 );
 
 /** White sheet body with grabber, title and close button */
@@ -176,7 +176,7 @@ const SheetCard = ({
   title,
   onClose,
   children,
-  maxHeight,
+  maxHeight = '88%',
 }: {
   title: string;
   onClose: () => void;
@@ -193,6 +193,7 @@ const SheetCard = ({
         paddingHorizontal: 20,
         paddingTop: 10,
         paddingBottom: insets.bottom + 20,
+        flexShrink: 1,
         maxHeight,
       }}>
       <View style={{alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: palette.line, marginBottom: 12}} />
@@ -1080,37 +1081,39 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
   };
   return (
     <SheetCard title="Add Followup" onClose={toggleVisible}>
-      <Press
-        accessibilityRole="checkbox"
-        accessibilityState={{checked: isChecked}}
-        onPress={() => setIsChecked(!isChecked)}
-        style={{marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44}}>
-        {isChecked ? (
-          <CircleCheck size={22} color={palette.primary} />
-        ) : (
-          <Circle size={22} color={palette.faint} />
-        )}
-        <T variant="label">Need Followup</T>
-      </Press>
+      <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
+        <Press
+          accessibilityRole="checkbox"
+          accessibilityState={{checked: isChecked}}
+          onPress={() => setIsChecked(!isChecked)}
+          style={{marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44}}>
+          {isChecked ? (
+            <CircleCheck size={22} color={palette.primary} />
+          ) : (
+            <Circle size={22} color={palette.faint} />
+          )}
+          <T variant="label">Need Followup</T>
+        </Press>
 
-      {isChecked ? (
-        <View>
-          <FieldLabel>Next followup</FieldLabel>
-          <DateField
-            value={date ? date.format('DD MMM, YYYY hh:mm a') : undefined}
-            onPress={() => setShowPicker(true)}
-          />
-        </View>
-      ) : null}
-      <FieldLabel>Remark</FieldLabel>
-      <TextInput
-        style={[fieldStyle, {height: 110}]}
-        multiline
-        placeholder="Enter remark"
-        placeholderTextColor={palette.faint}
-        value={note}
-        onChangeText={setNote}
-      />
+        {isChecked ? (
+          <View>
+            <FieldLabel>Next followup</FieldLabel>
+            <DateField
+              value={date ? date.format('DD MMM, YYYY hh:mm a') : undefined}
+              onPress={() => setShowPicker(true)}
+            />
+          </View>
+        ) : null}
+        <FieldLabel>Remark</FieldLabel>
+        <TextInput
+          style={[fieldStyle, {height: 110}]}
+          multiline
+          placeholder="Enter remark"
+          placeholderTextColor={palette.faint}
+          value={note}
+          onChangeText={setNote}
+        />
+      </KeyboardScrollView>
       <Button label="Add Followup" onPress={_onSubmit} loading={isPending} style={{marginTop: 20}} />
 
       <DateTimePickerModal
@@ -1274,10 +1277,7 @@ export const AddMeetingModal = ({
 
   return (
     <SheetCard title={`Add ${label}`} onClose={toggleVisible} maxHeight="88%">
-      <ScrollView
-        style={{flexGrow: 0, flexShrink: 1}}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
         <FieldLabel>Title</FieldLabel>
         <View style={{justifyContent: 'center'}}>
           <TextInput
@@ -1382,7 +1382,7 @@ export const AddMeetingModal = ({
           value={note}
           onChangeText={setNote}
         />
-      </ScrollView>
+      </KeyboardScrollView>
       <Button
         label={`Add ${label}`}
         onPress={_onSubmit}
@@ -1439,43 +1439,45 @@ export const AddCallLogModal = ({toggleVisible, refetch, lead}: any) => {
   };
   return (
     <SheetCard title="Add Call Log" onClose={toggleVisible}>
-      <FieldLabel>Call status</FieldLabel>
-      <View accessibilityRole="radiogroup" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-        {CALL_STATUSES.map(s => {
-          const on = selectedIndex === s;
-          const tone = callLogStatusTone[s];
-          return (
-            <Press
-              key={s}
-              accessibilityRole="radio"
-              accessibilityState={{selected: on}}
-              onPress={() => setSelectedIndex(s)}
-              style={{
-                height: 44,
-                paddingHorizontal: 14,
-                borderRadius: 13,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: on ? palette.ink : palette.field,
-              }}>
-              {on ? <Check size={15} color="#fff" /> : <View style={{width: 8, height: 8, borderRadius: 4, backgroundColor: toneDot(tone)}} />}
-              <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>
-                {callLogStatus[s]}
-              </Text>
-            </Press>
-          );
-        })}
-      </View>
-      <FieldLabel>Remark</FieldLabel>
-      <TextInput
-        style={[fieldStyle, {height: 110}]}
-        multiline
-        placeholder="Enter remark"
-        placeholderTextColor={palette.faint}
-        value={note}
-        onChangeText={setNote}
-      />
+      <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
+        <FieldLabel>Call status</FieldLabel>
+        <View accessibilityRole="radiogroup" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+          {CALL_STATUSES.map(s => {
+            const on = selectedIndex === s;
+            const tone = callLogStatusTone[s];
+            return (
+              <Press
+                key={s}
+                accessibilityRole="radio"
+                accessibilityState={{selected: on}}
+                onPress={() => setSelectedIndex(s)}
+                style={{
+                  height: 44,
+                  paddingHorizontal: 14,
+                  borderRadius: 13,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: on ? palette.ink : palette.field,
+                }}>
+                {on ? <Check size={15} color="#fff" /> : <View style={{width: 8, height: 8, borderRadius: 4, backgroundColor: toneDot(tone)}} />}
+                <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>
+                  {callLogStatus[s]}
+                </Text>
+              </Press>
+            );
+          })}
+        </View>
+        <FieldLabel>Remark</FieldLabel>
+        <TextInput
+          style={[fieldStyle, {height: 110}]}
+          multiline
+          placeholder="Enter remark"
+          placeholderTextColor={palette.faint}
+          value={note}
+          onChangeText={setNote}
+        />
+      </KeyboardScrollView>
       <Button label="Add Call Log" onPress={_onSubmit} loading={updateLeadPending} style={{marginTop: 20}} />
 
       <DateTimePickerModal

@@ -1,6 +1,5 @@
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import React, {useEffect, useState} from 'react';
-import {Keyboard} from 'react-native';
 import {LockKeyhole, UserRound} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useLogin} from '~/services/auth.service';
@@ -24,7 +23,6 @@ interface ManifestExtra {
 }
 
 export default function LoginScreen() {
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const {isLoggedIn, loginComplete} = useSessionContext();
   const params = useLocalSearchParams();
 
@@ -56,25 +54,6 @@ export default function LoginScreen() {
       router.navigate('/loading');
     }
   }, [isLoggedIn]);
-
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      'keyboardDidShow',
-      () => {
-        setKeyboardHeight(40);
-      },
-    );
-    const keyboardDidHideListener = Keyboard.addListener(
-      'keyboardDidHide',
-      () => {
-        setKeyboardHeight(0);
-      },
-    );
-    return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
-    };
-  }, []);
 
   useEffect(() => {
     const loadStoredUsername = async () => {
@@ -123,8 +102,7 @@ export default function LoginScreen() {
     <AuthLayout
       headline="Welcome back"
       tagline={`Sign in to ${APP_CONFIG.name}`}
-      logo={appLogo ? {uri: appLogo} : undefined}
-      compactHero={!!keyboardHeight}>
+      logo={appLogo ? {uri: appLogo} : undefined}>
       <Controller
         control={control}
         render={({field: {onChange, onBlur, value}}) => (

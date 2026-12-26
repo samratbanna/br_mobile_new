@@ -2,9 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {
   ActivityIndicator,
   BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   View,
 } from 'react-native';
 import {useLocalSearchParams, useRouter} from 'expo-router';
@@ -13,7 +10,8 @@ import {Clock, KeyRound, LockKeyhole, LucideIcon, MailCheck, RotateCw, UserRound
 import {showSuccessToast} from '~/lib/Toast';
 import {fonts, palette, tones} from '~/lib/theme';
 import {Button, InkHeader, Press, T} from '~/components/ds';
-import {AuthField, AuthFooter, EyeToggle, OTP_LENGTH, OtpInput} from '~/components/auth/AuthKit';
+import {KeyboardArea, KeyboardScrollView} from '~/components/ds/keyboard';
+import {AUTH_KEEP_BELOW, AuthField, AuthFooter, EyeToggle, OTP_LENGTH, OtpInput} from '~/components/auth/AuthKit';
 import {
   useForgotPasswordOtp,
   useForgotPasswordReset,
@@ -169,10 +167,9 @@ export default function ForgotPassword() {
   return (
     <View style={{flex: 1, backgroundColor: palette.surface}}>
       <InkHeader compact title="Reset password" onBack={goBack} />
-      <KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <KeyboardArea>
+        <KeyboardScrollView
+          keepBelow={AUTH_KEEP_BELOW}
           contentContainerStyle={{
             flexGrow: 1,
             paddingHorizontal: 24,
@@ -315,8 +312,8 @@ export default function ForgotPassword() {
               <Button label="Change password" loading={saving} onPress={savePassword} style={{height: 56}} />
             </>
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
+      </KeyboardArea>
     </View>
   );
 }

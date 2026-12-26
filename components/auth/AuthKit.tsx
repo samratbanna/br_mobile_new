@@ -6,10 +6,7 @@ import React, {useState} from 'react';
 import {
   Image,
   ImageSourcePropType,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   TextInputProps,
@@ -19,6 +16,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg, {Circle} from 'react-native-svg';
 import {Eye, EyeOff, LucideIcon} from 'lucide-react-native';
 import {T} from '~/components/ds';
+import {KeyboardArea, KeyboardScrollView, useKeyboardInset} from '~/components/ds/keyboard';
 import {Icon} from '~/components/navigation/TabBarIcon';
 import {fonts, palette, radius, shadows, tones} from '~/lib/theme';
 
@@ -228,6 +226,9 @@ export function BrandMark({size = 56, source}: {size?: number; source?: ImageSou
 
 /* --------------------------------------------------- Hero + sheet layout */
 
+/** Field ke neeche itna aur dikhe — agla field ya submit button keyboard me na chhupe */
+export const AUTH_KEEP_BELOW = 92;
+
 function HeroDecor() {
   return (
     <Svg
@@ -248,29 +249,27 @@ function HeroDecor() {
 
 /**
  * Login style layout: dark hero (logo, headline, tagline) + white sheet with
- * 32px top radius. Keyboard aane par scroll hota hai taaki input na chhupe.
+ * 32px top radius. Keyboard khule to hero chhota hota hai aur focused field +
+ * uske neeche ka button keyboard ke upar scroll ho jaate hain.
  */
 export function AuthLayout({
   headline,
   tagline,
   logo,
-  compactHero,
   children,
 }: {
   headline: string;
   tagline?: string;
   logo?: ImageSourcePropType;
-  /** keyboard khula ho to hero chhota */
-  compactHero?: boolean;
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const compactHero = useKeyboardInset() > 0;
   return (
     <View style={{flex: 1, backgroundColor: palette.ink}}>
-      <KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <KeyboardArea>
+        <KeyboardScrollView
+          keepBelow={AUTH_KEEP_BELOW}
           bounces={false}
           contentContainerStyle={{flexGrow: 1}}>
           <View
@@ -317,8 +316,8 @@ export function AuthLayout({
             }}>
             {children}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
+      </KeyboardArea>
     </View>
   );
 }

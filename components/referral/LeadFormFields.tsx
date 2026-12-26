@@ -1,5 +1,5 @@
 import React, {useMemo, useState} from 'react';
-import {ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View} from 'react-native';
+import {ActivityIndicator, Keyboard, ScrollView, StyleSheet, Switch, Text, TextInput, View} from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import moment from 'moment';
 import {CalendarDays, Check, ChevronDown, ChevronUp} from 'lucide-react-native';
@@ -272,7 +272,10 @@ const DateInput = ({label, value, onChange}: {label: string; value: string; onCh
       <Press
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value ? moment(value).format('DD MMM YYYY') : 'Select date'}`}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          Keyboard.dismiss(); // warna iOS picker keyboard ke peeche khulta hai
+          setOpen(true);
+        }}
         style={[st.input, st.rowInput]}>
         <Text style={[st.inputText, !value && {color: palette.faint}]}>
           {value ? moment(value).format('DD MMM YYYY') : 'Select date'}

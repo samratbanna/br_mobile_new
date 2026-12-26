@@ -1,6 +1,6 @@
 import React, {useMemo, useState} from 'react';
-import {ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View} from 'react-native';
-import Modal from 'react-native-modal';
+import {ActivityIndicator, StyleSheet, Text, View} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ArrowRight, FileText, UserPlus, X} from 'lucide-react-native';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import {APP_CONFIG} from '~/lib/appConfig';
@@ -14,6 +14,7 @@ import {
 } from '~/services/referral.service';
 import {useLeadStore} from '~/store/lead.store';
 import {Button, EmptyState, IconButton, IconTile} from '~/components/ds';
+import {BottomSheet, KeyboardScrollView} from '~/components/ds/keyboard';
 import {fonts, palette} from '~/lib/theme';
 import {errorText} from '~/components/referral/ui';
 import {FormValues, LeadFormInput, toSubmitValues, validateFields, valueOf} from '~/components/referral/LeadFormFields';
@@ -24,6 +25,7 @@ import {FormValues, LeadFormInput, toSubmitValues, validateFields, valueOf} from
  */
 export const AddLeadSheet = ({me, visible, onClose}: {me: any; visible: boolean; onClose: () => void}) => {
   const {organization} = useSessionContext();
+  const insets = useSafeAreaInsets();
   const orgId: string = organization?._id || APP_CONFIG.organizationId;
   const path = leadFormPath(me?.links?.leadForm);
 
@@ -127,7 +129,7 @@ export const AddLeadSheet = ({me, visible, onClose}: {me: any; visible: boolean;
     }
     return (
       <>
-        <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight: 460}}>
+        <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1, maxHeight: 460}}>
           {fields.map(f => (
             <LeadFormInput
               key={f.key}
@@ -138,36 +140,29 @@ export const AddLeadSheet = ({me, visible, onClose}: {me: any; visible: boolean;
               {...locationProps(f)}
             />
           ))}
-        </ScrollView>
+        </KeyboardScrollView>
         <Button label="Add lead" onPress={submit} loading={isPending} icon={ArrowRight} style={{marginTop: 18}} />
       </>
     );
   };
 
   return (
-    <Modal
-      isVisible={visible}
-      onBackdropPress={onClose}
-      onBackButtonPress={onClose}
-      style={{margin: 0, justifyContent: 'flex-end'}}
-      avoidKeyboard>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={st.sheet}>
-          <View style={st.grabber} />
-          <View style={st.sheetHead}>
-            <IconTile icon={UserPlus} tone="success" size={44} />
-            <View style={{flex: 1}}>
-              <Text style={st.sheetTitle} numberOfLines={1}>
-                {form?.name || 'Add a lead'}
-              </Text>
-              <Text style={st.sub}>It goes to your team and counts as yours.</Text>
-            </View>
-            <IconButton icon={X} label="Close" onPress={onClose} size={44} />
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View style={[st.sheet, {paddingBottom: Math.max(insets.bottom + 12, 34)}]}>
+        <View style={st.grabber} />
+        <View style={st.sheetHead}>
+          <IconTile icon={UserPlus} tone="success" size={44} />
+          <View style={{flex: 1}}>
+            <Text style={st.sheetTitle} numberOfLines={1}>
+              {form?.name || 'Add a lead'}
+            </Text>
+            <Text style={st.sub}>It goes to your team and counts as yours.</Text>
           </View>
-          {body()}
+          <IconButton icon={X} label="Close" onPress={onClose} size={44} />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        {body()}
+      </View>
+    </BottomSheet>
   );
 };
 
@@ -179,7 +174,8 @@ const st = StyleSheet.create({
     borderTopRightRadius: 28,
     padding: 20,
     paddingTop: 10,
-    paddingBottom: 34,
+    flexShrink: 1,
+    maxHeight: '92%',
   },
   grabber: {
     alignSelf: 'center',

@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Keyboard, View} from 'react-native';
+import {View} from 'react-native';
 import {LockKeyhole, Phone} from 'lucide-react-native';
 import {useLocalSearchParams, useRouter} from 'expo-router';
 import {showErrorToast} from '~/lib/Toast';
@@ -16,7 +16,6 @@ export default function OnboardingScreen() {
   const [username, setUsername] = useState<string>('');
   const [password, setpassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const router = useRouter();
   const params = useLocalSearchParams<{username?: string}>();
 
@@ -33,25 +32,6 @@ export default function OnboardingScreen() {
       router.navigate('/loading');
     }
   }, [isLoggedIn]);
-
-  useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      'keyboardDidShow',
-      () => {
-        setKeyboardHeight(40);
-      },
-    );
-    const keyboardDidHideListener = Keyboard.addListener(
-      'keyboardDidHide',
-      () => {
-        setKeyboardHeight(0);
-      },
-    );
-    return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
-    };
-  }, []);
 
   const {mutate, isPending} = useLogin({
     onSuccess: (data: any) => {
@@ -76,10 +56,7 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <AuthLayout
-      headline={APP_CONFIG.name}
-      tagline={APP_CONFIG.companyName}
-      compactHero={!!keyboardHeight}>
+    <AuthLayout headline={APP_CONFIG.name} tagline={APP_CONFIG.companyName}>
       <View style={{gap: 4}}>
         <T variant="title">Let's get started</T>
         <T style={{color: palette.muted}}>Sign in with your username and password.</T>

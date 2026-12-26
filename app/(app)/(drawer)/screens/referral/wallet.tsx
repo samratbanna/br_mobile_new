@@ -2,8 +2,6 @@ import React, {useMemo, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -12,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import {useRouter} from 'expo-router';
-import Modal from 'react-native-modal';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -34,6 +32,7 @@ import {
   useRequestPayout,
 } from '~/services/referral.service';
 import {Press, Button, Card, EmptyState, IconButton, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
+import {BottomSheet, KeyboardScrollView} from '~/components/ds/keyboard';
 import {fonts, palette, radius, tones} from '~/lib/theme';
 import {BankAccount, bankShortName} from '~/lib/bankAccount';
 import {BankAccountCard} from '~/components/referral/BankAccountCard';
@@ -363,6 +362,7 @@ const WithdrawSheet = ({
 }) => {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const insets = useSafeAreaInsets();
   const {mutate, isPending} = useRequestPayout();
   const value = Number(amount) || 0;
   const tds = Math.round(value * tdsPercent) / 100;
@@ -388,19 +388,14 @@ const WithdrawSheet = ({
   };
 
   return (
-    <Modal
-      isVisible={visible}
-      onBackdropPress={onClose}
-      onBackButtonPress={onClose}
-      style={{margin: 0, justifyContent: 'flex-end'}}
-      avoidKeyboard>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={st.sheet}>
-          <View style={st.grabber} />
-          <View style={st.sheetHead}>
-            <Text style={st.sheetTitle}>Request payout</Text>
-            <IconButton icon={X} label="Close" onPress={onClose} size={44} />
-          </View>
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View style={[st.sheet, {paddingBottom: Math.max(insets.bottom + 12, 34)}]}>
+        <View style={st.grabber} />
+        <View style={st.sheetHead}>
+          <Text style={st.sheetTitle}>Request payout</Text>
+          <IconButton icon={X} label="Close" onPress={onClose} size={44} />
+        </View>
+        <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
           <Text style={st.sheetSub}>Available: {inr(available, {decimals: true})}</Text>
           {bank ? <Text style={st.sheetSub}>Sent to {bankShortName(bank)}</Text> : null}
 
@@ -444,10 +439,10 @@ const WithdrawSheet = ({
             maxLength={300}
             multiline
           />
-          <Button label="Send request" icon={ArrowUpRight} onPress={submit} loading={isPending} style={{marginTop: 18}} />
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        </KeyboardScrollView>
+        <Button label="Send request" icon={ArrowUpRight} onPress={submit} loading={isPending} style={{marginTop: 18}} />
+      </View>
+    </BottomSheet>
   );
 };
 
@@ -492,7 +487,8 @@ const st = StyleSheet.create({
     borderTopRightRadius: 28,
     padding: 20,
     paddingTop: 10,
-    paddingBottom: 34,
+    flexShrink: 1,
+    maxHeight: '92%',
   },
   grabber: {
     alignSelf: 'center',

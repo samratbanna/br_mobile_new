@@ -1,8 +1,5 @@
 import React, {useState} from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,6 +11,7 @@ import {Clock, Landmark, Lock, LucideIcon, Pencil, ShieldCheck, XCircle} from 'l
 import {CommonLoader} from '~/components/commonLoader';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
 import {Button, Card, EmptyState, InkHeader, Screen, SectionHeader} from '~/components/ds';
+import {KeyboardArea, KeyboardScrollView} from '~/components/ds/keyboard';
 import {Choices, SelectInput} from '~/components/referral/LeadFormFields';
 import {errorText, shortDate} from '~/components/referral/ui';
 import {
@@ -67,11 +65,8 @@ export default function ReferralBank() {
 
   return (
     <View style={{flex: 1, backgroundColor: palette.canvas}}>
-      <KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{paddingBottom: 40}}>
+      <KeyboardArea>
+        <KeyboardScrollView contentContainerStyle={{paddingBottom: 40}}>
           {header}
           <View style={{padding: 16, gap: 16}}>
             <StatusNotice bank={bank || null} />
@@ -87,8 +82,8 @@ export default function ReferralBank() {
               <Form key={bank?.submittedAt || 'new'} bank={bank || null} onSaved={back} />
             )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
+      </KeyboardArea>
     </View>
   );
 }
