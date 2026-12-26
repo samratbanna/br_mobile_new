@@ -83,8 +83,6 @@ export const URIS = {
   ALL_CALL_LOGS: 'CallLogs/all',
   ADD_CALL_LOGS: 'CallLogs',
   ADD_MEETING_LIST: 'liveMeeting',
-  MEETING_ZOOM_STATUS: 'liveMeeting/zoom-status',
-  MEETING_START_URL: 'liveMeeting/start-url',
   ALL_TASK: 'tasks/all',
   TASK: 'tasks',
   USER_NOTIFICATION: 'notifications/user',

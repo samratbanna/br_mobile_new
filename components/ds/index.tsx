@@ -492,15 +492,12 @@ export function Segmented<V extends string>({
   value,
   onChange,
   tone = 'light',
-  fit,
   style,
 }: {
   options: {label: string; value: V}[];
   value: V;
   onChange: (v: V) => void;
   tone?: 'light' | 'dark';
-  /** Tab width follows its label — for 5 tabs, where equal widths cut the long ones */
-  fit?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const dark = tone === 'dark';
@@ -526,7 +523,7 @@ export function Segmented<V extends string>({
             accessibilityState={{selected: on}}
             onPress={() => onChange(o.value)}
             style={{
-              ...(fit ? {flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 4} : {flex: 1}),
+              flex: 1,
               height: 38,
               borderRadius: 12,
               alignItems: 'center',
