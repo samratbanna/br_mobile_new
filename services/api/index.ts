@@ -51,6 +51,9 @@ export {api as apiClient};
 
 export const URIS = {
   LOGIN: 'auth/login',
+  FORGOT_PASSWORD_OTP: 'auth/forgot-password/otp',
+  FORGOT_PASSWORD_VERIFY: 'auth/forgot-password/verify',
+  FORGOT_PASSWORD_RESET: 'auth/forgot-password/reset',
   PHYSICALLY_MEETINGS: 'lead/followup-meeting',
   LIVE: 'liveMeeting/all',
   MEETINGLEAD: 'liveMeeting/meetingLead',

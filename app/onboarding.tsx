@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Keyboard, View} from 'react-native';
 import {LockKeyhole, Phone} from 'lucide-react-native';
-import {useRouter} from 'expo-router';
+import {useLocalSearchParams, useRouter} from 'expo-router';
 import {showErrorToast} from '~/lib/Toast';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useLogin} from '~/services/auth.service';
@@ -9,7 +9,7 @@ import {APP_CONFIG} from '~/lib/appConfig';
 import {openUrl} from '~/constants/helper';
 import {Button, T} from '~/components/ds';
 import {palette} from '~/lib/theme';
-import {AuthField, AuthFooter, AuthLayout, EyeToggle} from '~/components/auth/AuthKit';
+import {AuthField, AuthFooter, AuthLayout, EyeToggle, TextLink} from '~/components/auth/AuthKit';
 
 export default function OnboardingScreen() {
   const {isLoggedIn, loginComplete} = useSessionContext();
@@ -18,6 +18,15 @@ export default function OnboardingScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const router = useRouter();
+  const params = useLocalSearchParams<{username?: string}>();
+
+  // Forgot password ke baad wapas aaye to username bhara hua
+  useEffect(() => {
+    if (params.username) {
+      setUsername(params.username);
+      setpassword('');
+    }
+  }, [params.username]);
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -91,6 +100,12 @@ export default function OnboardingScreen() {
 
       <AuthField
         label="Password"
+        labelRight={
+          <TextLink
+            label="Forgot password?"
+            onPress={() => router.push({pathname: '/forgot-password', params: {username}})}
+          />
+        }
         icon={LockKeyhole}
         value={password}
         secureTextEntry={!showPassword}
