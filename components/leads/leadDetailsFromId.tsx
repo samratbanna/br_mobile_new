@@ -12,7 +12,7 @@ import {showSuccessToast} from '~/lib/Toast';
 import {useSessionContext} from '~/providers/session/ctx';
 import {
   AddCallLogModal,
-  AddDemoModal,
+  AddMeetingModal,
   LeadDetailView,
   LeadField,
   leadFieldIcon,
@@ -28,6 +28,9 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
   const [demoVisible, setDemoVisible] = useState(false);
   const toggleDemoVisible = () => setDemoVisible(!demoVisible);
   //
+  const [meetingVisible, setMeetingVisible] = useState(false);
+  const toggleMeetingVisible = () => setMeetingVisible(!meetingVisible);
+  //
   const [callLogVisible, setcallLogVisible] = useState(false);
   const togglecallLogVisible = () => setcallLogVisible(!callLogVisible);
   const {lead, setLead} = useSessionContext();
@@ -39,6 +42,9 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
   const {data: demoList, refetch: refetchDemoList} = getAllDemoList({
     leadId: lead?._id,
     isDemo: true,
+  });
+  const {data: meetingList, refetch: refetchMeetingList} = getAllDemoList({
+    leadId: lead?._id,
   });
 
   const {mutate: udpateLeadStatus, isPending} = updateLead({
@@ -92,9 +98,11 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
       phoneNumber={lead?.contact ? lead?.contact : lead?.whatsAppNumber || undefined}
       whatsAppNumber={lead?.whatsAppNumber || undefined}
       followups={followups || []}
+      meetingList={meetingList || []}
       demoList={demoList || []}
       callLogs={callLogList || []}
       onAddFollowup={toggleVisible}
+      onAddMeeting={toggleMeetingVisible}
       onAddDemo={toggleDemoVisible}
       onAddCallLog={togglecallLogVisible}
       onBack={onBack}>
@@ -109,12 +117,19 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
         />
       </LeadSheet>
       <LeadSheet isVisible={demoVisible} onClose={toggleDemoVisible}>
-        <AddDemoModal
+        <AddMeetingModal
+          isDemo
           toggleVisible={toggleDemoVisible}
-          setIsVisible={setDemoVisible}
           lead={lead}
           refetch={refetchDemoList}
-          updateLeadPending={isPending}
+          udpateLeadStatus={udpateLeadStatus}
+        />
+      </LeadSheet>
+      <LeadSheet isVisible={meetingVisible} onClose={toggleMeetingVisible}>
+        <AddMeetingModal
+          toggleVisible={toggleMeetingVisible}
+          lead={lead}
+          refetch={refetchMeetingList}
           udpateLeadStatus={udpateLeadStatus}
         />
       </LeadSheet>
