@@ -1,34 +1,57 @@
 import React, {useMemo} from 'react';
-import {Box} from '~/components/ui/box';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import Header from '../header';
-import EmptyScreen from '../emptyScreen';
+import {useRouter} from 'expo-router';
+import {ActivityIndicator, Pressable, View} from 'react-native';
+import {FlatList} from 'react-native-gesture-handler';
+import moment from 'moment';
+import {Bell, ClipboardList} from 'lucide-react-native';
+import NetworkStatusBanner from '../networkStatus';
 import {
   getAllNotifications,
   Notification,
 } from '~/services/notification.service';
 import {useSessionContext} from '~/providers/session/ctx';
+import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 import {NotificationLoader} from '../loader/notificationLoader';
-import {FlatList, RefreshControl} from 'react-native-gesture-handler';
-import {ActivityIndicator, TouchableOpacity} from 'react-native';
-import {useRouter} from 'expo-router';
-import useTailwindColors from '~/hooks/useThemeColorTailwind';
-import {Bell, Icon} from 'lucide-react-native';
-import {Text} from '~/components/ui/text';
-import {cn} from '~/lib/utils';
 import {getTimeDifference} from '~/lib/constants';
+import {Press, EmptyState, IconTile, InkHeader, T} from '~/components/ds';
+import {fonts, palette, radius, shadows} from '~/lib/theme';
+
+/** Same clock shift getTimeDifference applies, so "New" matches the shown time */
+const isRecent = (createdAt?: string) =>
+  moment().add(5, 'hours').add(30, 'minutes').diff(moment(createdAt), 'hours') < 24;
+
+type Row =
+  | {kind: 'group'; key: string; label: string}
+  | {kind: 'item'; key: string; notification: Notification; recent: boolean};
 
 export default function NotificationScreen() {
-  const insets = useSafeAreaInsets();
+  const router = useRouter();
   const {user} = useSessionContext();
+  const {showTasks} = useTaskVisibility();
 
   const {data, isLoading, isFetchingNextPage, fetchNextPage, hasNextPage} =
     getAllNotifications({limit: 10, staffId: user?._id});
 
   const allNotification: Notification[] = useMemo(
-    () => data?.pages.flatMap(page => page.docs) || [],
+    () => (data as any)?.pages.flatMap((page: any) => page.docs) || [],
     [data],
   );
+
+  // Split into "New" (last 24h) and "Earlier" without changing the order
+  const rows: Row[] = useMemo(() => {
+    const recent = allNotification.filter(n => isRecent(n?.createdAt));
+    const older = allNotification.filter(n => !isRecent(n?.createdAt));
+    const out: Row[] = [];
+    if (recent.length) {
+      out.push({kind: 'group', key: 'g-new', label: `New · ${recent.length}`});
+      recent.forEach(n => out.push({kind: 'item', key: n._id, notification: n, recent: true}));
+    }
+    if (older.length) {
+      out.push({kind: 'group', key: 'g-old', label: 'Earlier'});
+      older.forEach(n => out.push({kind: 'item', key: n._id, notification: n, recent: false}));
+    }
+    return out;
+  }, [allNotification]);
 
   const handleLoadMore = () => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -37,40 +60,54 @@ export default function NotificationScreen() {
   };
 
   return (
-    <Box className="flex-1 bg-background" style={{marginTop: insets.top}}>
-      <Header title={'Notifications'} showNotificationIcon={false} />
-      <Box className="mx-4 h-screen flex-1">
-        {isLoading ? (
+    <View style={{flex: 1, backgroundColor: palette.canvas}}>
+      <InkHeader title={'Notifications'} onBack={() => router.back()} />
+      <NetworkStatusBanner top={25} />
+      {isLoading ? (
+        <View style={{paddingHorizontal: 16, paddingTop: 16}}>
           <NotificationLoader />
-        ) : (
-          <FlatList
-            data={allNotification}
-            renderItem={({item}) => <RenderItems notification={item} />}
-            keyExtractor={item => item._id}
-            onEndReached={handleLoadMore}
-            contentContainerClassName="mt-3"
-            onEndReachedThreshold={0.5}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={() => (
-              <EmptyScreen title="No Notification" icon="noData" />
-            )}
-            ListFooterComponent={
-              isFetchingNextPage ? <ActivityIndicator /> : null
-            }
-          />
-        )}
-      </Box>
-    </Box>
+        </View>
+      ) : (
+        <FlatList
+          data={rows}
+          renderItem={({item}) =>
+            item.kind === 'group' ? (
+              <T variant="overline" style={{marginTop: 8, marginBottom: 2, marginLeft: 4}}>
+                {item.label}
+              </T>
+            ) : (
+              <RenderItems notification={item.notification} recent={item.recent} />
+            )
+          }
+          keyExtractor={item => item.key}
+          onEndReached={handleLoadMore}
+          contentContainerStyle={{padding: 16, paddingBottom: 40, gap: 10}}
+          onEndReachedThreshold={0.5}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={() => (
+            <EmptyState
+              icon={Bell}
+              title="No notifications"
+              subtitle={`Updates about your ${showTasks ? 'tasks and leads' : 'leads'} will appear here.`}
+            />
+          )}
+          ListFooterComponent={
+            isFetchingNextPage ? <ActivityIndicator color={palette.primary} /> : null
+          }
+        />
+      )}
+    </View>
   );
 }
 
 // render Notification
 const RenderItems: React.FC<{
   notification: Notification;
-}> = ({notification}) => {
+  recent?: boolean;
+}> = ({notification, recent}) => {
   const router = useRouter();
-  const colors = useTailwindColors();
   const {setTask} = useSessionContext();
+  const n: any = notification;
 
   const _onNotification = () => {
     if (notification?.taskId) {
@@ -78,44 +115,63 @@ const RenderItems: React.FC<{
       router.push(`/(app)/(drawer)/screens/taskDetails`);
     }
   };
+  const title = n?.notificationTemplateId?.title
+    ? n?.notificationTemplateId?.title
+    : notification?.title;
+  const description = n?.notificationTemplateId?.description
+    ? n?.notificationTemplateId?.description
+    : notification?.description;
+  const isTask = !!notification?.taskId;
+
   return (
-    <TouchableOpacity
+    <Press
       key={notification?._id}
-      className={`mb-2 flex-row items-start justify-between rounded-xl border-[0.5px] border-border bg-white p-3`}
-      onPress={_onNotification}>
-      {/* Left Section */}
-      <Box className="flex-row">
-        <Box className="w-[80%] flex-row items-center">
-          <Box className="h-[34px] w-[34px] items-center justify-center rounded-full bg-lightGreen">
-            <Bell color={colors.green} />
-          </Box>
-          <Box className="ml-4 w-[80%]">
-            {/* Subject */}
-            <Text
-              className={cn(
-                'text-md font-semibold capitalize color-lightGrey',
-              )}>
-              {notification?.notificationTemplateId?.title
-                ? notification?.notificationTemplateId?.title
-                : notification?.title}
-            </Text>
-            {/* Body */}
-            <Text
-              className="mt-1 overflow-hidden text-ellipsis font-normal text-sm text-lightGrey"
-              numberOfLines={2}>
-              {notification?.notificationTemplateId?.description
-                ? notification?.notificationTemplateId?.description
-                : notification?.description}
-            </Text>
-          </Box>
-        </Box>
-        {/* Right Section */}
-        <Box className="items-center">
-          <Text className="border-lg font-normal text-sm text-lightGrey">
-            {getTimeDifference(notification?.createdAt)}
-          </Text>
-        </Box>
-      </Box>
-    </TouchableOpacity>
+      accessibilityRole="button"
+      onPress={_onNotification}
+      style={({pressed}) => [
+        {
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: 12,
+          padding: 14,
+          borderRadius: radius.lg,
+          opacity: pressed ? 0.85 : 1,
+        },
+        recent
+          ? {backgroundColor: palette.surface, ...shadows.card}
+          : {backgroundColor: palette.field},
+      ]}>
+      <IconTile
+        icon={isTask ? ClipboardList : Bell}
+        tone={recent ? (isTask ? 'info' : 'success') : 'neutral'}
+        size={42}
+      />
+      <View style={{flex: 1, minWidth: 0}}>
+        <T
+          variant="label"
+          numberOfLines={2}
+          color={recent ? palette.text : palette.body}
+          style={{textTransform: 'capitalize'}}>
+          {title}
+        </T>
+        {description ? (
+          <T
+            variant="caption"
+            numberOfLines={2}
+            style={{marginTop: 3, fontFamily: fonts.medium, lineHeight: 17}}>
+            {description}
+          </T>
+        ) : null}
+        <T variant="caption" style={{marginTop: 6, fontSize: 11, color: palette.faint}}>
+          {getTimeDifference(notification?.createdAt)}
+        </T>
+      </View>
+      {recent ? (
+        <View
+          accessibilityLabel="New"
+          style={{width: 9, height: 9, borderRadius: 5, marginTop: 6, backgroundColor: palette.primary}}
+        />
+      ) : null}
+    </Press>
   );
 };

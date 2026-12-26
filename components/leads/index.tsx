@@ -1,15 +1,13 @@
-import React, {useEffect, useMemo, useState} from 'react';
-import {Box} from '~/components/ui/box';
-import {size, toUpper} from 'lodash';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Linking,
+  Pressable,
   RefreshControl,
-  TouchableOpacity,
   TextInput,
   View,
 } from 'react-native';
-import {Text} from '~/components/ui/text';
 import moment from 'moment';
 import {useSessionContext} from '~/providers/session/ctx';
 import {
@@ -18,15 +16,12 @@ import {
   getAllMeetingList,
 } from '~/services/lead.service';
 import {CommonLoader} from '../commonLoader';
-import {Lead} from '~/interfaces/lead.interface';
-import {LEAD_COLORS} from '~/lib/constants';
-import SegmentedControl from '@react-native-segmented-control/segmented-control';
-import EmptyScreen from '~/app/(app)/(drawer)/screens/emptyScreen';
-import {Switch} from 'react-native-gesture-handler';
+import {Lead, LeadResponse} from '~/interfaces/lead.interface';
 import {useRouter} from 'expo-router';
 import {useLeadStore} from '~/store/lead.store';
-import SelectDropdown from 'react-native-select-dropdown';
-import {ChevronDown} from 'lucide-react-native';
+import {Clock, Mail, MessageCircle, Phone, Search, UserRound, X} from 'lucide-react-native';
+import {Avatar, Card, Chip, EmptyState, IconButton, Pill, Segmented, T} from '~/components/ds';
+import {fonts, leadStatusMeta, palette, shadows} from '~/lib/theme';
 
 export const LeadList = ({
   type,
@@ -35,7 +30,7 @@ export const LeadList = ({
   type: string;
   extraTabs: boolean;
 }) => {
-  const {onlyMyLead, setOnlyMyLead} = useSessionContext();
+  const {onlyMyLead} = useSessionContext();
   const router = useRouter();
   const [page, setPage] = useState(1);
   const {user} = useSessionContext();
@@ -47,7 +42,9 @@ export const LeadList = ({
     categorizedLeads,
     setLeadList,
     setSelectedLeadIndex,
-    setSelectedCategory
+    setSelectedCategory,
+    leadsVersion,
+    refreshLeads,
   } = useLeadStore();
   
   const leadList: Lead[] = useMemo(() => {
@@ -55,61 +52,28 @@ export const LeadList = ({
   }, [categorizedLeads]);
 
 
-  //
-  const {mutate, reset, isPending} = getAllLeads({
-    onSuccess: response => {
-      if (response && size(response?.docs) > 0) {
-        if (page === 1) {
-          setLeadList(type as keyof typeof categorizedLeads, response?.docs);
-        } else {
-          setLeadList(type as keyof typeof categorizedLeads, [
-            ...leadList,
-            ...response?.docs,
-          ]);
-        }
-      }
-      setPaginationData(response);
-    },
-    onError: (error: Error) => {},
-  });
-  //
-  const {mutate: getFollowupLeads, reset: followupReset, isPending: pending} = getAllFollowupLeads({
-    onSuccess: response => {
-      if (response && response?.docs) {
-        if (page === 1) {
-          setLeadList(type as keyof typeof categorizedLeads, response?.docs);
-        } else {
-          setLeadList(type as keyof typeof categorizedLeads, [
-            ...leadList,
-            ...response?.docs,
-          ]);
-        }
-      }
-      setPaginationData(response);
-    },
-    onError: (error: Error) => {},
-  });
-  //
-  const {mutate: getMeetingLeads, reset: meetingListReset, isPending: ispending} = getAllMeetingList({
-    onSuccess: response => {
-      if (response && size(response?.docs) > 0) {
-        if (page === 1) {
-          setLeadList(type as keyof typeof categorizedLeads, response?.docs);
-        } else {
-          setLeadList(type as keyof typeof categorizedLeads, [
-            ...leadList,
-            ...response?.docs,
-          ]);
-        }
-      }
-      setPaginationData(response);
-    },
-    onError: (error: Error) => {},
-  });
+  // Refresh / filter badalne ke baad purane page ka late jawab list na bigaade
+  const pageRef = useRef(page);
+  pageRef.current = page;
+
+  const onLoaded = (response: LeadResponse) => {
+    if (response?.page && response.page !== pageRef.current) return;
+    if (response?.docs) {
+      setLeadList(
+        type as keyof typeof categorizedLeads,
+        page === 1 ? response.docs : [...leadList, ...response.docs],
+      );
+    }
+    setPaginationData(response);
+  };
+
+  const {mutate, reset, isPending} = getAllLeads({onSuccess: onLoaded});
+  const {mutate: getFollowupLeads, reset: followupReset, isPending: pending} = getAllFollowupLeads({onSuccess: onLoaded});
+  const {mutate: getMeetingLeads, reset: meetingListReset, isPending: ispending} = getAllMeetingList({onSuccess: onLoaded});
 
   useEffect(() => {
     setPage(1);
-  }, [type, onlyMyLead, selectedIndex, searchName, selectedStatus]);
+  }, [type, onlyMyLead, selectedIndex, searchName, selectedStatus, leadsVersion]);
 
   useEffect(() => {
     if (page === 1) {
@@ -176,99 +140,86 @@ export const LeadList = ({
       }
       getFollowupLeads(params);
     }
-  }, [page, type, selectedIndex, onlyMyLead, searchName, selectedStatus]);
+  }, [page, type, selectedIndex, onlyMyLead, searchName, selectedStatus, leadsVersion]);
+
+  const isLoading = isPending || pending || ispending;
 
   return (
-    <Box className="flex-1 bg-background p-4">
-      <Box style={{alignItems: 'flex-end'}}>
-        <Switch
-          trackColor={{false: '#767577', true: '#81b0ff'}}
-          thumbColor={onlyMyLead ? '#f5dd4b' : '#white'}
-          onValueChange={() => setOnlyMyLead(!onlyMyLead)}
-          value={onlyMyLead}
-        />
-        <Text>Only My Leads</Text>
-      </Box>
-      <TextInput
-        placeholder="Search by name"
-        value={searchName}
-        onChangeText={setSearchName}
-        className="mt-3 px-3 py-2 rounded-lg border border-border1 text-base"
-        style={{
-          borderWidth: 1,
-          borderColor: '#e0e0e0',
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-          borderRadius: 8,
-          fontSize: 16,
-        }}
-      />
-      {type === 'followup' ? (
-        <SelectDropdown
-          data={[
-            {label: 'All', value: 'all'},
-            {label: 'HIGH_FOLLOWUP', value: 'HIGH_FOLLOWUP'},
-            {label: 'MID_FOLLOWUP', value: 'MID_FOLLOWUP'},
-            {label: 'LOW_FOLLOWUP', value: 'LOW_FOLLOWUP'},
-          ]}
-          onSelect={selectedItem => {
-            setSelectedStatus(selectedItem.value);
-          }}
-          renderButton={() => {
-            return (
-              <Box className="mt-3 flex-row items-center justify-between rounded-lg border-[1px] border-input bg-white p-3">
-                <Text className="pl-1 font-medium text-lg text-graniteGray">
-                  {selectedStatus === 'all' ? 'All' : selectedStatus}
-                </Text>
-                <ChevronDown size={20} color={'#A4A4A5'} />
-              </Box>
-            );
-          }}
-          renderItem={item => {
-            return (
-              <Box className="w-full border-b-[1px] border-border1 bg-white px-2 py-3">
-                <Text
-                  style={{
-                    flex: 1,
-                    fontSize: 16,
-                    fontFamily: 'Poppins',
-                    color: '#151E26',
-                  }}>
-                  {item.label}
-                </Text>
-              </Box>
-            );
-          }}
-          showsVerticalScrollIndicator={false}
-          dropdownStyle={{
-            backgroundColor: '#E9ECEF',
-            borderRadius: 8,
-          }}
-        />
-      ) : null}
-      {extraTabs ? (
-        <SegmentedControl
-          style={{marginTop: 10}}
-          values={['Passed', 'Today', 'Upcoming']}
-          selectedIndex={selectedIndex}
-          onChange={event => {
-            setSelectedIndex(event.nativeEvent.selectedSegmentIndex);
-          }}
-        />
-      ) : null}
-      {(isPending || pending || ispending) && page === 1 ? (
+    <View style={{flex: 1, backgroundColor: palette.canvas}}>
+      <View style={{paddingHorizontal: 16, paddingTop: 8, gap: 10}}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            height: 48,
+            paddingHorizontal: 14,
+            borderRadius: 15,
+            backgroundColor: palette.surface,
+            ...shadows.card,
+          }}>
+          <Search size={18} color={palette.muted} />
+          <TextInput
+            placeholder="Search by name"
+            placeholderTextColor={palette.faint}
+            value={searchName}
+            onChangeText={setSearchName}
+            accessibilityLabel="Search leads by name"
+            style={{flex: 1, fontFamily: fonts.medium, fontSize: 14, color: palette.text, paddingVertical: 0}}
+          />
+          {searchName ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12} onPress={() => setSearchName('')}>
+              <X size={16} color={palette.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+        {type === 'followup' ? (
+          <View style={{flexDirection: 'row', gap: 8}}>
+            {[
+              {label: 'All', value: 'all'},
+              {label: 'Follow-up', value: 'FOLLOWUP'},
+            ].map(o => (
+              <Chip
+                key={o.value}
+                label={o.label}
+                active={selectedStatus === o.value}
+                onPress={() => setSelectedStatus(o.value)}
+              />
+            ))}
+          </View>
+        ) : null}
+        {extraTabs ? (
+          <Segmented
+            options={[
+              {label: 'Passed', value: '0'},
+              {label: 'Today', value: '1'},
+              {label: 'Upcoming', value: '2'},
+            ]}
+            value={String(selectedIndex)}
+            onChange={v => setSelectedIndex(Number(v))}
+          />
+        ) : null}
+      </View>
+      {isLoading && page === 1 ? (
         <CommonLoader />
-      ) : size(leadList) > 0 ? (
+      ) : (
         <FlatList
           data={leadList}
-          renderItem={({item, index}) => <LeadItem lead={item} _onPress={() => {{
-            setSelectedCategory(type);
-            setSelectedLeadIndex(index);
-            router.push({
-              pathname: '/screens/leadDetails',
-              // params: {lead: JSON.stringify(lead)},
-            });
-          }}} />}
+          contentContainerStyle={{paddingHorizontal: 16, paddingTop: 14, paddingBottom: 110, gap: 12}}
+          showsVerticalScrollIndicator={false}
+          renderItem={({item, index}) => (
+            <LeadItem
+              lead={item}
+              _onPress={() => {
+                setSelectedCategory(type as any);
+                setSelectedLeadIndex(index);
+                router.push({
+                  pathname: '/screens/leadDetails',
+                  // params: {lead: JSON.stringify(lead)},
+                });
+              }}
+            />
+          )}
           keyExtractor={(item, index) => item?._id + index}
           onEndReached={() => {
             if (page < paginationData?.totalPages) {
@@ -277,91 +228,124 @@ export const LeadList = ({
           }}
           onEndReachedThreshold={0.5}
           ListFooterComponent={() =>
-            isPending ? (
-              <ActivityIndicator size="small" color="#ff7477" />
-            ) : null
+            isPending ? <ActivityIndicator size="small" color={palette.primary} style={{marginVertical: 12}} /> : null
           }
-          ListEmptyComponent={<EmptyScreen title="No Lead" icon="noData" />}
+          ListEmptyComponent={
+            <EmptyState
+              title="No leads"
+              subtitle={searchName ? `Nothing matches "${searchName}".` : 'Leads you can work on will show up here.'}
+              icon={UserRound}
+            />
+          }
           refreshControl={
             <RefreshControl
               refreshing={isPending}
-              onRefresh={() => setPage(1)}
+              tintColor={palette.primary}
+              colors={[palette.primary]}
+              onRefresh={refreshLeads}
             />
           }
         />
-      ) : (
-        <EmptyScreen title="No Lead" icon="noData" />
       )}
-    </Box>
+    </View>
   );
 };
 
-const LeadItem: React.FC<{lead: Lead, _onPress: () => void}> = ({lead, _onPress}) => {
-  console.log('lead', lead, lead?.status);
-  
-  const router = useRouter();
-  const {user} = useSessionContext();
-  const isSelfLead = lead?.staffId?._id === user?._id;
-  const {
-    categorizedLeads,
-    setLeadList,
-    setSelectedLeadIndex,
-    setSelectedCategory,
-  } = useLeadStore();
+const openDialer = (phone: string) => {
+  Linking.openURL(`tel:${phone}`);
+};
+
+const openWhatsApp = (phone: string) => {
+  Linking.openURL(`whatsapp://send?phone=${phone}`).catch(() => {
+    alert('Make sure WhatsApp is installed on your device');
+  });
+};
+
+const LeadItem: React.FC<{lead: Lead; _onPress: () => void}> = ({lead, _onPress}) => {
+  const status = leadStatusMeta(lead?.status);
+  const l: any = lead;
+  const phone = lead?.contact || lead?.whatsAppNumber;
+  const whatsApp = lead?.whatsAppNumber || lead?.contact;
+  const title = lead?.ownerName || lead?.schoolName || 'Unnamed lead';
+  const subtitle = lead?.ownerName && lead?.schoolName ? lead.schoolName : null;
   return (
-    <TouchableOpacity
-      onPress={_onPress}
-      className={`mt-2 flex-row items-center justify-center rounded-xl border-[1px] border-l-[3px] border-border1 bg-white pb-3 pl-3`}
-      style={{borderLeftColor: LEAD_COLORS[lead?.status]}}>
-      <Box className="ml-3 flex-1">
-        <Box className="flex-1">
-          <Box className="flex-row items-center justify-between">
-            <Text className="mr-3 text-sm text-graniteGray">
-              {moment(lead?.createdAt).format('DD MMM YYYY')}
-            </Text>
-            <Box
-              style={{backgroundColor: LEAD_COLORS[lead?.status]}}
-              className="rounded-bl-xl rounded-tr-xl px-4 py-2">
-              <Text className="font-semibold text-sm text-graniteGray text-white">
-                {lead?.status}
-              </Text>
-            </Box>
-          </Box>
-        </Box>
-        <Box className="mb-2 mr-5 mt-2">
-          {lead?.remark ? (
-            <Text className="text-sm text-graniteGray">
-              #{toUpper(lead?.remark)}
-            </Text>
+    <Card onPress={_onPress} style={{padding: 16}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+        <Avatar name={title} size={46} />
+        <View style={{flex: 1, minWidth: 0}}>
+          <T variant="label" numberOfLines={1} style={{fontSize: 15}}>
+            {title}
+          </T>
+          {subtitle ? (
+            <T variant="caption" numberOfLines={1} style={{marginTop: 3, color: palette.body}}>
+              {subtitle}
+            </T>
           ) : null}
-          <Text className="text-md text-main font-semibold">
-            {lead?.ownerName}
-          </Text>
+        </View>
+        <Pill label={status.label} tone={status.tone} />
+      </View>
+
+      {lead?.contact || lead?.email ? (
+        <View style={{marginTop: 12, gap: 6}}>
           {lead?.contact ? (
-            <Text className="text-sm text-graniteGray">{`M.No.: ${lead?.contact}`}</Text>
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+              <Phone size={14} color={palette.muted} />
+              <T variant="caption" style={{color: palette.body}}>{`M.No.: ${lead.contact}`}</T>
+            </View>
           ) : null}
           {lead?.email ? (
-            <Text className="text-sm text-graniteGray">{`Email: ${lead?.email}`}</Text>
+            <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+              <Mail size={14} color={palette.muted} />
+              <T variant="caption" numberOfLines={1} style={{flex: 1, color: palette.body}}>{`Email: ${lead.email}`}</T>
+            </View>
           ) : null}
-        </Box>
+        </View>
+      ) : null}
 
-        {lead?.districtManagerId ? (
-          <Box className="flex-row items-center justify-between pr-3">
-            <Text>Team Leader</Text>
-            <Text numberOfLines={1} className="text-graniteGray">
-              {lead?.districtManagerId?.name}
-            </Text>
-          </Box>
-        ) : null}
-        {lead?.staffId ? (
-          <Box className="flex-row items-center justify-between pr-3">
-            <Text>{lead?.districtManagerId ? 'Trainer' : 'Team Leader'}</Text>
-            <Text numberOfLines={1} className="text-graniteGray">
-              {lead?.staffId?.name}
-            </Text>
-          </Box>
-        ) : null}
-      </Box>
-    </TouchableOpacity>
+      {l?.districtManagerId || l?.staffId ? (
+        <View style={{marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: palette.field, gap: 6}}>
+          {l?.districtManagerId ? (
+            <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12}}>
+              <T variant="caption">Team Leader</T>
+              <T variant="caption" numberOfLines={1} style={{flexShrink: 1, color: palette.text, fontFamily: fonts.bold}}>
+                {l?.districtManagerId?.name}
+              </T>
+            </View>
+          ) : null}
+          {l?.staffId ? (
+            <View style={{flexDirection: 'row', justifyContent: 'space-between', gap: 12}}>
+              <T variant="caption">{l?.districtManagerId ? 'Trainer' : 'Team Leader'}</T>
+              <T variant="caption" numberOfLines={1} style={{flexShrink: 1, color: palette.text, fontFamily: fonts.bold}}>
+                {l?.staffId?.name}
+              </T>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginTop: 14,
+          paddingTop: 12,
+          borderTopWidth: 1,
+          borderTopColor: palette.line,
+        }}>
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+          <Clock size={15} color={palette.muted} />
+          <T variant="caption" style={{color: palette.body}}>
+            {`Added ${moment(lead?.createdAt).format('DD MMM YYYY')}`}
+          </T>
+        </View>
+        <View style={{flexDirection: 'row', gap: 8}}>
+          {whatsApp ? (
+            <IconButton icon={MessageCircle} label={`WhatsApp ${title}`} onPress={() => openWhatsApp(whatsApp)} />
+          ) : null}
+          {phone ? <IconButton icon={Phone} label={`Call ${title}`} solid onPress={() => openDialer(phone)} /> : null}
+        </View>
+      </View>
+    </Card>
   );
 };

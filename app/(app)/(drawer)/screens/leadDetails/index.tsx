@@ -1,16 +1,16 @@
 import React from 'react';
-import LeadTabs from '~/components/leads/leadTabs';
-import {Box} from '~/components/ui/box';
-import Header from '../header';
-import { LeadDetails } from '~/components/leads/leadDetails';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {View} from 'react-native';
+import {useRouter} from 'expo-router';
+import NetworkStatusBanner from '../networkStatus';
+import {LeadDetails} from '~/components/leads/leadDetails';
 
+/** Lead detail — LeadDetails renders the dark profile header + back button. */
 export default () => {
-  const insets = useSafeAreaInsets();
+  const router = useRouter();
   return (
-    <Box className="flex-1" style={{marginTop: insets.top}}>
-      <Header title={'Lead Detail'}/>
-      <LeadDetails/>
-    </Box>
+    <View style={{flex: 1}}>
+      <LeadDetails onBack={() => router.back()} />
+      <NetworkStatusBanner top={25} />
+    </View>
   );
-}
+};

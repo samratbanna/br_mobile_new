@@ -1,18 +1,18 @@
 import React from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Header from '~/app/(app)/(drawer)/screens/header';
-import { TaskDetail } from '~/components/taskDetail';
-import {Box} from '~/components/ui/box';
-import {useSessionContext} from '~/providers/session/ctx';
+import {View} from 'react-native';
+import {useRouter} from 'expo-router';
+import NetworkStatusBanner from '~/app/(app)/(drawer)/screens/networkStatus';
+import {TaskDetail} from '~/components/taskDetail';
+import {InkHeader} from '~/components/ds';
+import {palette} from '~/lib/theme';
 
 export default function TaskDetailScreen() {
-  const insets = useSafeAreaInsets();
+  const router = useRouter();
   return (
-    <>
-      <Box style={{marginTop: insets?.top}} className="flex-1 bg-gray-100">
-        <Header title={'Task Details'} />
-        <TaskDetail />
-      </Box>
-    </>
+    <View style={{flex: 1, backgroundColor: palette.canvas}}>
+      <InkHeader title={'Task details'} onBack={() => router.back()} />
+      <NetworkStatusBanner top={25} />
+      <TaskDetail />
+    </View>
   );
 }

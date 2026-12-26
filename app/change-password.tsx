@@ -1,32 +1,32 @@
 import React from 'react';
-import {ImageBackground} from 'react-native';
-import {iconRegistry} from '~/components/navigation/TabBarIcon';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
-import {useLocalSearchParams} from 'expo-router';
-import Header from './(app)/(drawer)/screens/header';
+import {KeyboardAvoidingView, Platform} from 'react-native';
+import {useLocalSearchParams, useRouter} from 'expo-router';
+import {Card, InkHeader, Screen} from '~/components/ds';
+import NetworkStatusBanner from '~/app/(app)/(drawer)/screens/networkStatus';
 import PasswordDetails from './passwordDetails';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function ChangePassword() {
   const params = useLocalSearchParams();
-  const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   return (
-    <ImageBackground
-      className="flex-1"
-      style={{marginTop: insets.top}}
-      source={iconRegistry.bgImg}
-      resizeMode="cover">
-      <Header title={'Change Password'} />
-      <Box className="mt-5 px-4">
-        <Text className="text-2xl font-cBold">
-          Enter details to change the password
-        </Text>
-      </Box>
-      <Box className="mx-3">
-        <PasswordDetails type={params?.type} token={params?.token} />
-      </Box>
-    </ImageBackground>
+    <KeyboardAvoidingView style={{flex: 1}} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <Screen
+        scroll
+        bottomInset={32}
+        footer={<NetworkStatusBanner top={25} />}
+        header={
+          <InkHeader
+            title="Change Password"
+            subtitle="Enter details to change the password"
+            onBack={() => router.back()}
+            overlap={28}
+          />
+        }>
+        <Card style={{marginTop: -28, padding: 20}}>
+          <PasswordDetails type={params?.type} token={params?.token} />
+        </Card>
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }

@@ -1,9 +1,11 @@
 import {create} from 'apisauce';
 import apiMonitor from './Monitor';
+import {showErrorToast} from '~/lib/Toast';
+import {APP_CONFIG} from '~/lib/appConfig';
 
-export const BASE_URL = 'https://api.brainrecoding.in/api/r1/';
-// export const BASE_URL = 'https://testapi.brainrecoding.in/api/r1/';
-// export const BASE_URL = 'http://10.149.67.115:4000/api/r1/';
+// Org ka API URL whitelabel/brand.json (links.baseUrl) se aata hai.
+// Local testing ke liye wahi badlein, yahan nahi.
+export const BASE_URL = APP_CONFIG.baseUrl;
 
 let api = create({
   baseURL: BASE_URL,
@@ -11,11 +13,32 @@ let api = create({
     Accept: 'application/json',
     'Cache-Control': 'no-cache',
     'Content-Type': 'application/json',
+    // Backend public routes isi se org pehchante hain
+    ...(APP_CONFIG.orgSlug ? {'x-org-slug': APP_CONFIG.orgSlug} : {}),
   },
   timeout: 45000,
 });
 
 __DEV__ && api.addMonitor(apiMonitor);
+
+// Global plan-limit (403) toast — runs in every build (not just __DEV__).
+// Purely a side-effect notification; it never swallows or short-circuits
+// the response, so each call site's own res.ok / throw res.data handling
+// still runs normally afterward.
+const planLimitMonitor = (response: any) => {
+  const message = response?.data?.message;
+  if (
+    response?.status === 403 &&
+    typeof message === 'string' &&
+    message.toLowerCase().includes('plan limit')
+  ) {
+    showErrorToast(
+      'Your organization has reached its plan limit. Please contact your administrator.',
+    );
+  }
+};
+
+api.addMonitor(planLimitMonitor);
 
 export const setAuthorizationHeader = (access_token: string) =>
   api.setHeader('Authorization', 'Bearer ' + access_token);
@@ -40,9 +63,19 @@ export const URIS = {
   ADD_FOLLOWUP: 'LeadFollowUp',
   STAFFDATA: 'staff',
   DASHBOARD: 'lead/dashboard',
+  // Purane builds ke liye — naya app Trainings / Resources (neeche) padhta hai
   PDF: 'uploadTemp/all?isLecture=false',
   REWARDS: 'uploadTemp/all?isAdmin=true',
   VIDEOS: 'uploadTemp/all?isLecture=true',
+  // Staff Trainings (purana Videos) + Resources library (purana Files)
+  TRAINING_ALL: 'training/my/all',
+  TRAINING_CURRICULUM: 'training/my/curriculum',
+  TRAINING_PLAYBACK: 'training/my/playback',
+  TRAINING_PROGRESS: 'training/my/progress',
+  TRAINING_RESOURCES: 'training/my/resources',
+  TRAINING_LIBRARY: 'training/my/library',
+  TRAINING_RESOURCE_VIEW: 'training/my/resources/view',
+  TRAINING_RESOURCE_DOWNLOAD: 'training/my/resources/download',
   TEAM: 'staff/team',
   TEAM_DASHBOARD: 'lead/team-dashboard',
   UPDATE_TOKEN: 'staff/fcmToken',
@@ -53,4 +86,5 @@ export const URIS = {
   ALL_TASK: 'tasks/all',
   TASK: 'tasks',
   USER_NOTIFICATION: 'notifications/user',
+  ORG_ME: 'organization/me',
 };

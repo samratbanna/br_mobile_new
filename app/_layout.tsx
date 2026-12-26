@@ -1,5 +1,4 @@
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {Theme} from '@react-navigation/native';
 import {useFonts} from 'expo-font';
 import {Slot, Stack} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -10,7 +9,6 @@ import {SessionProvider} from '~/providers/session';
 import {NAV_THEME} from '~/lib/constants';
 import {useColorScheme} from '~/lib/useColorScheme';
 import '../global.css';
-import {useColorScheme as useRnColorScheme} from '~/hooks/useRnColorScheme';
 import {StatusBar} from 'expo-status-bar';
 import {PortalHost} from '@rn-primitives/portal';
 import QueryProvider from '~/providers/query/query-client.provider';
@@ -19,6 +17,16 @@ import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {BottomSheetProvider} from '~/components/BottomSheetProvider';
 import messaging from '@react-native-firebase/messaging';
 import { backgroundNotificationHandler } from '~/firbase/backGroundService';
+import UpdateGate from '~/components/UpdateGate';
+import * as ScreenCapture from 'expo-screen-capture';
+import {APP_CONFIG} from '~/lib/appConfig';
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -31,8 +39,6 @@ export {
 export default function RootLayout() {
   const {colorScheme, setColorScheme, isDarkColorScheme} = useColorScheme();
   const [isColorSchemeLoaded, setIsColorSchemeLoaded] = React.useState(false);
-
-  const platformScheme = useRnColorScheme();
 
   // console.log({isDarkColorScheme, colorScheme});
 
@@ -47,21 +53,34 @@ export default function RootLayout() {
     PoppinsSemiBold: require('../assets/fonts/Poppins-SemiBold.ttf'),
     PoppinsBold: require('../assets/fonts/Poppins-Bold.ttf'),
     PoppinsLight: require('../assets/fonts/Poppins-Light.ttf'),
+    // Redesign font (tailwind font-normal/medium/semibold/bold/extrabold)
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
   });
 
   useEffect(() => {
     if (loaded) {
       SplashScreen.hideAsync();
     }
-    messaging().setBackgroundMessageHandler(backgroundNotificationHandler);
-    messaging().onMessage(backgroundNotificationHandler);
   }, [loaded]);
 
+  // Screenshot / recording band — sirf jab build me Builder ka switch ON tha
   useEffect(() => {
-    if (platformScheme) {
-      setColorScheme('light');
-      setIsColorSchemeLoaded(true);
-    }
+    if (!APP_CONFIG.blockScreenCapture) return;
+    ScreenCapture.preventScreenCaptureAsync('app').catch(() => {});
+  }, []);
+
+  // Foreground message (app khula ho). Background handler index.js me hai.
+  useEffect(() => messaging().onMessage(backgroundNotificationHandler), []);
+
+  // App sirf light theme me chalti hai (phone dark mode me bhi). Pehle ye
+  // platformScheme milne par hi chalta tha — null aaya to app khali rehti.
+  useEffect(() => {
+    setColorScheme('light');
+    setIsColorSchemeLoaded(true);
   }, []);
 
   // React.useEffect(() => {
@@ -108,6 +127,7 @@ export default function RootLayout() {
               <BottomSheetProvider>
                 <Slot />
               </BottomSheetProvider>
+              <UpdateGate />
             </SafeAreaView>
             <PortalHost />
           </SessionProvider>

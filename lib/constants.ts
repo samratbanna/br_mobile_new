@@ -1,6 +1,7 @@
 import {Href} from 'expo-router';
 import moment from 'moment';
 import {Dimensions} from 'react-native';
+import {APP_CONFIG} from './appConfig';
 
 export const NAV_THEME = {
   light: {
@@ -10,11 +11,11 @@ export const NAV_THEME = {
     notification: 'hsl(0 84.2% 60.2%)', // destructive
     primary: 'hsl(212 100% 49%)', // primary
     text: 'hsl(229 63% 4%)', // foreground
-    header: '#1C2840',
+    header: APP_CONFIG.colors.navBar,
     headerTint: '#fff',
   },
   dark: {
-    header: '#1C2840',
+    header: APP_CONFIG.colors.navBar,
     headerTint: '#fff',
     background: 'hsl(229 41% 4%)', // background
     border: 'hsl(215 27.9% 16.9%)', // border
@@ -130,9 +131,7 @@ export enum LeadStatus {
   RINGING = 'RINGING',
   PENDING = 'PENDING',
   NON_CONTACTABLE = 'NON_CONTACTABLE',
-  LOW_FOLLOW_UP = 'LOW_FOLLOWUP',
-  MED_FOLLOW_UP = 'MED_FOLLOWUP',
-  HIGH_FOLLOW_UP = 'HIGH_FOLLOWUP',
+  FOLLOWUP = 'FOLLOWUP',
   REGISTRATION_DONE = 'DONE',
   MEETING_SCHEDULED = 'MEETING_SCHEDULED',
   DEMO_SCHEDULED = 'DEMO_SCHEDULED',
@@ -142,7 +141,9 @@ export enum LeadStatus {
   DUPLICATE = 'DUPLICATE',
   WRONG_NUMBER = 'WRONG_NO',
   CONVERTED = 'CONVERTED',
+  // app se set nahi hote, par backend se aate hain
   IN_PROCESS = 'IN_PROCESS',
+  DEMO_DONE = 'DEMO_DONE',
 }
 export const LEAD_STATUS_LIST: string[] = [
   'PENDING',
@@ -150,12 +151,10 @@ export const LEAD_STATUS_LIST: string[] = [
   'WRONG_NO',
   'DUPLICATE',
   'NOT_INTERESTED',
-  'LOW_FOLLOWUP',
-  'MED_FOLLOWUP',
-  'HIGH_FOLLOWUP',
+  'FOLLOWUP',
   'MEETING_SCHEDULED',
   'DEMO_SCHEDULED',
-  'IN_PROCESS',
+  // 'IN_PROCESS',
   'REJECTED',
 ];;
 
@@ -163,9 +162,7 @@ export const LEAD_COLORS = {
   RINGING: '#4A90E2',
   PENDING: '#F5A623',
   NON_CONTACTABLE: '#E0E0E0',
-  LOW_FOLLOWUP: '#B3E5FC',
-  MED_FOLLOWUP: '#29B6F6',
-  HIGH_FOLLOWUP: '#0288D1',
+  FOLLOWUP: '#B3E5FC',
   REGISTRATION_DONE: '#00C853',
   MEETING_SCHEDULED: '#9575CD',
   DEMO_SCHEDULED: '#81C784',

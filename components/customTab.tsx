@@ -2,6 +2,7 @@ import React, {FC, ReactNode} from 'react';
 import { TouchableOpacity} from 'react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
+import {APP_CONFIG} from '~/lib/appConfig';
 
 type DataProps = {
   label: string;
@@ -31,7 +32,7 @@ const CustomTab: FC<CustomTabProps> = ({data, activeTab, onChange, tab , labelSt
               key={item.name}>
               <Text
                 className={`text-lg ${activeTab === item.name ? 'font-semibold' : 'font-medium'}`}
-                style = {[labelStyle , {color  : activeTab === item.name ?'#0081F8' : labelStyle?.color ?? '#646464' }]}>
+                style = {[labelStyle , {color  : activeTab === item.name ?APP_CONFIG.colors.accent : labelStyle?.color ?? '#646464' }]}>
                 {item.label}
                 
               </Text>

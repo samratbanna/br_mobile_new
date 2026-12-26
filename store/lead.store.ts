@@ -4,6 +4,16 @@ import {Lead} from '~/interfaces/lead.interface';
 type LeadCategory = 'all' | 'bucket' | 'meeting' | 'followup' | 'conversions';
 
 interface LeadStore {
+  /** badhte hi khuli lead lists dobara load hoti hain */
+  leadsVersion: number;
+  refreshLeads: () => void;
+  /**
+   * Lead badli hai — Leads tab wapas khulte hi lists nayi aayengi. Turant
+   * refresh nahi: khuli lead detail list ke index se chalti hai, list badalte
+   * hi wahan doosri lead aa jaati.
+   */
+  leadsDirty: boolean;
+  markLeadsDirty: () => void;
   selectedLeadIndex: number;
   selectedCategory: LeadCategory;
   setSelectedLeadIndex: (index: number) => void;
@@ -25,6 +35,10 @@ interface LeadStore {
 }
 
 export const useLeadStore = create<LeadStore>((set, get) => ({
+  leadsVersion: 0,
+  refreshLeads: () => set(state => ({leadsVersion: state.leadsVersion + 1, leadsDirty: false})),
+  leadsDirty: false,
+  markLeadsDirty: () => set({leadsDirty: true}),
   selectedLeadIndex: 0,
   selectedCategory: 'all',
   setSelectedLeadIndex: index => set({selectedLeadIndex: index}),

@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 .expo/
 dist/
 npm-debug.*
@@ -9,8 +9,17 @@ npm-debug.*
 *.mobileprovision
 *.orig.*
 web-build/
-# android/
-# ios/
+# Native folders `expo prebuild --clean` se bante hain (org ke hisaab se
+# package name / project folder badalte hain) — git me nahi.
+android/
+ios/
+
+# CoachUniverse Builder ke build outputs / signing files
+build-output/
+*.keystore
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/test_output
 # macOS
 .DS_Store
 

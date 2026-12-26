@@ -3,6 +3,7 @@ import moment from 'moment';
 import React, {useEffect} from 'react';
 import {View, ActivityIndicator, StyleSheet} from 'react-native';
 import {Text} from '~/components/ui/text';
+import {APP_CONFIG} from '~/lib/appConfig';
 import {useFirebase} from '~/firbase';
 import {useSessionContext} from '~/providers/session/ctx';
 import { updateFcmToken } from '~/services/auth.service';
@@ -24,10 +25,8 @@ const LoadingScreen = () => {
   }, []);
   return (
     <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color="#024C9D" />
-      <Text style={styles.loadingText}>
-        Fetching school and user details...
-      </Text>
+      <ActivityIndicator size="large" color={APP_CONFIG.colors.accent} />
+      <Text style={styles.loadingText}>Fetching your details...</Text>
     </View>
   );
 };
@@ -41,7 +40,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#024C9D',
+    color: APP_CONFIG.colors.accent,
   },
   container: {
     flex: 1,

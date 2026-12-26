@@ -1,4 +1,8 @@
 const {hairlineWidth} = require('nativewind/theme');
+// Org ke brand colors — whitelabel/brand.json (CoachUniverse Builder likhta hai)
+const brand = require('./whitelabel/brand.json');
+// Redesign ke rang — brand.json ke primary + navBar se bane (whitelabel/palette.js)
+const {palette} = require('./whitelabel/palette.js');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -8,9 +12,24 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        main: '#07988C',
-        secondary: '#2E3343',
-        header: '#25232F',
+        // Redesign tokens
+        ink: palette.ink,
+        inkSoft: palette.inkSoft,
+        inkLine: palette.inkLine,
+        inkMuted: palette.inkMuted,
+        brandText: palette.primaryText,
+        brandSoft: palette.primarySoft,
+        highlight: palette.highlight,
+        canvas: palette.canvas,
+        tx: palette.text,
+        tx2: palette.body,
+        tx3: palette.muted,
+        tx4: palette.faint,
+        line: palette.line,
+        field: palette.field,
+        main: brand.colors.primary,
+        secondary: brand.colors.secondary || '#2E3343',
+        header: brand.colors.header || '#25232F',
         active: 'hsl(var(--active))',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -20,7 +39,7 @@ module.exports = {
         border2: '#DFDFDF',
         border3: '#DBDBDB',
         greyTxt: '#373737',
-        blue: '#0081F8',
+        blue: brand.colors.accent || brand.colors.primary,
         blue100: '#E9F7FF',
         placeHolder: '#8F8F8F',
         grey: '#646464',
@@ -88,7 +107,7 @@ module.exports = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        primary: '#07988C',
+        primary: brand.colors.primary,
       },
       borderWidth: {
         hairline: hairlineWidth(),
@@ -122,11 +141,13 @@ module.exports = {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
+      // Redesign: Plus Jakarta Sans (app/_layout.tsx me load hota hai)
       fontFamily: {
-        normal: ['Urbanist', 'sans-serif'],
-        semibold: ['UrbanistSemiBold', 'sans-serif'],
-        medium: ['UrbanistMedium', 'sans-serif'],
-        bold: ['UrbanistBold'],
+        normal: ['PlusJakartaSans_400Regular', 'sans-serif'],
+        medium: ['PlusJakartaSans_500Medium', 'sans-serif'],
+        semibold: ['PlusJakartaSans_600SemiBold', 'sans-serif'],
+        bold: ['PlusJakartaSans_700Bold', 'sans-serif'],
+        extrabold: ['PlusJakartaSans_800ExtraBold', 'sans-serif'],
       },
     },
   },

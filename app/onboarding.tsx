@@ -1,43 +1,23 @@
-import React, {useEffect, useRef, useState} from 'react';
-import {
-  ActivityIndicator,
-  Dimensions,
-  Keyboard,
-  KeyboardAvoidingView,
-  SafeAreaView,
-  TextInput,
-  TouchableOpacity,
-} from 'react-native';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
-import Carousel, {Pagination} from 'react-native-snap-carousel';
-import {Icon} from '~/components/navigation/TabBarIcon';
+import React, {useEffect, useState} from 'react';
+import {Keyboard, View} from 'react-native';
+import {LockKeyhole, Phone} from 'lucide-react-native';
 import {useRouter} from 'expo-router';
 import {showErrorToast} from '~/lib/Toast';
 import {useSessionContext} from '~/providers/session/ctx';
-import {Platform} from 'react-native';
 import {useLogin} from '~/services/auth.service';
+import {APP_CONFIG} from '~/lib/appConfig';
+import {openUrl} from '~/constants/helper';
+import {Button, T} from '~/components/ds';
+import {palette} from '~/lib/theme';
+import {AuthField, AuthFooter, AuthLayout, EyeToggle} from '~/components/auth/AuthKit';
 
 export default function OnboardingScreen() {
   const {isLoggedIn, loginComplete} = useSessionContext();
-  const windowWidth = Dimensions.get('window').width;
-  const [index, setIndex] = useState(0);
   const [username, setUsername] = useState<string>('');
   const [password, setpassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const sliderRef = useRef(null);
   const router = useRouter();
-
-  const onboardingData: any = [
-    {
-      image: 'intro1',
-      id: 1,
-    },
-    {
-      image: 'intro2',
-      id: 2,
-    },
-  ];
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -77,31 +57,6 @@ export default function OnboardingScreen() {
     },
   });
 
-  const renderItem = ({item, dataIndex}: any) => {
-    return (
-      <Box key={dataIndex} className="h-full">
-        <Icon
-          icon={item?.image}
-          style={{
-            width: windowWidth,
-            height: '85%',
-          }}
-          imgMode="contain"
-        />
-        {!keyboardHeight ? (
-          <Box className="mx-3">
-            <Text className="w-[90%] text-2xl font-extrabold">
-              {item?.title ?? 'BR Business App'}
-            </Text>
-            <Text className="mt-2 font-normal text-lg">
-              {item?.description ?? 'Brain Recoding'}
-            </Text>
-          </Box>
-        ) : null}
-      </Box>
-    );
-  };
-
   function handleOnOtp() {
     if (!username || !password) {
       showErrorToast('username password is mendatory');
@@ -112,108 +67,50 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: 'white'}}>
-      {/* <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{
-          bottom: 0,
-          width: '100%',
-          flex: 1,
-          backgroundColor: 'white',
-          flexDirection: 'row',
-        }}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0} // Adjust offset as needed
-      > */}
-      <Box className="flex-1 bg-white">
-        <Box className="flex-1 bg-white">
-          <Box className="flex-1 bg-white">
-            <Carousel
-              data={onboardingData}
-              renderItem={renderItem}
-              sliderWidth={windowWidth}
-              itemWidth={windowWidth}
-              ref={sliderRef}
-              onSnapToItem={index => {
-                setIndex(index);
-              }}
-              vertical={false}
-              autoplay={true}
-              autoplayDelay={1500}
-              autoplayInterval={4500}
-            />
-            {!keyboardHeight ? (
-              <Pagination
-                dotsLength={onboardingData.length}
-                activeDotIndex={index}
-                carouselRef={sliderRef}
-                inactiveDotOpacity={0.4}
-                inactiveDotScale={0.6}
-                tappableDots={true}
-                containerStyle={{
-                  paddingVertical: 0,
-                  marginTop: 5,
-                  height: 20,
-                }}
-              />
-            ) : null}
-          </Box>
-          <Box className="mx-3 mb-10 bg-white p-2">
-            <>
-              <Text className="font-medium text-xl">Let's get started</Text>
-              <Text className="text-md mt-3 font-normal">Username</Text>
-              <Box className="mt-1 flex-row items-center justify-between rounded-md border-[1px] border-border2 bg-white px-4 py-2">
-                <TextInput
-                  value={username}
-                  onChangeText={setUsername}
-                  className="w-[90%] py-1 font-normal"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="phone-pad"
-                  maxLength={10}
-                  placeholder="Enter Username... "
-                  placeholderTextColor={'#646464'}
-                  style={{fontFamily: 'Poppins', fontSize: 16}}
-                />
-                <Icon
-                  icon="phone"
-                  size={20}
-                  imgMode="contain"
-                  color="#4E5058"
-                />
-              </Box>
-              <Text className="text-md mt-3 font-normal">Password</Text>
-              <Box className="mt-1 flex-row items-center justify-between rounded-md border-[1px] border-border2 bg-white px-4 py-2">
-                <TextInput
-                  value={password}
-                  secureTextEntry={true}
-                  onChangeText={v => setpassword(v)}
-                  className="w-[90%] py-1 font-normal"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  maxLength={10}
-                  placeholder="Enter Password... "
-                  placeholderTextColor={'#646464'}
-                  style={{fontFamily: 'Poppins', fontSize: 16}}
-                />
-              </Box>
-              <TouchableOpacity
-                className="mt-4 flex-row items-center justify-center rounded-xl bg-main py-3"
-                onPress={handleOnOtp}>
-                {isPending ? (
-                  <ActivityIndicator color="white" />
-                ) : (
-                  <>
-                    <Text className="mr-4 font-semibold text-lg text-white">
-                      Login
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-            </>
-          </Box>
-        </Box>
-      </Box>
-      {/* </KeyboardAvoidingView> */}
-    </SafeAreaView>
+    <AuthLayout
+      headline={APP_CONFIG.name}
+      tagline={APP_CONFIG.companyName}
+      compactHero={!!keyboardHeight}>
+      <View style={{gap: 4}}>
+        <T variant="title">Let's get started</T>
+        <T style={{color: palette.muted}}>Sign in with your username and password.</T>
+      </View>
+
+      <AuthField
+        label="Username"
+        icon={Phone}
+        value={username}
+        onChangeText={setUsername}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="phone-pad"
+        maxLength={10}
+        placeholder="Enter username"
+        returnKeyType="next"
+      />
+
+      <AuthField
+        label="Password"
+        icon={LockKeyhole}
+        value={password}
+        secureTextEntry={!showPassword}
+        onChangeText={v => setpassword(v)}
+        autoCapitalize="none"
+        autoCorrect={false}
+        textContentType="password"
+        autoComplete="password"
+        placeholder="Enter password"
+        returnKeyType="done"
+        onSubmitEditing={handleOnOtp}
+        right={<EyeToggle hidden={!showPassword} onPress={() => setShowPassword(v => !v)} />}
+      />
+
+      <Button label="Login" variant="ink" loading={isPending} onPress={handleOnOtp} style={{height: 56, marginTop: 4}} />
+
+      <AuthFooter
+        onSupport={() => router.push('/support')}
+        onPrivacy={APP_CONFIG.privacyPolicyUrl ? () => openUrl(APP_CONFIG.privacyPolicyUrl) : undefined}
+      />
+    </AuthLayout>
   );
 }

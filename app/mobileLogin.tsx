@@ -1,21 +1,21 @@
 import React from 'react';
 import {Controller, useForm} from 'react-hook-form';
-import {
-  Image,
-  TextInput,
-  TouchableOpacity,
-  ImageBackground,
-  ActivityIndicator,
-} from 'react-native';
 import {yupResolver} from '@hookform/resolvers/yup';
-import {Icon, iconRegistry} from '~/components/navigation/TabBarIcon';
-import {Box} from '~/components/ui/box';
-import {Text} from '~/components/ui/text';
+import {ArrowRight, Phone} from 'lucide-react-native';
 import {RequestMobileNoSchema} from '~/constants/RequestMobileNoSchema';
 import {useRouter} from 'expo-router';
 import {useGetOtp} from '~/services';
-import {showErrorToast} from '~/lib/Toast';
+import {
+  showErrorToast,
+  isOrgInactiveError,
+  ORG_INACTIVE_MESSAGE,
+} from '~/lib/Toast';
 import Constants from 'expo-constants';
+import {APP_CONFIG} from '~/lib/appConfig';
+import {openUrl} from '~/constants/helper';
+import {palette} from '~/lib/theme';
+import {Button, Segmented} from '~/components/ds';
+import {AuthField, AuthFooter, AuthLayout} from '~/components/auth/AuthKit';
 interface ManifestExtra {
   appLogo: string;
 }
@@ -45,8 +45,12 @@ export default function MobileLogin() {
         });
       }
     },
-    onError: () => {
-      showErrorToast('FAILED TO SEND OTP');
+    onError: (e: any) => {
+      if (isOrgInactiveError(e?.message)) {
+        showErrorToast(ORG_INACTIVE_MESSAGE);
+      } else {
+        showErrorToast('FAILED TO SEND OTP');
+      }
     },
   });
 
@@ -56,63 +60,52 @@ export default function MobileLogin() {
   };
 
   return (
-    <ImageBackground
-      className="flex-1 px-4 pt-32"
-      source={iconRegistry.bgImg}
-      resizeMode="cover">
-      <Image
-        className="mb-10"
-        source={
-          appLogo ? {uri: appLogo} : require('../assets/images/sl-splash.png')
-        }
-        style={{height: 130, width: '100%'}}
-        resizeMode="stretch"
+    <AuthLayout
+      headline="Enter your mobile number to get OTP"
+      tagline={`We'll send a one-time code to verify it's you.`}
+      logo={appLogo ? {uri: appLogo} : undefined}>
+      <Segmented<'mobile' | 'username'>
+        options={[
+          {label: 'Mobile OTP', value: 'mobile'},
+          {label: 'Username', value: 'username'},
+        ]}
+        value="mobile"
+        onChange={v => {
+          if (v === 'username') router.navigate('/login');
+        }}
       />
-      <Text className="font-cBold text-2xl">
-        Enter Your mobile number to get OTP
-      </Text>
-      <Box className="mt-5 flex-row items-center justify-between rounded-md border-[1px] border-border1 bg-white p-3">
-        <Controller
-          control={control}
-          render={({field: {onChange, value}}) => (
-            <TextInput
-              value={value}
-              onChangeText={onChange}
-              className="w-[90%] font-normal"
-              maxLength={10}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="number-pad"
-              placeholder="Enter your mobile number"
-              placeholderTextColor={'#666476'}
-              style={{fontFamily: 'PoppinsMedium'}}
-            />
-          )}
-          name="mobileNo"
-        />
-        <Icon icon="phone" size={20} imgMode="contain" color="#666476" />
-      </Box>
-      {errors?.mobileNo?.message && (
-        <Text className="p-4 text-sm font-medium color-red">
-          {errors?.mobileNo?.message}
-        </Text>
-      )}
-      <TouchableOpacity
-        className="mt-10 items-center justify-between"
-        onPress={() => router.navigate('/login')}>
-        <Text className="text-[14px] font-medium text-blue">
-          or Login with username
-        </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        className="absolute bottom-2 left-4 h-12 w-full items-center justify-center rounded-full bg-blue"
-        onPress={handleSubmit(getOtp)}>
-        {isPending ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text className="text-lg font-semibold text-white">Get OTP</Text>
+      <Controller
+        control={control}
+        render={({field: {onChange, onBlur, value}}) => (
+          <AuthField
+            label="Mobile number"
+            prefix="+91"
+            value={value}
+            onChangeText={onChange}
+            onBlur={onBlur}
+            maxLength={10}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="number-pad"
+            placeholder="98765 43210"
+            right={<Phone size={20} color={palette.muted} />}
+            error={(errors?.mobileNo?.message as string) || null}
+          />
         )}
-      </TouchableOpacity>
-    </ImageBackground>
+        name="mobileNo"
+      />
+      <Button
+        label="Get OTP"
+        variant="ink"
+        icon={ArrowRight}
+        loading={isPending}
+        onPress={handleSubmit(getOtp)}
+        style={{height: 56, flexDirection: 'row-reverse'}}
+      />
+      <AuthFooter
+        onSupport={() => router.push('/support')}
+        onPrivacy={APP_CONFIG.privacyPolicyUrl ? () => openUrl(APP_CONFIG.privacyPolicyUrl) : undefined}
+      />
+    </AuthLayout>
   );
 }
