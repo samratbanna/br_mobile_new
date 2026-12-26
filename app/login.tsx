@@ -116,7 +116,7 @@ export default function LoginScreen() {
   };
 
   function handleForgetPassword() {
-    router.push({pathname: '/change-username', params: {type: 'password'}});
+    router.push({pathname: '/forgot-password', params: {username: getValues('username')}});
   }
 
   return (

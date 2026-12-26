@@ -10,6 +10,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   TextInput,
   TextInputProps,
   View,
@@ -117,6 +118,77 @@ export function EyeToggle({hidden, onPress}: {hidden: boolean; onPress: () => vo
       style={{width: 32, height: 44, alignItems: 'center', justifyContent: 'center'}}>
       {hidden ? <EyeOff size={20} color={palette.muted} /> : <Eye size={20} color={palette.muted} />}
     </Pressable>
+  );
+}
+
+export const OTP_LENGTH = 6;
+
+/**
+ * OTP ke 6 box. Dikhte 6 hain par input ek hi hai (upar, transparent) — isliye
+ * email se copy kiya code paste aur keyboard ka autofill dono chalte hain.
+ */
+export function OtpInput({
+  value,
+  onChange,
+  onComplete,
+  invalid,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+  /** chhatha digit aate hi */
+  onComplete?: (code: string) => void;
+  invalid?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const activeIndex = Math.min(value.length, OTP_LENGTH - 1);
+  return (
+    <View>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{flexDirection: 'row', gap: 8}}>
+        {Array.from({length: OTP_LENGTH}, (_, i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              height: 60,
+              borderRadius: radius.md,
+              borderWidth: 1.5,
+              borderColor: invalid
+                ? tones.danger.fg
+                : focused && i === activeIndex
+                  ? palette.primary
+                  : palette.border,
+              backgroundColor: FIELD_BG,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <T style={{fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 30, color: palette.text}}>
+              {value[i] ?? ''}
+            </T>
+          </View>
+        ))}
+      </View>
+      <TextInput
+        accessibilityLabel={`${OTP_LENGTH} digit code`}
+        value={value}
+        onChangeText={text => {
+          const code = text.replace(/\D/g, '').slice(0, OTP_LENGTH);
+          onChange(code);
+          if (code.length === OTP_LENGTH && value.length !== OTP_LENGTH) onComplete?.(code);
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        autoFocus
+        caretHidden
+        keyboardType="number-pad"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+        // 0 pe iOS touch hi nahi leta
+        style={[StyleSheet.absoluteFill, {opacity: 0.02}]}
+      />
+    </View>
   );
 }
 

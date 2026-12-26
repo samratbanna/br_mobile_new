@@ -24,6 +24,81 @@ export const useLogin = (config: MutationOptions) => {
   });
 };
 
+export interface ForgotPasswordError {
+  message: string;
+  /** backend ka code — OTP_EXPIRED, RESET_EXPIRED, NO_EMAIL … */
+  code?: string;
+}
+
+const postForgotPassword = async <R>(uri: string, body: object): Promise<R> => {
+  const res: any = await apiClient.post(uri, body);
+  if (res.ok) {
+    return res.data;
+  }
+  const offline = res.problem === 'NETWORK_ERROR' || res.problem === 'TIMEOUT_ERROR';
+  const error: ForgotPasswordError = {
+    message:
+      res.data?.message ||
+      (offline
+        ? "Couldn't reach the server. Check your internet and try again."
+        : 'Something went wrong. Please try again.'),
+    code: res.data?.code,
+  };
+  throw error;
+};
+
+/**
+ * Forgot password — admin panel wali hi API. OTP account ki email pe jaata hai
+ * (SMS / WhatsApp pe nahi). Kadam: OTP → verify (resetToken) → naya password.
+ */
+export const useForgotPasswordOtp = (
+  config: MutationOptions<
+    {
+      verificationToken: string;
+      sentTo?: {email?: string};
+      resendAfter?: number;
+      expiresInMinutes?: number;
+    },
+    ForgotPasswordError,
+    {identifier: string}
+  >,
+) =>
+  useMutation({
+    mutationKey: [URIS.FORGOT_PASSWORD_OTP],
+    mutationFn: payload =>
+      postForgotPassword(
+        URIS.FORGOT_PASSWORD_OTP,
+        APP_CONFIG.orgSlug ? {...payload, orgSlug: APP_CONFIG.orgSlug} : payload,
+      ),
+    ...config,
+  });
+
+export const useForgotPasswordVerify = (
+  config: MutationOptions<
+    {resetToken: string},
+    ForgotPasswordError,
+    {verificationToken: string; otp: string}
+  >,
+) =>
+  useMutation({
+    mutationKey: [URIS.FORGOT_PASSWORD_VERIFY],
+    mutationFn: payload => postForgotPassword(URIS.FORGOT_PASSWORD_VERIFY, payload),
+    ...config,
+  });
+
+export const useForgotPasswordReset = (
+  config: MutationOptions<
+    {success: boolean; username?: string},
+    ForgotPasswordError,
+    {resetToken: string; newPassword: string}
+  >,
+) =>
+  useMutation({
+    mutationKey: [URIS.FORGOT_PASSWORD_RESET],
+    mutationFn: payload => postForgotPassword(URIS.FORGOT_PASSWORD_RESET, payload),
+    ...config,
+  });
+
 export const useLogout = (config: MutationOptions) => {
   return useMutation({
     mutationKey: ['logout'],
