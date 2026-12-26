@@ -3,7 +3,7 @@ import {getAllTasks} from '~/services/task.service';
 import {useSessionContext} from '~/providers/session/ctx';
 
 /**
- * Task ka UI (tab, Home shortcut, texts) dikhana hai ya nahi — sab yahin se.
+ * Task ka UI (tab, texts) dikhana hai ya nahi — sab yahin se.
  *
  * `count`     user ke saare tasks (har status); load hone tak undefined
  * `showTasks` count 0 ho ya abhi load ho raha ho to false. Count aa hi na paye

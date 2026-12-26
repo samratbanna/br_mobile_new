@@ -83,7 +83,9 @@ export default function ReferralWallet() {
     );
   }
 
-  if (wallet.data && wallet.data.enabled === false) {
+  // Home menu se sab khol sakte hain — add-on band (403) / referral nahi (404) ho to ₹0 wala wallet na dikhe
+  const walletOff = [403, 404].includes((wallet.error as any)?.status);
+  if (walletOff || wallet.data?.enabled === false) {
     return (
       <Screen header={<InkHeader title="Wallet" onBack={back} />}>
         <EmptyState icon={WalletIcon} title="No wallet yet" subtitle="Ask your admin to add you as a referral partner." />

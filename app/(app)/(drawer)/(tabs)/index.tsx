@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Pressable, RefreshControl, View} from 'react-native';
-import {useRouter} from 'expo-router';
+import {useFocusEffect, useRouter} from 'expo-router';
 import {useQueryClient} from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import {Bell} from 'lucide-react-native';
@@ -15,6 +15,7 @@ import {
 import {ReferralHomeCard} from '~/components/referral/ReferralHomeCard';
 import {Avatar, GlassButton, InkHeader, Screen, T} from '~/components/ds';
 import {useFirebase} from '~/firbase';
+import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 import {palette} from '~/lib/theme';
 import {useSessionContext} from '~/providers/session/ctx';
 import {updateFcmToken} from '~/services/auth.service';
@@ -29,6 +30,10 @@ export default function HomeScreen() {
   const [period, setPeriod] = useState<Period>('total');
   const [refreshing, setRefreshing] = useState(false);
   const {stats, team} = useDashboardStats();
+  const {refresh: refreshTaskCount} = useTaskVisibility();
+
+  // Home pe aate hi count naya — naya task mile to Tasks tab dikhne lage
+  useFocusEffect(refreshTaskCount);
 
   const {mutate} = updateFcmToken({onSuccess: () => {}, onError: () => {}});
   const [fcmToken]: any = useFirebase();
