@@ -10,6 +10,7 @@ import {
   Notification,
 } from '~/services/notification.service';
 import {useSessionContext} from '~/providers/session/ctx';
+import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 import {NotificationLoader} from '../loader/notificationLoader';
 import {getTimeDifference} from '~/lib/constants';
 import {Press, EmptyState, IconTile, InkHeader, T} from '~/components/ds';
@@ -26,6 +27,7 @@ type Row =
 export default function NotificationScreen() {
   const router = useRouter();
   const {user} = useSessionContext();
+  const {showTasks} = useTaskVisibility();
 
   const {data, isLoading, isFetchingNextPage, fetchNextPage, hasNextPage} =
     getAllNotifications({limit: 10, staffId: user?._id});
@@ -86,7 +88,7 @@ export default function NotificationScreen() {
             <EmptyState
               icon={Bell}
               title="No notifications"
-              subtitle="Updates about your tasks and leads will appear here."
+              subtitle={`Updates about your ${showTasks ? 'tasks and leads' : 'leads'} will appear here.`}
             />
           )}
           ListFooterComponent={

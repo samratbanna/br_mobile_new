@@ -36,10 +36,11 @@ import {
   Type,
   UserRound,
   Users,
+  Video,
   X,
 } from 'lucide-react-native';
 import {findIndex, size} from 'lodash';
-import {Linking, Pressable, Text, TextInput, TextStyle, View} from 'react-native';
+import {ActivityIndicator, Linking, Pressable, Share, Text, TextInput, TextStyle, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   getFollowUps,
@@ -49,6 +50,9 @@ import {
   getAllDemoList,
   addCallLog,
   addDemo,
+  AddDemoParams,
+  fetchMeetingStartUrl,
+  getMeetingZoomStatus,
 } from '~/services/lead.service';
 import moment from 'moment';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
@@ -229,7 +233,7 @@ export const leadFieldIcon: Record<string, LucideIcon> = {
   referralBy: Share2,
 };
 
-type DetailTab = 'details' | 'followup' | 'demo' | 'calls';
+type DetailTab = 'details' | 'followup' | 'meeting' | 'demo' | 'calls';
 
 const QuickAction = ({
   icon: Icon,
@@ -454,9 +458,11 @@ export const LeadDetailView = ({
   phoneNumber,
   whatsAppNumber,
   followups,
+  meetingList,
   demoList,
   callLogs,
   onAddFollowup,
+  onAddMeeting,
   onAddDemo,
   onAddCallLog,
   onViewAllDetails,
@@ -470,9 +476,11 @@ export const LeadDetailView = ({
   phoneNumber?: string;
   whatsAppNumber?: string;
   followups: Followups[];
+  meetingList: LeadDemo[];
   demoList: LeadDemo[];
   callLogs: Followups[];
   onAddFollowup: () => void;
+  onAddMeeting: () => void;
   onAddDemo: () => void;
   onAddCallLog: () => void;
   onViewAllDetails?: () => void;
@@ -525,9 +533,11 @@ export const LeadDetailView = ({
     <View style={{flex: 1, backgroundColor: palette.canvas}}>
       <Screen scroll header={header} bottomInset={100} contentStyle={{paddingTop: 16}}>
         <Segmented<DetailTab>
+          fit
           options={[
             {label: 'Details', value: 'details'},
             {label: 'Follow-ups', value: 'followup'},
+            {label: 'Meetings', value: 'meeting'},
             {label: 'Demos', value: 'demo'},
             {label: 'Calls', value: 'calls'},
           ]}
@@ -558,10 +568,16 @@ export const LeadDetailView = ({
             <FollowUpList followups={followups || []} />
           </>
         ) : null}
+        {tab === 'meeting' ? (
+          <>
+            <SectionHeader title="Meeting List" action="Add Meeting" onAction={onAddMeeting} />
+            <MeetingList meetings={meetingList || []} />
+          </>
+        ) : null}
         {tab === 'demo' ? (
           <>
             <SectionHeader title="Demo List" action="Add Demo" onAction={onAddDemo} />
-            <DemoList demoList={demoList || []} />
+            <MeetingList meetings={demoList || []} isDemo />
           </>
         ) : null}
         {tab === 'calls' ? (
@@ -609,6 +625,9 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
   const [demoVisible, setDemoVisible] = useState(false);
   const toggleDemoVisible = () => setDemoVisible(!demoVisible);
   //
+  const [meetingVisible, setMeetingVisible] = useState(false);
+  const toggleMeetingVisible = () => setMeetingVisible(!meetingVisible);
+  //
   const [callLogVisible, setcallLogVisible] = useState(false);
   const togglecallLogVisible = () => setcallLogVisible(!callLogVisible);
   //
@@ -632,6 +651,9 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
   const {data: demoList, refetch: refetchDemoList} = getAllDemoList({
     leadId: lead?._id,
     isDemo: true,
+  });
+  const {data: meetingList, refetch: refetchMeetingList} = getAllDemoList({
+    leadId: lead?._id,
   });
 
   const {mutate: udpateLeadStatus, isPending} = updateLead({
@@ -695,9 +717,11 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
       phoneNumber={lead?.contact || lead?.whatsAppNumber || undefined}
       whatsAppNumber={lead?.whatsAppNumber || lead?.contact || undefined}
       followups={followups || []}
+      meetingList={meetingList || []}
       demoList={demoList || []}
       callLogs={callLogList || []}
       onAddFollowup={toggleVisible}
+      onAddMeeting={toggleMeetingVisible}
       onAddDemo={toggleDemoVisible}
       onAddCallLog={togglecallLogVisible}
       onViewAllDetails={
@@ -714,13 +738,20 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
           udpateLeadStatus={udpateLeadStatus}
         />
       </LeadSheet>
+      <LeadSheet isVisible={meetingVisible} onClose={toggleMeetingVisible}>
+        <AddMeetingModal
+          toggleVisible={toggleMeetingVisible}
+          lead={lead}
+          refetch={refetchMeetingList}
+          udpateLeadStatus={udpateLeadStatus}
+        />
+      </LeadSheet>
       <LeadSheet isVisible={demoVisible} onClose={toggleDemoVisible}>
-        <AddDemoModal
+        <AddMeetingModal
+          isDemo
           toggleVisible={toggleDemoVisible}
-          setIsVisible={setDemoVisible}
           lead={lead}
           refetch={refetchDemoList}
-          updateLeadPending={isPending}
           udpateLeadStatus={udpateLeadStatus}
         />
       </LeadSheet>
@@ -811,23 +842,85 @@ export const FollowUpList = ({followups}: {followups: Followups[]}) => {
   );
 };
 
-export const DemoList = ({demoList}: {demoList: LeadDemo[]}) => {
+/** Din `dateTime` me, ghadi `time` me ("15:30", purani entries me "03:30 pm") */
+const meetingWhen = (item: LeadDemo) => {
+  const clock = moment(item?.time, ['HH:mm', 'hh:mm a'], true);
+  return [
+    item?.dateTime ? moment(item.dateTime).format('DD MMM, YYYY') : '',
+    clock.isValid() ? clock.format('hh:mm a') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+const shareMeeting = (item: LeadDemo) =>
+  Share.share({
+    message: [item?.title || (item?.isDemo ? 'Demo' : 'Meeting'), meetingWhen(item), `Join: ${item?.url}`]
+      .filter(Boolean)
+      .join('\n'),
+  }).catch(() => {});
+
+const openMeetingUrl = (url: string) =>
+  Linking.openURL(url).catch(() => showErrorToast('Could not open the meeting link'));
+
+const MeetingItem = ({item}: {item: LeadDemo}) => {
+  const [starting, setStarting] = useState(false);
+  const isZoom = !!item?.zoom?.meetingId;
+  const isOffline = item?.meetingtype === 'OFFLINE';
+
+  const startAsHost = async () => {
+    setStarting(true);
+    try {
+      await openMeetingUrl(await fetchMeetingStartUrl(item._id));
+    } catch (e: any) {
+      showErrorToast(e?.message || 'Could not start the meeting');
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  return (
+    <ActivityItem
+      icon={item?.isDemo ? Presentation : isOffline ? Handshake : Video}
+      tone={item?.isDemo ? 'warn' : 'info'}
+      createdAt={item?.createdAt}>
+      <T variant="label">{item?.title || (item?.isDemo ? 'Demo' : 'Meeting')}</T>
+      <T variant="caption" style={{marginTop: 3, color: palette.body}}>
+        {[meetingWhen(item), isZoom && item?.durationMin ? `${item.durationMin} min` : ''].filter(Boolean).join(' · ')}
+      </T>
+      {isZoom || isOffline ? (
+        <Pill label={isZoom ? 'Zoom' : 'Offline'} tone={isZoom ? 'info' : 'neutral'} style={{marginTop: 8}} />
+      ) : null}
+      {item?.remark ? (
+        <T variant="caption" style={{marginTop: 8}}>
+          {item.remark}
+        </T>
+      ) : null}
+      {item?.url ? (
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12}}>
+          {isZoom ? <Button label="Start as host" size="sm" onPress={startAsHost} loading={starting} /> : null}
+          <Button label="Join" size="sm" variant="soft" icon={Video} onPress={() => openMeetingUrl(item.url)} />
+          <Button label="Share" size="sm" variant="outline" icon={Share2} onPress={() => shareMeeting(item)} />
+        </View>
+      ) : null}
+    </ActivityItem>
+  );
+};
+
+/** Lead ki meetings (ya demos) — sabse nayi upar */
+export const MeetingList = ({meetings, isDemo}: {meetings: LeadDemo[]; isDemo?: boolean}) => {
+  const sorted = [...(meetings || [])].sort(
+    (a, b) => moment(b?.dateTime || b?.createdAt).valueOf() - moment(a?.dateTime || a?.createdAt).valueOf(),
+  );
   return (
     <View style={{gap: 12}}>
-      {demoList && size(demoList) > 0 ? (
-        demoList.map((item: any) => {
-          return (
-            <ActivityItem key={item?._id} icon={Presentation} tone="warn" createdAt={item?.createdAt}>
-              <T variant="caption">Title</T>
-              <T variant="label" style={{marginTop: 2}}>
-                {item?.title || '—'}
-              </T>
-              {item?.dateTime ? <NextDate value={item?.dateTime} /> : null}
-            </ActivityItem>
-          );
-        })
+      {size(sorted) > 0 ? (
+        sorted.map(item => <MeetingItem key={item?._id} item={item} />)
       ) : (
-        <EmptyState title="No Demo Scheduled" icon={Presentation} />
+        <EmptyState
+          title={isDemo ? 'No Demo Scheduled' : 'No Meeting Scheduled'}
+          icon={isDemo ? Presentation : Handshake}
+        />
       )}
     </View>
   );
@@ -1029,92 +1122,278 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
   );
 };
 
-export const AddDemoModal = ({toggleVisible, udpateLeadStatus, refetch, lead}: any) => {
+/** Meeting jodne pe lead in stages se "Meeting Scheduled" me aati hai; aage wali stage peeche nahi jaati */
+const BEFORE_MEETING: string[] = [
+  LeadStatus.PENDING,
+  LeadStatus.RINGING,
+  LeadStatus.FOLLOWUP,
+  LeadStatus.IN_PROCESS,
+];
+
+const MEETING_DURATIONS = [15, 30, 45, 60, 90];
+
+/** Ek line me chhote options (type, duration) */
+const OptionRow = <V extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
+  options: {label: string; value: V}[];
+  value: V;
+  onChange: (v: V) => void;
+}) => (
+  <View accessibilityRole="radiogroup" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+    {options.map(o => {
+      const on = o.value === value;
+      return (
+        <Press
+          key={String(o.value)}
+          accessibilityRole="radio"
+          accessibilityState={{checked: on}}
+          onPress={() => onChange(o.value)}
+          style={{
+            height: 44,
+            paddingHorizontal: 14,
+            borderRadius: 13,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: on ? palette.ink : palette.field,
+          }}>
+          <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>{o.label}</Text>
+        </Press>
+      );
+    })}
+  </View>
+);
+
+const TextAction = ({label, onPress}: {label: string; onPress: () => void}) => (
+  <Press accessibilityRole="button" onPress={onPress} hitSlop={10} style={{alignSelf: 'flex-start', marginTop: 10}}>
+    <T variant="caption" color={palette.primaryText} style={{fontFamily: fonts.bold, fontSize: 13}}>
+      {label}
+    </T>
+  </Press>
+);
+
+/**
+ * Lead ka "Add Meeting" / "Add Demo". Org ka Zoom juda hai to link apne aap
+ * banta hai (chaho to apna link bhi), nahi juda to link daalne ka box.
+ */
+export const AddMeetingModal = ({
+  isDemo = false,
+  toggleVisible,
+  udpateLeadStatus,
+  refetch,
+  lead,
+}: {
+  isDemo?: boolean;
+  toggleVisible: () => void;
+  udpateLeadStatus: (payload: any) => void;
+  refetch: () => void;
+  lead: any;
+}) => {
   const {user} = useSessionContext();
-  const [isChecked, setIsChecked] = React.useState(false);
+  const label = isDemo ? 'Demo' : 'Meeting';
   const [showPicker, setShowPicker] = React.useState(false);
-  const [date, setDate] = React.useState<any>();
+  const [date, setDate] = React.useState<moment.Moment>();
   const [note, setNote] = React.useState<string>('');
   const [title, setTitle] = React.useState<string>('');
   const [link, setLink] = React.useState<string>('');
+  const [type, setType] = React.useState<'ONLINE' | 'OFFLINE'>('ONLINE');
+  const [duration, setDuration] = React.useState<number>(30);
+  const [ownLink, setOwnLink] = React.useState(false);
+  const [created, setCreated] = React.useState<LeadDemo>();
+
+  // status na mile to link daalne wala form hi — meeting add karna na ruke
+  const {data: zoomStatus, isLoading: zoomLoading} = getMeetingZoomStatus();
+  const isOnline = type === 'ONLINE';
+  const autoZoom = isOnline && !!zoomStatus?.connected && !ownLink;
 
   const {mutate, isPending} = addDemo({
-    onSuccess: (response: any) => {
-      showSuccessToast('Followup added successfully');
-      if (lead?.status === 'PENDING')
-        udpateLeadStatus({id: lead?._id, status: 'DEMO_SCHEDULED'});
-      toggleVisible();
+    onSuccess: (response: LeadDemo) => {
+      showSuccessToast(`${label} added successfully`);
+      if (isDemo) {
+        if (lead?.status === LeadStatus.PENDING)
+          udpateLeadStatus({id: lead?._id, status: LeadStatus.DEMO_SCHEDULED});
+      } else if (BEFORE_MEETING.includes(lead?.status)) {
+        udpateLeadStatus({id: lead?._id, status: LeadStatus.MEETING_SCHEDULED});
+      }
       refetch();
+      // Zoom ka link abhi bana hai — yahin se lead ko bhej sake
+      if (response?.zoom?.meetingId) setCreated(response);
+      else toggleVisible();
     },
-    onError: (error: Error) => {},
+    onError: (error: any) => showErrorToast(error?.data?.message || `Could not add the ${label.toLowerCase()}`),
   });
-  console.log('date', date);
 
-  const handleDateChange = (data: any) => {
+  const handleDateChange = (data: Date) => {
     setDate(moment(data));
     setShowPicker(false);
   };
 
   const _onSubmit = () => {
-    if (title && link && date) {
-      let params: any = {
-        leadId: lead?._id,
-        remark: note,
-        title,
-        url: link,
-        meetingtype: 'ONLINE',
-        isDemo: true,
-        assignedTo: user?._id,
-        staffId: user?._id,
-        dateTime: date?.format('YYYY-MM-DD'),
-        time: date?.format('hh:mm a'),
-      };
-      mutate(params);
-    } else {
-      showErrorToast('All fields are mendatory');
-    }
+    const url = link.trim();
+    if (!title.trim()) return showErrorToast('Please enter a title');
+    if (!date) return showErrorToast('Please select date and time');
+    if (isOnline && !autoZoom && !/^https?:\/\/\S+$/i.test(url))
+      return showErrorToast(url ? 'The link must start with https://' : `Please enter the ${label.toLowerCase()} link`);
+    const params: AddDemoParams = {
+      leadId: lead?._id,
+      remark: note.trim(),
+      title: title.trim(),
+      meetingtype: type,
+      isDemo,
+      staffId: user?._id,
+      dateTime: date.format('YYYY-MM-DD'),
+      time: date.format('HH:mm'),
+      ...(autoZoom ? {meetingSource: 'ZOOM', durationMin: duration} : {}),
+      ...(isOnline && !autoZoom ? {meetingSource: 'MANUAL', url} : {}),
+    };
+    mutate(params);
   };
+
+  if (created) {
+    return (
+      <SheetCard title="Zoom meeting created" onClose={toggleVisible}>
+        <T style={{marginTop: 6, color: palette.muted}}>{meetingWhen(created)}</T>
+        <View style={{marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: palette.field}}>
+          <Text selectable style={{fontFamily: fonts.medium, fontSize: 13, color: palette.text}}>
+            {created.url}
+          </Text>
+        </View>
+        <Button
+          label="Share link with lead"
+          icon={Share2}
+          onPress={() => shareMeeting(created)}
+          style={{marginTop: 20}}
+        />
+        <Button label="Done" variant="outline" onPress={toggleVisible} style={{marginTop: 10}} />
+      </SheetCard>
+    );
+  }
+
   return (
-    <SheetCard title="Add Demo" onClose={toggleVisible}>
-      <FieldLabel>Title</FieldLabel>
-      <View style={{justifyContent: 'center'}}>
-        <TextInput
-          style={[fieldStyle, {paddingLeft: 42}]}
-          multiline
-          placeholder="Enter Title"
-          placeholderTextColor={palette.faint}
-          value={title}
-          onChangeText={setTitle}
-        />
-        <View pointerEvents="none" style={{position: 'absolute', left: 14, top: 14}}>
-          <Type size={18} color={palette.muted} />
+    <SheetCard title={`Add ${label}`} onClose={toggleVisible} maxHeight="88%">
+      <ScrollView
+        style={{flexGrow: 0, flexShrink: 1}}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        <FieldLabel>Title</FieldLabel>
+        <View style={{justifyContent: 'center'}}>
+          <TextInput
+            style={[fieldStyle, {paddingLeft: 42}]}
+            multiline
+            placeholder="Enter Title"
+            placeholderTextColor={palette.faint}
+            value={title}
+            onChangeText={setTitle}
+          />
+          <View pointerEvents="none" style={{position: 'absolute', left: 14, top: 14}}>
+            <Type size={18} color={palette.muted} />
+          </View>
         </View>
-      </View>
-      <FieldLabel>Demo link</FieldLabel>
-      <View style={{justifyContent: 'center'}}>
-        <TextInput
-          style={[fieldStyle, {paddingLeft: 42}]}
-          multiline
-          autoCapitalize="none"
-          placeholder="Enter Demo Link"
-          placeholderTextColor={palette.faint}
-          value={link}
-          onChangeText={setLink}
+
+        {isDemo ? null : (
+          <>
+            <FieldLabel>Meeting type</FieldLabel>
+            <OptionRow
+              options={[
+                {label: 'Online', value: 'ONLINE'},
+                {label: 'Offline', value: 'OFFLINE'},
+              ]}
+              value={type}
+              onChange={setType}
+            />
+          </>
+        )}
+
+        <FieldLabel>Date & time</FieldLabel>
+        <DateField
+          value={date ? date.format('DD MMM, YYYY hh:mm a') : undefined}
+          onPress={() => setShowPicker(true)}
         />
-        <View pointerEvents="none" style={{position: 'absolute', left: 14, top: 14}}>
-          <Link size={18} color={palette.muted} />
-        </View>
-      </View>
-      <FieldLabel>Date & time</FieldLabel>
-      <DateField
-        value={date ? date.format('DD MMM, YYYY hh:mm a') : undefined}
-        onPress={() => setShowPicker(true)}
+
+        {isOnline && zoomLoading ? (
+          <ActivityIndicator color={palette.primary} style={{marginTop: 20}} />
+        ) : null}
+
+        {isOnline && !zoomLoading && autoZoom ? (
+          <>
+            <FieldLabel>Duration</FieldLabel>
+            <OptionRow
+              options={MEETING_DURATIONS.map(d => ({label: `${d} min`, value: d}))}
+              value={duration}
+              onChange={setDuration}
+            />
+            <View
+              style={{
+                marginTop: 16,
+                padding: 14,
+                borderRadius: 16,
+                flexDirection: 'row',
+                gap: 12,
+                backgroundColor: palette.primarySoft,
+              }}>
+              <Video size={20} color={palette.primaryText} />
+              <View style={{flex: 1, minWidth: 0}}>
+                <T variant="label">Zoom link is created automatically</T>
+                <T variant="caption" style={{marginTop: 2}}>
+                  {`You get the link as soon as you save.${
+                    zoomStatus?.plan === 'BASIC' ? ' Free Zoom plan: meetings stop at 40 minutes.' : ''
+                  }`}
+                </T>
+                <TextAction label="Use my own link" onPress={() => setOwnLink(true)} />
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {isOnline && !zoomLoading && !autoZoom ? (
+          <>
+            <FieldLabel>{`${label} link`}</FieldLabel>
+            <View style={{justifyContent: 'center'}}>
+              <TextInput
+                style={[fieldStyle, {paddingLeft: 42}]}
+                multiline
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                placeholder="Paste the Zoom or Google Meet link"
+                placeholderTextColor={palette.faint}
+                value={link}
+                onChangeText={setLink}
+              />
+              <View pointerEvents="none" style={{position: 'absolute', left: 14, top: 14}}>
+                <Link size={18} color={palette.muted} />
+              </View>
+            </View>
+            {zoomStatus?.connected ? (
+              <TextAction label="Create Zoom link automatically" onPress={() => setOwnLink(false)} />
+            ) : null}
+          </>
+        ) : null}
+
+        <FieldLabel>Remark</FieldLabel>
+        <TextInput
+          style={[fieldStyle, {height: 80}]}
+          multiline
+          placeholder="Enter remark"
+          placeholderTextColor={palette.faint}
+          value={note}
+          onChangeText={setNote}
+        />
+      </ScrollView>
+      <Button
+        label={`Add ${label}`}
+        onPress={_onSubmit}
+        loading={isPending}
+        disabled={isOnline && zoomLoading}
+        style={{marginTop: 20}}
       />
-      <Button label="Add Demo" onPress={_onSubmit} loading={isPending} style={{marginTop: 20}} />
 
       <DateTimePickerModal
         isVisible={showPicker}
         mode="datetime"
+        minimumDate={autoZoom ? new Date() : undefined}
         onConfirm={handleDateChange}
         onCancel={() => setShowPicker(false)}
       />

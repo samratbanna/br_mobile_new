@@ -5,6 +5,7 @@ import {useFocusEffect, useRouter} from 'expo-router';
 import {CalendarDays, ClipboardCheck, GraduationCap} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {getDashboardData, getTeamDashboardData} from '~/services';
+import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 import {LeadStatus} from '~/lib/constants';
 import {formatINR, palette, tones} from '~/lib/theme';
 import {Press, Card, Donut, IconTile, LegendRow, Pill, Segmented, SectionHeader, Stat, T} from '~/components/ds';
@@ -139,11 +140,18 @@ export function DashboardStatsCard({stats, period}: {stats: ReturnType<typeof us
   );
 }
 
-/** Leads yahan nahi — wo sirf Leads tab me */
+/** Leads yahan nahi — wo sirf Leads tab me. Tasks tabhi jab koi task ho */
 export function QuickActions() {
   const router = useRouter();
+  const {showTasks, refresh} = useTaskVisibility();
+
+  // Home pe aate hi count naya — naya task mile to tab bhi dikhne lage
+  useFocusEffect(refresh);
+
   const items = [
-    {label: 'Tasks', icon: ClipboardCheck, tone: 'info' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/task')},
+    ...(showTasks
+      ? [{label: 'Tasks', icon: ClipboardCheck, tone: 'info' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/task')}]
+      : []),
     {label: 'Meetings', icon: CalendarDays, tone: 'warn' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/meeting')},
     {label: 'Learn', icon: GraduationCap, tone: 'pink' as const, go: () => router.navigate('/(app)/(drawer)/(tabs)/videos')},
   ];

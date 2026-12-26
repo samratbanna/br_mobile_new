@@ -13,9 +13,11 @@ import {
 import {fonts, palette, shadows} from '~/lib/theme';
 
 import {Press} from '~/components/ds';
+import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 /**
  * Redesign: floating tab bar. Active tab = dark pill + label, baaki sirf icon.
  * Profile tab bar me nahi dikhta (Home header ke avatar se khulta hai).
+ * Tasks tab tabhi dikhta hai jab user ke paas koi task ho.
  */
 const TAB_ICONS: Record<string, LucideIcon> = {
   index: House,
@@ -26,7 +28,8 @@ const TAB_ICONS: Record<string, LucideIcon> = {
 };
 
 function FloatingTabBar({state, descriptors, navigation}: BottomTabBarProps) {
-  const visible = state.routes.filter(r => TAB_ICONS[r.name]);
+  const {showTasks} = useTaskVisibility();
+  const visible = state.routes.filter(r => TAB_ICONS[r.name] && (r.name !== 'task' || showTasks));
   // Profile (hidden) khula ho to bhi bar dikhe, bas koi tab active na ho
   const activeKey = state.routes[state.index]?.key;
 
