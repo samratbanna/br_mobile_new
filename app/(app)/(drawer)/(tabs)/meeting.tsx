@@ -22,28 +22,38 @@ const startOf = (item: any) => {
 /** Same rule as the backend: 60 minutes if no length is saved, plus 15 in case it runs late */
 const DEFAULT_DURATION_MIN = 60;
 const EXTRA_MIN = 15;
+/** "Join now" shows from this many minutes before the start */
+const JOIN_EARLY_MIN = 15;
+/** Dark cards at the top of the list, the other meetings go under "Schedule" */
+const TOP_CARDS = 2;
 
 /** The meeting is live from its start until this moment, then it leaves the list */
 const endOf = (item: any) =>
   startOf(item).add((item?.durationMin || DEFAULT_DURATION_MIN) + EXTRA_MIN, 'minutes');
+
+const canJoin = (item: any, now: moment.Moment) =>
+  !startOf(item).subtract(JOIN_EARLY_MIN, 'minutes').isAfter(now);
 
 type MeetingTab = 'today' | 'upcoming';
 
 export default function UpdatesScreen() {
   const {user} = useSessionContext();
   const [tab, setTab] = useState<MeetingTab>('today');
-  const {data: meetings, isLoading} = getMeetings({
+  const {data: meetings, isLoading, refetch} = getMeetings({
     id: user?._id,
   });
 
-  // Checked again on opening the tab and every 30 seconds, so meetings go live and leave on time
+  // Opening the tab starts on Today with a fresh list, so a live or new meeting is not missed.
+  // The time is checked every 30 seconds, so meetings go live and leave on time.
   const [now, setNow] = useState(() => moment());
   useFocusEffect(
     useCallback(() => {
+      setTab('today');
       setNow(moment());
+      refetch();
       const timer = setInterval(() => setNow(moment()), 30 * 1000);
       return () => clearInterval(timer);
-    }, []),
+    }, [refetch]),
   );
 
   // Finished meetings are left out. So is a meeting without a date, moment() would read it as today
@@ -59,11 +69,11 @@ export default function UpdatesScreen() {
   const activeTab: MeetingTab = today.length ? tab : 'upcoming';
   const visible = activeTab === 'today' ? today : upcoming;
 
-  // Running meetings and the next one to start get the hero cards, in the list they belong to
-  const live = visible.filter(m => !startOf(m).isAfter(now));
-  const next = sorted.find(m => startOf(m).isAfter(now));
-  const nextMeeting = visible.includes(next) ? next : undefined;
-  const rest = visible.filter(m => m !== nextMeeting && !live.includes(m));
+  // The list is in start order, so running meetings take the top cards before the next ones
+  const cards = visible.slice(0, TOP_CARDS);
+  const live = cards.filter(m => !startOf(m).isAfter(now));
+  const next = cards.filter(m => startOf(m).isAfter(now));
+  const rest = visible.slice(TOP_CARDS);
 
   return (
     <View style={{flex: 1, backgroundColor: palette.canvas}}>
@@ -89,25 +99,23 @@ export default function UpdatesScreen() {
         <FlatList
           showsVerticalScrollIndicator={false}
           data={rest}
-          renderItem={render_Item}
+          renderItem={({item}) => <MeetingItem item={item} now={now} />}
           keyExtractor={(item: any, index) => String(item?._id ?? index)}
           contentContainerStyle={{padding: 16, paddingTop: 18, paddingBottom: 110, gap: 12}}
           ListHeaderComponent={
-            live.length || nextMeeting ? (
-              <View style={{gap: 12, marginBottom: rest.length ? 8 : 0}}>
-                {live.length ? <SectionHeader title="Live now" /> : null}
-                {live.map((m, i) => (
-                  <HeroMeetingCard key={String(m?._id ?? i)} item={m} now={now} live />
-                ))}
-                {nextMeeting ? (
-                  <>
-                    <SectionHeader title="Up next" style={live.length ? {marginTop: 12} : undefined} />
-                    <HeroMeetingCard item={nextMeeting} now={now} />
-                  </>
-                ) : null}
-                {rest.length ? <SectionHeader title="Schedule" style={{marginTop: 12}} /> : null}
-              </View>
-            ) : null
+            <View style={{gap: 12, marginBottom: rest.length ? 8 : 0}}>
+              {live.length ? <SectionHeader title="Live now" /> : null}
+              {live.map((m, i) => (
+                <HeroMeetingCard key={String(m?._id ?? i)} item={m} now={now} live />
+              ))}
+              {next.length ? (
+                <SectionHeader title="Up next" style={live.length ? {marginTop: 12} : undefined} />
+              ) : null}
+              {next.map((m, i) => (
+                <HeroMeetingCard key={String(m?._id ?? i)} item={m} now={now} />
+              ))}
+              {rest.length ? <SectionHeader title="Schedule" style={{marginTop: 12}} /> : null}
+            </View>
           }
         />
       ) : (
@@ -141,14 +149,16 @@ const HeroMeetingCard = ({item, now, live}: {item: any; now: moment.Moment; live
       <T variant="caption" color={palette.inkMuted} style={{marginTop: 4}}>
         {moment(item?.dateTime).format('DD-MMM-YYYY')} · {moment(item?.time, 'HH:mm').format('hh:mm a')}
       </T>
-      <View style={{flexDirection: 'row', marginTop: 16}}>
-        <Button label="Join now" icon={Video} variant="highlight" size="md" onPress={navigateTOZoom} />
-      </View>
+      {canJoin(item, now) ? (
+        <View style={{flexDirection: 'row', marginTop: 16}}>
+          <Button label="Join now" icon={Video} variant="highlight" size="md" onPress={navigateTOZoom} />
+        </View>
+      ) : null}
     </InkCard>
   );
 };
 
-export const render_Item = ({item}: any) => {
+const MeetingItem = ({item, now}: {item: any; now: moment.Moment}) => {
   const navigateTOZoom = () => {
     Linking.openURL(item?.url);
   };
@@ -176,13 +186,9 @@ export const render_Item = ({item}: any) => {
             </T>
           </View>
         </View>
-        <Button
-          label="Join now"
-          icon={Video}
-          variant="soft"
-          size="sm"
-          onPress={navigateTOZoom}
-        />
+        {canJoin(item, now) ? (
+          <Button label="Join now" icon={Video} variant="soft" size="sm" onPress={navigateTOZoom} />
+        ) : null}
       </Card>
     </View>
   );
