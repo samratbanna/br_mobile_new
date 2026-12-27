@@ -174,10 +174,11 @@ export const addDemo = (config: any) => {
   });
 };
 
-/** Add Meeting / Add Demo — org ka Zoom juda hai to link apne aap banta hai */
-export const getMeetingZoomStatus = () => {
+/** Is the org's Zoom connected? If so the demo link is created automatically. */
+export const getMeetingZoomStatus = (enabled = true) => {
   return useQuery<{connected: boolean; plan: string}, Error>({
     queryKey: [URIS.MEETING_ZOOM_STATUS],
+    enabled,
     queryFn: async () => {
       const res: any = await apiClient.get(URIS.MEETING_ZOOM_STATUS);
       if (res.ok) {

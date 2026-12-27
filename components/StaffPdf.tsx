@@ -8,6 +8,8 @@ import {stampPdf} from '~/lib/pdfWatermark';
 type Props = Omit<ComponentProps<typeof Pdf>, 'source'> & {
   source: {uri: string; headers?: Record<string, string>};
   spinnerColor?: string;
+  /** false = show the PDF as it is, without the staff's name + mobile */
+  watermark?: boolean;
 };
 
 const remove = (file: File) => {
@@ -22,12 +24,13 @@ const remove = (file: File) => {
 const safeUrl = (uri: string) => encodeURI(uri).replace(/%25/g, '%');
 
 /**
- * PDF viewer with the logged-in staff's name + mobile printed on every page.
- * The mark is written into a temporary copy, so it scrolls and zooms with the
- * page; the copy is deleted when the viewer closes.
+ * PDF viewer with the logged-in staff's name + mobile printed on every page
+ * (unless `watermark` is false). The mark is written into a temporary copy, so
+ * it scrolls and zooms with the page; the copy is deleted when the viewer closes.
  */
-export const StaffPdf = ({source, spinnerColor, style, ...rest}: Props) => {
-  const mark = useStaffMark();
+export const StaffPdf = ({source, spinnerColor, watermark = true, style, ...rest}: Props) => {
+  const staffMark = useStaffMark();
+  const mark = watermark ? staffMark : '';
   const [view, setView] = useState<{uri: string; stamped: boolean} | null>(null);
   // Headers / callbacks are new objects on every render — they must not restart the download
   const latest = useRef({headers: source.headers, onError: rest.onError});
@@ -83,7 +86,7 @@ export const StaffPdf = ({source, spinnerColor, style, ...rest}: Props) => {
   return (
     <>
       <Pdf {...rest} style={style} source={{uri: view.uri}} />
-      {/* Never show the file unmarked: fall back to the on-screen mark */}
+      {/* If the mark could not be written into the file, show it on screen instead */}
       {view.stamped ? null : <Watermark text={mark} />}
     </>
   );

@@ -106,10 +106,10 @@ const openDirections = (address: string) => {
 type ActivityKind = 'followup' | 'meeting' | 'demo';
 
 /** What staff can add to a lead. Each has its own icon and colour on its form and list card. */
-const ACTIVITY: Record<ActivityKind, {label: string; icon: LucideIcon; tone: ToneName}> = {
-  followup: {label: 'Follow-up', icon: CalendarClock, tone: 'info'},
-  meeting: {label: 'Meeting', icon: Handshake, tone: 'green'},
-  demo: {label: 'Demo', icon: Presentation, tone: 'warn'},
+const ACTIVITY: Record<ActivityKind, {label: string; icon: LucideIcon; tone: ToneName; cardBg: string}> = {
+  followup: {label: 'Follow-up', icon: CalendarClock, tone: 'info', cardBg: tones.info.bg},
+  meeting: {label: 'Meeting', icon: Handshake, tone: 'green', cardBg: palette.primarySoft},
+  demo: {label: 'Demo', icon: Presentation, tone: 'warn', cardBg: tones.warn.bg},
 };
 
 /** Moving a lead to one of these stages also opens its form, like the admin panel */
@@ -794,7 +794,7 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
 const fmt = (d?: string) => moment(d).format('DD MMM, YYYY hh:mm a');
 
 /** "Next follow-up" chip shown under an activity item */
-const NextDate = ({value}: {value: string}) => (
+const NextDate = ({value, tinted}: {value: string; tinted?: boolean}) => (
   <View
     style={{
       flexDirection: 'row',
@@ -805,7 +805,7 @@ const NextDate = ({value}: {value: string}) => (
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 10,
-      backgroundColor: palette.primarySoft,
+      backgroundColor: tinted ? palette.surface : palette.primarySoft,
     }}>
     <CalendarClock size={14} color={palette.primaryText} />
     <Text style={{fontFamily: fonts.bold, fontSize: 12, color: palette.primaryText}}>
@@ -820,23 +820,23 @@ const onTint = {backgroundColor: palette.surface};
 const ActivityItem = ({
   icon,
   tone,
-  tinted,
+  cardBg,
   children,
   createdAt,
 }: {
   icon: LucideIcon;
   tone: ToneName;
-  /** Light brand colour behind the card */
-  tinted?: boolean;
+  /** Light colour behind the card; white when left out */
+  cardBg?: string;
   children: React.ReactNode;
   createdAt?: string;
 }) => (
   <Card
-    style={{flexDirection: 'row', gap: 12, padding: 16, ...(tinted ? {backgroundColor: palette.primarySoft} : null)}}>
-    <IconTile icon={icon} tone={tone} size={40} style={tinted ? onTint : undefined} />
+    style={{flexDirection: 'row', gap: 12, padding: 16, ...(cardBg ? {backgroundColor: cardBg} : null)}}>
+    <IconTile icon={icon} tone={tone} size={40} style={cardBg ? onTint : undefined} />
     <View style={{flex: 1, minWidth: 0}}>
       {children}
-      <T variant="caption" style={{marginTop: 8, color: tinted ? palette.muted : palette.faint}}>
+      <T variant="caption" style={{marginTop: 8, color: cardBg ? palette.body : palette.faint}}>
         {fmt(createdAt)}
       </T>
     </View>
@@ -844,15 +844,17 @@ const ActivityItem = ({
 );
 
 const FollowUpItem = ({item}: {item: Followups}) => {
-  const {label, icon, tone} = ACTIVITY.followup;
+  const {label, icon, tone, cardBg} = ACTIVITY.followup;
   return (
-    <ActivityItem icon={icon} tone={tone} createdAt={item?.createdAt}>
-      <Pill label={label} tone={tone} style={{marginBottom: 8}} />
-      <T variant="caption">Remark</T>
+    <ActivityItem icon={icon} tone={tone} cardBg={cardBg} createdAt={item?.createdAt}>
+      <Pill label={label} tone={tone} style={{marginBottom: 8, ...onTint}} />
+      <T variant="caption" style={{color: palette.body}}>
+        Remark
+      </T>
       <T variant="label" style={{marginTop: 2, fontFamily: fonts.semibold}}>
         {item?.remark || '—'}
       </T>
-      {item?.dateTime ? <NextDate value={item?.dateTime} /> : null}
+      {item?.dateTime ? <NextDate value={item?.dateTime} tinted /> : null}
     </ActivityItem>
   );
 };
@@ -880,11 +882,9 @@ const openMeetingUrl = (url: string) =>
 
 const MeetingItem = ({item}: {item: LeadDemo}) => {
   const [starting, setStarting] = useState(false);
-  const {label, icon, tone} = ACTIVITY[item?.isDemo ? 'demo' : 'meeting'];
+  const {label, icon, tone, cardBg} = ACTIVITY[item?.isDemo ? 'demo' : 'meeting'];
   const isZoom = !!item?.zoom?.meetingId;
   const isOffline = item?.meetingtype === 'OFFLINE';
-  const tinted = !item?.isDemo; // only meetings stand out in the list
-  const pillStyle = tinted ? onTint : undefined;
 
   const startAsHost = async () => {
     setStarting(true);
@@ -898,17 +898,17 @@ const MeetingItem = ({item}: {item: LeadDemo}) => {
   };
 
   return (
-    <ActivityItem icon={icon} tone={tone} tinted={tinted} createdAt={item?.createdAt}>
+    <ActivityItem icon={icon} tone={tone} cardBg={cardBg} createdAt={item?.createdAt}>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8}}>
-        <Pill label={label} tone={tone} style={pillStyle} />
-        {isZoom || isOffline ? <Pill label={isZoom ? 'Zoom' : 'Offline'} style={pillStyle} /> : null}
+        <Pill label={label} tone={tone} style={onTint} />
+        {isZoom || isOffline ? <Pill label={isZoom ? 'Zoom' : 'Offline'} style={onTint} /> : null}
       </View>
       <T variant="label">{item?.title || label}</T>
       <T variant="caption" style={{marginTop: 3, color: palette.body}}>
         {[meetingWhen(item), isZoom && item?.durationMin ? `${item.durationMin} min` : ''].filter(Boolean).join(' · ')}
       </T>
       {item?.remark ? (
-        <T variant="caption" style={{marginTop: 8}}>
+        <T variant="caption" style={{marginTop: 8, color: palette.body}}>
           {item.remark}
         </T>
       ) : null}
@@ -1202,7 +1202,7 @@ const BEFORE_MEETING: string[] = [
 
 const MEETING_DURATIONS = [15, 30, 45, 60, 90];
 
-/** Ek line me chhote options (type, duration) */
+/** Small options in one row (demo duration) */
 const OptionRow = <V extends string | number>({
   options,
   value,
@@ -1246,8 +1246,9 @@ const TextAction = ({label, onPress}: {label: string; onPress: () => void}) => (
 );
 
 /**
- * Lead ka "Add Meeting" / "Add Demo". Org ka Zoom juda hai to link apne aap
- * banta hai (chaho to apna link bhi), nahi juda to link daalne ka box.
+ * "Add Meeting" / "Add Demo" for a lead. Meetings added here are always offline
+ * (in person). Demos are online: the link is created automatically when the
+ * org's Zoom is connected (staff can still use their own), otherwise they paste it.
  */
 const AddMeetingModal = ({
   isDemo = false,
@@ -1270,16 +1271,14 @@ const AddMeetingModal = ({
   const [note, setNote] = React.useState<string>('');
   const [title, setTitle] = React.useState<string>(isDemo ? 'Demo set' : 'Meeting set');
   const [link, setLink] = React.useState<string>('');
-  const [type, setType] = React.useState<'ONLINE' | 'OFFLINE'>('ONLINE');
   const [duration, setDuration] = React.useState<number>(30);
   const [ownLink, setOwnLink] = React.useState(false);
   const [assignee, setAssignee] = React.useState<string>(user?._id);
   const [created, setCreated] = React.useState<LeadDemo>();
 
-  // status na mile to link daalne wala form hi — meeting add karna na ruke
-  const {data: zoomStatus, isLoading: zoomLoading} = getMeetingZoomStatus();
-  const isOnline = type === 'ONLINE';
-  const autoZoom = isOnline && !!zoomStatus?.connected && !ownLink;
+  // If the status cannot load, the form asks for a link, so a demo can still be added
+  const {data: zoomStatus, isLoading: zoomLoading} = getMeetingZoomStatus(isDemo);
+  const autoZoom = isDemo && !!zoomStatus?.connected && !ownLink;
 
   const {mutate, isPending} = addDemo({
     onSuccess: (response: LeadDemo) => {
@@ -1307,19 +1306,19 @@ const AddMeetingModal = ({
     const url = link.trim();
     if (!title.trim()) return showErrorToast('Please enter a title');
     if (!date) return showErrorToast('Please select date and time');
-    if (isOnline && !autoZoom && !/^https?:\/\/\S+$/i.test(url))
+    if (isDemo && !autoZoom && !/^https?:\/\/\S+$/i.test(url))
       return showErrorToast(url ? 'The link must start with https://' : `Please enter the ${label.toLowerCase()} link`);
     const params: AddDemoParams = {
       leadId: lead?._id,
       remark: note.trim(),
       title: title.trim(),
-      meetingtype: type,
+      meetingtype: isDemo ? 'ONLINE' : 'OFFLINE',
       isDemo,
       staffId: assignee,
       dateTime: date.format('YYYY-MM-DD'),
       time: date.format('HH:mm'),
       ...(autoZoom ? {meetingSource: 'ZOOM', durationMin: duration} : {}),
-      ...(isOnline && !autoZoom ? {meetingSource: 'MANUAL', url} : {}),
+      ...(isDemo && !autoZoom ? {meetingSource: 'MANUAL', url} : {}),
     };
     mutate(params);
   };
@@ -1362,31 +1361,17 @@ const AddMeetingModal = ({
           </View>
         </View>
 
-        {isDemo ? null : (
-          <>
-            <FieldLabel>Meeting type</FieldLabel>
-            <OptionRow
-              options={[
-                {label: 'Online', value: 'ONLINE'},
-                {label: 'Offline', value: 'OFFLINE'},
-              ]}
-              value={type}
-              onChange={setType}
-            />
-          </>
-        )}
-
         <FieldLabel>Date & time</FieldLabel>
         <DateField
           value={date ? date.format('DD MMM, YYYY hh:mm a') : undefined}
           onPress={() => setShowPicker(true)}
         />
 
-        {isOnline && zoomLoading ? (
+        {isDemo && zoomLoading ? (
           <ActivityIndicator color={palette.primary} style={{marginTop: 20}} />
         ) : null}
 
-        {isOnline && !zoomLoading && autoZoom ? (
+        {isDemo && !zoomLoading && autoZoom ? (
           <>
             <FieldLabel>Duration</FieldLabel>
             <OptionRow
@@ -1417,7 +1402,7 @@ const AddMeetingModal = ({
           </>
         ) : null}
 
-        {isOnline && !zoomLoading && !autoZoom ? (
+        {isDemo && !zoomLoading && !autoZoom ? (
           <>
             <FieldLabel>{`${label} link`}</FieldLabel>
             <View style={{justifyContent: 'center'}}>
@@ -1458,7 +1443,7 @@ const AddMeetingModal = ({
         label={`Add ${label}`}
         onPress={_onSubmit}
         loading={isPending}
-        disabled={isOnline && zoomLoading}
+        disabled={isDemo && zoomLoading}
         style={{marginTop: 20}}
       />
 

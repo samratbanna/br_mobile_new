@@ -67,6 +67,7 @@ export default function ResourceViewerScreen() {
         ) : type === 'PDF' ? (
           <StaffPdf
             source={source}
+            watermark={false}
             spinnerColor="white"
             style={{flex: 1, width: W, backgroundColor: '#121212'}}
             trustAllCerts={false}
