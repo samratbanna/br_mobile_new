@@ -294,12 +294,17 @@ const LeadItem: React.FC<{lead: Lead; _onPress: () => void}> = ({lead, _onPress}
         <Pill label={status.label} tone={status.tone} />
       </View>
 
-      {lead?.contact || lead?.email ? (
+      {lead?.contact || lead?.email || lead?.isDuplicate ? (
         <View style={{marginTop: 12, gap: 6}}>
-          {lead?.contact ? (
-            <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-              <Phone size={14} color={palette.muted} />
-              <T variant="caption" style={{color: palette.body}}>{`M.No.: ${maskPhone(lead.contact)}`}</T>
+          {lead?.contact || lead?.isDuplicate ? (
+            <View style={{flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
+              {lead?.contact ? (
+                <>
+                  <Phone size={14} color={palette.muted} />
+                  <T variant="caption" style={{color: palette.body}}>{`M.No.: ${maskPhone(lead.contact)}`}</T>
+                </>
+              ) : null}
+              {lead?.isDuplicate ? <Pill label="Duplicate Lead" tone="danger" style={{alignSelf: 'center'}} /> : null}
             </View>
           ) : null}
           {lead?.email ? (

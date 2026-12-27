@@ -91,9 +91,6 @@ const dialCall = (phoneNumber: string) => {
   const url = `tel:${phoneNumber}`;
   Linking.openURL(url);
 };
-const sendEmail = (email: string) => {
-  Linking.openURL(`mailto:${email}`);
-};
 const openDirections = (address: string) => {
   Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`);
 };
@@ -573,10 +570,24 @@ export const LeadDetailView = ({
         <T variant="title" color="#fff" numberOfLines={2} style={{marginTop: 12, textAlign: 'center'}}>
           {name}
         </T>
-        {contactLine ? (
-          <T variant="caption" color={palette.inkMuted} numberOfLines={1} style={{marginTop: 4, fontSize: 13}}>
-            {contactLine}
-          </T>
+        {contactLine || lead?.isDuplicate ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'center',
+              columnGap: 8,
+              rowGap: 6,
+              marginTop: 4,
+            }}>
+            {contactLine ? (
+              <T variant="caption" color={palette.inkMuted} numberOfLines={1} style={{flexShrink: 1, fontSize: 13}}>
+                {contactLine}
+              </T>
+            ) : null}
+            {lead?.isDuplicate ? <Pill label="Duplicate Lead" tone="danger" style={{alignSelf: 'center'}} /> : null}
+          </View>
         ) : null}
       </View>
       <View style={{flexDirection: 'row', marginTop: 20}}>
@@ -586,7 +597,8 @@ export const LeadDetailView = ({
           label="WhatsApp"
           onPress={whatsAppNumber ? () => sendWhatsApp(whatsAppNumber) : undefined}
         />
-        <QuickAction icon={Mail} label="Email" onPress={lead?.email ? () => sendEmail(lead.email) : undefined} />
+        {/* Email is turned off on purpose: no onPress keeps the button disabled */}
+        <QuickAction icon={Mail} label="Email" />
         <QuickAction
           icon={Navigation}
           label="Directions"

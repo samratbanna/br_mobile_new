@@ -11,6 +11,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import {ChevronRight} from 'lucide-react-native';
 import {APP_CONFIG} from '~/lib/appConfig';
 import {showErrorToast} from '~/lib/Toast';
 import {Press, Avatar as DsAvatar, Chip, Pill as DsPill} from '~/components/ds';
@@ -191,6 +192,7 @@ export const StatTile = ({
   icon,
   tone = 'brand',
   style,
+  onPress,
 }: {
   label: string;
   value: string;
@@ -198,22 +200,37 @@ export const StatTile = ({
   icon?: React.ReactNode;
   tone?: Tone;
   style?: ViewStyle;
-}) => (
-  <View style={[s.stat, style]}>
-    {icon ? <View style={[s.statIcon, {backgroundColor: TONES[tone].bg}]}>{icon}</View> : null}
-    <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>
-      {value}
-    </Text>
-    <Text style={s.statLabel} numberOfLines={1}>
-      {label}
-    </Text>
-    {hint ? (
-      <Text style={s.statHint} numberOfLines={1}>
-        {hint}
+  /** Makes the whole tile tappable and shows a small arrow */
+  onPress?: () => void;
+}) => {
+  const content = (
+    <>
+      {icon ? <View style={[s.statIcon, {backgroundColor: TONES[tone].bg}]}>{icon}</View> : null}
+      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
       </Text>
-    ) : null}
-  </View>
-);
+      <Text style={s.statLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      {hint ? (
+        <Text style={s.statHint} numberOfLines={1}>
+          {hint}
+        </Text>
+      ) : null}
+    </>
+  );
+  if (!onPress) return <View style={[s.stat, style]}>{content}</View>;
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={[label, value, hint].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={({pressed}) => [s.stat, style, pressed && {opacity: 0.7}]}>
+      {content}
+      <ChevronRight size={18} color={palette.faint} style={s.statArrow} />
+    </Press>
+  );
+};
 
 export const Avatar = ({name, size = 40}: {name?: string; size?: number}) => <DsAvatar name={name} size={size} />;
 
@@ -323,6 +340,7 @@ export const s = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
+  statArrow: {position: 'absolute', top: 16, right: 14},
   statLabel: {fontFamily: fonts.semibold, fontSize: 12, color: palette.muted, marginTop: 2},
   statValue: {fontFamily: fonts.extrabold, fontSize: 22, color: palette.text},
   statHint: {fontFamily: fonts.medium, fontSize: 12, color: palette.faint, marginTop: 4},

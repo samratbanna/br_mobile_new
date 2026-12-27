@@ -120,6 +120,8 @@ export default function ReferralHome() {
           hint={`${summary.open ?? 0} open`}
           tone="blue"
           icon={<Users size={17} color={tones.info.fg} />}
+          // dismissTo returns to the open tabs; navigate would stack a second copy of them
+          onPress={() => router.dismissTo('/(app)/(drawer)/(tabs)/leads')}
         />
         <StatTile
           label="Converted"

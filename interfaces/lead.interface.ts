@@ -41,6 +41,8 @@ export interface Lead {
   whatsAppNumber: string;
   id: string;
   customFields?: CustomField[];
+  /** An older lead already had this contact / WhatsApp number (set by the backend) */
+  isDuplicate?: boolean;
 }
 
 export interface Followups {

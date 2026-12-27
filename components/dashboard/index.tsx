@@ -109,7 +109,7 @@ export function DashboardHero({
         ]}
       />
       <T variant="caption" color={palette.inkMuted} style={{marginTop: 22, fontSize: 13}}>
-        Commission earned · {period === 'today' ? 'today' : 'all time'}
+        Revenue Share earned · {period === 'today' ? 'today' : 'all time'}
       </T>
       <T variant="display" color="#fff" style={{marginTop: 4}} numberOfLines={1} adjustsFontSizeToFit>
         {formatINR(s.earned)}
