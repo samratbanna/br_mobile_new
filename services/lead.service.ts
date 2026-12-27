@@ -98,6 +98,23 @@ export const getAllMeetingList = (config: getAllLeadConfig) => {
   });
 };
 
+/** Staff for the "Assigned To" pickers (same list as the admin panel) */
+export const getStaffList = () => {
+  return useQuery<{_id: string; name: string}[], Error>({
+    queryKey: [URIS.STAFF_LIST],
+    queryFn: async () => {
+      const res: any = await apiClient.get(URIS.STAFF_LIST, {noPaginate: true});
+      if (res.ok) {
+        // keep only what the picker needs, not the full staff records
+        return (res.data?.docs || []).map((s: any) => ({_id: s._id, name: s.name}));
+      }
+      throw res?.data;
+    },
+    retry: false,
+    staleTime: 60000,
+  });
+};
+
 export const addFollowup = (config: MutationOptions) => {
   return useMutation<any, Error, any>({
     mutationKey: [URIS.ADD_FOLLOWUP],
@@ -180,20 +197,6 @@ export const fetchMeetingStartUrl = async (id: string): Promise<string> => {
     return res.data.startUrl;
   }
   throw new Error(res?.data?.message || 'Could not start the meeting');
-};
-
-export const addCallLog = (config: any) => {
-  return useMutation<any, Error, any>({
-    mutationKey: [URIS.ADD_CALL_LOGS],
-    mutationFn: async (payload: any): Promise<any> => {
-      const res = await apiClient.post(URIS.ADD_CALL_LOGS, payload);
-      if (res.ok) {
-        return res.data;
-      }
-      throw res;
-    },
-    ...config,
-  });
 };
 
 export const getAllDemoList = (payload: Payload) => {

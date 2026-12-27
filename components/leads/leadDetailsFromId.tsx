@@ -2,56 +2,21 @@ import React, {useMemo, useState} from 'react';
 import {LEAD_STATUS_LIST} from '~/lib/constants';
 import {Info} from 'lucide-react-native';
 import {findIndex} from 'lodash';
-import {
-  getFollowUps,
-  updateLead,
-  getAllCallLogList,
-  getAllDemoList,
-} from '~/services/lead.service';
+import {updateLead} from '~/services/lead.service';
 import {showSuccessToast} from '~/lib/Toast';
 import {useSessionContext} from '~/providers/session/ctx';
-import {
-  AddCallLogModal,
-  AddMeetingModal,
-  LeadDetailView,
-  LeadField,
-  leadFieldIcon,
-  LeadSheet,
-  ModalContent,
-  stateOrDash,
-} from './leadDetails';
+import {LeadDetailView, LeadField, leadFieldIcon, stateOrDash, useLeadActivity} from './leadDetails';
 
 export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(false);
-  const toggleVisible = () => setIsVisible(!isVisible);
-  //
-  const [demoVisible, setDemoVisible] = useState(false);
-  const toggleDemoVisible = () => setDemoVisible(!demoVisible);
-  //
-  const [meetingVisible, setMeetingVisible] = useState(false);
-  const toggleMeetingVisible = () => setMeetingVisible(!meetingVisible);
-  //
-  const [callLogVisible, setcallLogVisible] = useState(false);
-  const togglecallLogVisible = () => setcallLogVisible(!callLogVisible);
   const {lead, setLead} = useSessionContext();
 
-  const {data: followups, refetch} = getFollowUps({leadId: lead?._id});
-  const {data: callLogList, refetch: refetchCallLog} = getAllCallLogList({
-    leadId: lead?._id,
-  });
-  const {data: demoList, refetch: refetchDemoList} = getAllDemoList({
-    leadId: lead?._id,
-    isDemo: true,
-  });
-  const {data: meetingList, refetch: refetchMeetingList} = getAllDemoList({
-    leadId: lead?._id,
-  });
+  const activity = useLeadActivity(lead?._id);
 
-  const {mutate: udpateLeadStatus, isPending} = updateLead({
+  const {mutate: udpateLeadStatus} = updateLead({
     onSuccess: (response: any) => {
       setLead(response)
-      refetch();
+      activity.refresh(); // the backend also adds a call log on a status change
       showSuccessToast('status updated');
     },
     onError: (error: Error) => {},
@@ -97,50 +62,9 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
       fields={fields}
       phoneNumber={lead?.contact ? lead?.contact : lead?.whatsAppNumber || undefined}
       whatsAppNumber={lead?.whatsAppNumber || undefined}
-      followups={followups || []}
-      meetingList={meetingList || []}
-      demoList={demoList || []}
-      callLogs={callLogList || []}
-      onAddFollowup={toggleVisible}
-      onAddMeeting={toggleMeetingVisible}
-      onAddDemo={toggleDemoVisible}
-      onAddCallLog={togglecallLogVisible}
-      onBack={onBack}>
-      <LeadSheet isVisible={isVisible} onClose={toggleVisible}>
-        <ModalContent
-          toggleVisible={toggleVisible}
-          setIsVisible={setIsVisible}
-          lead={lead}
-          refetch={refetch}
-          updateLeadPending={isPending}
-          udpateLeadStatus={udpateLeadStatus}
-        />
-      </LeadSheet>
-      <LeadSheet isVisible={demoVisible} onClose={toggleDemoVisible}>
-        <AddMeetingModal
-          isDemo
-          toggleVisible={toggleDemoVisible}
-          lead={lead}
-          refetch={refetchDemoList}
-          udpateLeadStatus={udpateLeadStatus}
-        />
-      </LeadSheet>
-      <LeadSheet isVisible={meetingVisible} onClose={toggleMeetingVisible}>
-        <AddMeetingModal
-          toggleVisible={toggleMeetingVisible}
-          lead={lead}
-          refetch={refetchMeetingList}
-          udpateLeadStatus={udpateLeadStatus}
-        />
-      </LeadSheet>
-      <LeadSheet isVisible={callLogVisible} onClose={togglecallLogVisible}>
-        <AddCallLogModal
-          toggleVisible={togglecallLogVisible}
-          setIsVisible={setcallLogVisible}
-          lead={lead}
-          refetch={refetchCallLog}
-        />
-      </LeadSheet>
-    </LeadDetailView>
+      activity={activity}
+      udpateLeadStatus={udpateLeadStatus}
+      onBack={onBack}
+    />
   );
 };

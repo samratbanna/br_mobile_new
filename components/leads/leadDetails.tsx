@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {ScrollView} from 'react-native-gesture-handler';
 import {LEAD_STATUS_LIST, LeadStatus} from '~/lib/constants';
 import {
@@ -48,7 +48,7 @@ import {
   updateLead,
   getAllCallLogList,
   getAllDemoList,
-  addCallLog,
+  getStaffList,
   addDemo,
   AddDemoParams,
   fetchMeetingStartUrl,
@@ -78,6 +78,8 @@ import {Press,
   T,
 } from '~/components/ds';
 import {BottomSheet, KeyboardScrollView} from '~/components/ds/keyboard';
+import {SelectInput} from '~/components/referral/LeadFormFields';
+import {canAssignFollowUp} from '~/lib/staffRole';
 import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
 
 /* ------------------------------------------------------------ helpers */
@@ -101,10 +103,29 @@ const openDirections = (address: string) => {
   Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`);
 };
 
+type ActivityKind = 'followup' | 'meeting' | 'demo';
+
+/** What staff can add to a lead. Each has its own icon and colour on its form and list card. */
+const ACTIVITY: Record<ActivityKind, {label: string; icon: LucideIcon; tone: ToneName}> = {
+  followup: {label: 'Follow-up', icon: CalendarClock, tone: 'info'},
+  meeting: {label: 'Meeting', icon: Handshake, tone: 'green'},
+  demo: {label: 'Demo', icon: Presentation, tone: 'warn'},
+};
+
+/** Moving a lead to one of these stages also opens its form, like the admin panel */
+const STAGE_FORM: Record<string, ActivityKind> = {
+  [LeadStatus.FOLLOWUP]: 'followup',
+  [LeadStatus.MEETING_SCHEDULED]: 'meeting',
+  [LeadStatus.DEMO_SCHEDULED]: 'demo',
+};
+
+/** White box with a thin border, used by every field in the lead forms */
+const fieldBox = {backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border};
+
 /** Shared input look for the lead forms */
 export const fieldStyle: TextStyle = {
   width: '100%',
-  backgroundColor: palette.field,
+  ...fieldBox,
   borderRadius: 14,
   paddingHorizontal: 14,
   paddingVertical: 13,
@@ -115,9 +136,10 @@ export const fieldStyle: TextStyle = {
 };
 
 /** Field label above an input */
-const FieldLabel = ({children}: {children: string}) => (
+const FieldLabel = ({children, required}: {children: string; required?: boolean}) => (
   <T variant="caption" style={{marginBottom: 6, marginTop: 14, color: palette.body}}>
     {children}
+    {required ? <Text style={{color: tones.danger.fg}}> *</Text> : null}
   </T>
 );
 
@@ -131,7 +153,7 @@ const DateField = ({value, onPress}: {value?: string; onPress: () => void}) => (
       onPress();
     }}
     style={({pressed}) => ({
-      backgroundColor: palette.field,
+      ...fieldBox,
       borderRadius: 14,
       paddingHorizontal: 14,
       paddingVertical: 13,
@@ -152,16 +174,20 @@ const DateField = ({value, onPress}: {value?: string; onPress: () => void}) => (
 export const LeadSheet = ({
   isVisible,
   onClose,
+  onHidden,
   children,
 }: {
   isVisible: boolean;
   onClose: () => void;
+  /** Runs when the closing animation has finished */
+  onHidden?: () => void;
   children: React.ReactNode;
 }) => (
   <BottomSheet
     testID={'modal'}
     visible={isVisible}
     onClose={onClose}
+    onModalHide={onHidden}
     backdropColor={palette.ink}
     backdropOpacity={0.5}
     animationIn="slideInUp"
@@ -171,19 +197,27 @@ export const LeadSheet = ({
   </BottomSheet>
 );
 
-/** White sheet body with grabber, title and close button */
+/**
+ * White sheet body with grabber, title and close button. `kind` adds the icon
+ * and accent colour of a follow-up, meeting or demo.
+ */
 const SheetCard = ({
   title,
+  subtitle,
+  kind,
   onClose,
   children,
   maxHeight = '88%',
 }: {
   title: string;
+  subtitle?: string;
+  kind?: ActivityKind;
   onClose: () => void;
   children: React.ReactNode;
   maxHeight?: `${number}%`;
 }) => {
   const insets = useSafeAreaInsets();
+  const look = kind ? ACTIVITY[kind] : undefined;
   return (
     <View
       style={{
@@ -196,11 +230,19 @@ const SheetCard = ({
         flexShrink: 1,
         maxHeight,
       }}>
-      <View style={{alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: palette.line, marginBottom: 12}} />
-      <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
-        <T variant="title" style={{fontSize: 20}}>
-          {title}
-        </T>
+      <View style={{alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: look ? tones[look.tone].solid : palette.line, marginBottom: 12}} />
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+        {look ? <IconTile icon={look.icon} tone={look.tone} size={44} /> : null}
+        <View style={{flex: 1, minWidth: 0}}>
+          <T variant="title" style={{fontSize: 20}}>
+            {title}
+          </T>
+          {subtitle ? (
+            <T variant="caption" numberOfLines={1} style={{color: palette.body}}>
+              {subtitle}
+            </T>
+          ) : null}
+        </View>
         <IconButton icon={X} label="Close" onPress={onClose} size={44} />
       </View>
       {children}
@@ -236,7 +278,31 @@ export const leadFieldIcon: Record<string, LucideIcon> = {
 /** State khaali ho par District bhara ho to row chhupti nahi, "—" dikhta hai */
 export const stateOrDash = (lead: any): string | undefined => lead?.state || (lead?.district ? '—' : undefined);
 
-type DetailTab = 'details' | 'followup' | 'meeting' | 'demo' | 'calls';
+/** Name shown for a lead in headers and forms */
+const leadName = (lead: any): string => lead?.ownerName || lead?.schoolName || 'Lead';
+
+/** Everything the Follow-ups and Calls tabs show, with one `refresh` for all of it */
+export const useLeadActivity = (leadId?: string) => {
+  const id = leadId as string;
+  const followups = getFollowUps({leadId: id});
+  const meetings = getAllDemoList({leadId: id});
+  const demos = getAllDemoList({leadId: id, isDemo: true});
+  const callLogs = getAllCallLogList({leadId: id});
+  return {
+    followups: followups.data || [],
+    meetings: meetings.data || [],
+    demos: demos.data || [],
+    callLogs: callLogs.data || [],
+    refresh: () => {
+      followups.refetch();
+      meetings.refetch();
+      demos.refetch();
+      callLogs.refetch();
+    },
+  };
+};
+
+type DetailTab = 'details' | 'followup' | 'calls';
 
 const QuickAction = ({
   icon: Icon,
@@ -450,8 +516,9 @@ const StageSheet = ({
 };
 
 /**
- * Presentation of a lead (header, details, activity, action bar with stage).
- * Data + mutations stay in the caller (LeadDetails / LeadDetails-from-id).
+ * One lead: header, details, activity, action bar with stage, and the
+ * follow-up / meeting / demo forms. The lead itself and its status update stay
+ * in the caller (LeadDetails / LeadDetails-from-id).
  */
 export const LeadDetailView = ({
   lead,
@@ -460,14 +527,8 @@ export const LeadDetailView = ({
   fields,
   phoneNumber,
   whatsAppNumber,
-  followups,
-  meetingList,
-  demoList,
-  callLogs,
-  onAddFollowup,
-  onAddMeeting,
-  onAddDemo,
-  onAddCallLog,
+  activity,
+  udpateLeadStatus,
   onViewAllDetails,
   onBack,
   children,
@@ -478,22 +539,21 @@ export const LeadDetailView = ({
   fields: LeadField[];
   phoneNumber?: string;
   whatsAppNumber?: string;
-  followups: Followups[];
-  meetingList: LeadDemo[];
-  demoList: LeadDemo[];
-  callLogs: Followups[];
-  onAddFollowup: () => void;
-  onAddMeeting: () => void;
-  onAddDemo: () => void;
-  onAddCallLog: () => void;
+  activity: ReturnType<typeof useLeadActivity>;
+  udpateLeadStatus: (payload: any, options?: any) => void;
   onViewAllDetails?: () => void;
   onBack?: () => void;
   children?: React.ReactNode;
 }) => {
   const [tab, setTab] = useState<DetailTab>('details');
-  const name = lead?.ownerName || lead?.schoolName || 'Lead';
+  const name = leadName(lead);
   const contactLine = [lead?.ownerName ? lead?.schoolName : null, lead?.contact].filter(Boolean).join(' · ');
   const [stageOpen, setStageOpen] = useState(false);
+  const [form, setForm] = useState<ActivityKind | null>(null);
+  const closeForm = () => setForm(null);
+  // iOS cannot open a second modal while the first is still closing, so the
+  // form waits here until the stage sheet is gone
+  const formAfterStage = useRef<ActivityKind | null>(null);
   const isConverted = lead?.status === LeadStatus.CONVERTED;
   // Jo status app ki list me nahi (IN_PROCESS, DONE…) use waisa hi dikhao, "New" nahi
   const shownStatus =
@@ -536,12 +596,9 @@ export const LeadDetailView = ({
     <View style={{flex: 1, backgroundColor: palette.canvas}}>
       <Screen scroll header={header} bottomInset={100} contentStyle={{paddingTop: 16}}>
         <Segmented<DetailTab>
-          fit
           options={[
             {label: 'Details', value: 'details'},
             {label: 'Follow-ups', value: 'followup'},
-            {label: 'Meetings', value: 'meeting'},
-            {label: 'Demos', value: 'demo'},
             {label: 'Calls', value: 'calls'},
           ]}
           value={tab}
@@ -566,44 +623,62 @@ export const LeadDetailView = ({
         ) : null}
 
         {tab === 'followup' ? (
-          <>
-            <SectionHeader title="Followup List" action="Add Followup" onAction={onAddFollowup} />
-            <FollowUpList followups={followups || []} />
-          </>
-        ) : null}
-        {tab === 'meeting' ? (
-          <>
-            <SectionHeader title="Meeting List" action="Add Meeting" onAction={onAddMeeting} />
-            <MeetingList meetings={meetingList || []} />
-          </>
-        ) : null}
-        {tab === 'demo' ? (
-          <>
-            <SectionHeader title="Demo List" action="Add Demo" onAction={onAddDemo} />
-            <MeetingList meetings={demoList || []} isDemo />
-          </>
+          <ActivityList followups={activity.followups} meetings={activity.meetings} demos={activity.demos} />
         ) : null}
         {tab === 'calls' ? (
           <>
-            <SectionHeader title="Call Logs List" action="Add Call Log" onAction={onAddCallLog} />
-            <CallLogLists callLogs={callLogs || []} />
+            <SectionHeader title="Call Logs List" />
+            <CallLogLists callLogs={activity.callLogs} />
           </>
         ) : null}
       </Screen>
 
       <ActionBar>
         <StageButton status={shownStatus} onPress={isConverted ? undefined : () => setStageOpen(true)} />
-        <BarAction icon={CalendarClock} label="Add Follow-up" onPress={onAddFollowup} highlight />
+        <BarAction icon={CalendarClock} label="Add Follow-up" onPress={() => setForm('followup')} highlight />
       </ActionBar>
 
-      <LeadSheet isVisible={stageOpen} onClose={() => setStageOpen(false)}>
+      <LeadSheet
+        isVisible={stageOpen}
+        onClose={() => setStageOpen(false)}
+        onHidden={() => {
+          if (formAfterStage.current) setForm(formAfterStage.current);
+          formAfterStage.current = null;
+        }}>
         <StageSheet
           current={shownStatus}
           onClose={() => setStageOpen(false)}
           onSubmit={status => {
+            formAfterStage.current = STAGE_FORM[status] ?? null;
             setStageOpen(false);
             onSelectStatus(LEAD_STATUS_LIST.indexOf(status));
           }}
+        />
+      </LeadSheet>
+
+      <LeadSheet isVisible={form === 'followup'} onClose={closeForm}>
+        <AddFollowupModal
+          onClose={closeForm}
+          lead={lead}
+          refresh={activity.refresh}
+          udpateLeadStatus={udpateLeadStatus}
+        />
+      </LeadSheet>
+      <LeadSheet isVisible={form === 'meeting'} onClose={closeForm}>
+        <AddMeetingModal
+          onClose={closeForm}
+          lead={lead}
+          refresh={activity.refresh}
+          udpateLeadStatus={udpateLeadStatus}
+        />
+      </LeadSheet>
+      <LeadSheet isVisible={form === 'demo'} onClose={closeForm}>
+        <AddMeetingModal
+          isDemo
+          onClose={closeForm}
+          lead={lead}
+          refresh={activity.refresh}
+          udpateLeadStatus={udpateLeadStatus}
         />
       </LeadSheet>
 
@@ -622,43 +697,12 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
     updateLeadStatus,
   } = useLeadStore();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(false);
-  const toggleVisible = () => setIsVisible(!isVisible);
-  //
-  const [demoVisible, setDemoVisible] = useState(false);
-  const toggleDemoVisible = () => setDemoVisible(!demoVisible);
-  //
-  const [meetingVisible, setMeetingVisible] = useState(false);
-  const toggleMeetingVisible = () => setMeetingVisible(!meetingVisible);
-  //
-  const [callLogVisible, setcallLogVisible] = useState(false);
-  const togglecallLogVisible = () => setcallLogVisible(!callLogVisible);
-  //
   const [customFieldsVisible, setCustomFieldsVisible] = useState(false);
   const toggleCustomFieldsVisible = () =>
     setCustomFieldsVisible(!customFieldsVisible);
 
-  const leadList = useMemo(
-    () => categorizedLeads[selectedCategory],
-    [isPending],
-  );
-  const lead = useMemo(
-    () => leadList.at(selectedLeadIndex),
-    [isPending, selectedLeadIndex],
-  );
-
-  const {data: followups, refetch} = getFollowUps({leadId: lead?._id});
-  const {data: callLogList, refetch: refetchCallLog} = getAllCallLogList({
-    leadId: lead?._id,
-  });
-  const {data: demoList, refetch: refetchDemoList} = getAllDemoList({
-    leadId: lead?._id,
-    isDemo: true,
-  });
-  const {data: meetingList, refetch: refetchMeetingList} = getAllDemoList({
-    leadId: lead?._id,
-  });
-
+  // Must stay above `leadList` / `lead`: they re-read the store when `isPending`
+  // changes, so the forms see the new stage
   const {mutate: udpateLeadStatus, isPending} = updateLead({
     onSuccess: (response: any) => {
       const findSelectedIndex = findIndex(
@@ -669,11 +713,22 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
 
       if (findSelectedIndex > 0) setSelectedIndex(findSelectedIndex);
       updateLeadStatus(selectedCategory, lead?._id, response?.status);
-      refetch();
+      activity.refresh(); // the backend also adds a call log on a status change
       showSuccessToast('status updated');
     },
     onError: (error: Error) => {},
   });
+
+  const leadList = useMemo(
+    () => categorizedLeads[selectedCategory],
+    [isPending],
+  );
+  const lead = useMemo(
+    () => leadList.at(selectedLeadIndex),
+    [isPending, selectedLeadIndex],
+  );
+
+  const activity = useLeadActivity(lead?._id);
 
   useMemo(() => {
     const findSelectedIndex = findIndex(
@@ -718,53 +773,12 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
       fields={fields}
       phoneNumber={lead?.contact || lead?.whatsAppNumber || undefined}
       whatsAppNumber={lead?.whatsAppNumber || lead?.contact || undefined}
-      followups={followups || []}
-      meetingList={meetingList || []}
-      demoList={demoList || []}
-      callLogs={callLogList || []}
-      onAddFollowup={toggleVisible}
-      onAddMeeting={toggleMeetingVisible}
-      onAddDemo={toggleDemoVisible}
-      onAddCallLog={togglecallLogVisible}
+      activity={activity}
+      udpateLeadStatus={udpateLeadStatus}
       onViewAllDetails={
         lead?.customFields && size(lead.customFields) > 0 ? toggleCustomFieldsVisible : undefined
       }
       onBack={onBack}>
-      <LeadSheet isVisible={isVisible} onClose={toggleVisible}>
-        <ModalContent
-          toggleVisible={toggleVisible}
-          setIsVisible={setIsVisible}
-          lead={lead}
-          refetch={refetch}
-          updateLeadPending={isPending}
-          udpateLeadStatus={udpateLeadStatus}
-        />
-      </LeadSheet>
-      <LeadSheet isVisible={meetingVisible} onClose={toggleMeetingVisible}>
-        <AddMeetingModal
-          toggleVisible={toggleMeetingVisible}
-          lead={lead}
-          refetch={refetchMeetingList}
-          udpateLeadStatus={udpateLeadStatus}
-        />
-      </LeadSheet>
-      <LeadSheet isVisible={demoVisible} onClose={toggleDemoVisible}>
-        <AddMeetingModal
-          isDemo
-          toggleVisible={toggleDemoVisible}
-          lead={lead}
-          refetch={refetchDemoList}
-          udpateLeadStatus={udpateLeadStatus}
-        />
-      </LeadSheet>
-      <LeadSheet isVisible={callLogVisible} onClose={togglecallLogVisible}>
-        <AddCallLogModal
-          toggleVisible={togglecallLogVisible}
-          setIsVisible={setcallLogVisible}
-          lead={lead}
-          refetch={refetchCallLog}
-        />
-      </LeadSheet>
       <LeadSheet isVisible={customFieldsVisible} onClose={toggleCustomFieldsVisible}>
         <CustomFieldsModal
           toggleVisible={toggleCustomFieldsVisible}
@@ -800,47 +814,46 @@ const NextDate = ({value}: {value: string}) => (
   </View>
 );
 
+/** Icon tile and pills turn white on a tinted card, or they would blend into it */
+const onTint = {backgroundColor: palette.surface};
+
 const ActivityItem = ({
   icon,
   tone,
+  tinted,
   children,
   createdAt,
 }: {
   icon: LucideIcon;
   tone: ToneName;
+  /** Light brand colour behind the card */
+  tinted?: boolean;
   children: React.ReactNode;
   createdAt?: string;
 }) => (
-  <Card style={{flexDirection: 'row', gap: 12, padding: 16}}>
-    <IconTile icon={icon} tone={tone} size={40} />
+  <Card
+    style={{flexDirection: 'row', gap: 12, padding: 16, ...(tinted ? {backgroundColor: palette.primarySoft} : null)}}>
+    <IconTile icon={icon} tone={tone} size={40} style={tinted ? onTint : undefined} />
     <View style={{flex: 1, minWidth: 0}}>
       {children}
-      <T variant="caption" style={{marginTop: 8, color: palette.faint}}>
+      <T variant="caption" style={{marginTop: 8, color: tinted ? palette.muted : palette.faint}}>
         {fmt(createdAt)}
       </T>
     </View>
   </Card>
 );
 
-export const FollowUpList = ({followups}: {followups: Followups[]}) => {
+const FollowUpItem = ({item}: {item: Followups}) => {
+  const {label, icon, tone} = ACTIVITY.followup;
   return (
-    <View style={{gap: 12}}>
-      {followups && size(followups) > 0 ? (
-        followups.map((item: any) => {
-          return (
-            <ActivityItem key={item?._id} icon={MessageSquareText} tone="info" createdAt={item?.createdAt}>
-              <T variant="caption">Remark</T>
-              <T variant="label" style={{marginTop: 2, fontFamily: fonts.semibold}}>
-                {item?.remark || '—'}
-              </T>
-              {item?.dateTime ? <NextDate value={item?.dateTime} /> : null}
-            </ActivityItem>
-          );
-        })
-      ) : (
-        <EmptyState title="No follow-ups yet" subtitle="Add a follow-up to plan the next touchpoint." icon={CalendarClock} />
-      )}
-    </View>
+    <ActivityItem icon={icon} tone={tone} createdAt={item?.createdAt}>
+      <Pill label={label} tone={tone} style={{marginBottom: 8}} />
+      <T variant="caption">Remark</T>
+      <T variant="label" style={{marginTop: 2, fontFamily: fonts.semibold}}>
+        {item?.remark || '—'}
+      </T>
+      {item?.dateTime ? <NextDate value={item?.dateTime} /> : null}
+    </ActivityItem>
   );
 };
 
@@ -867,8 +880,11 @@ const openMeetingUrl = (url: string) =>
 
 const MeetingItem = ({item}: {item: LeadDemo}) => {
   const [starting, setStarting] = useState(false);
+  const {label, icon, tone} = ACTIVITY[item?.isDemo ? 'demo' : 'meeting'];
   const isZoom = !!item?.zoom?.meetingId;
   const isOffline = item?.meetingtype === 'OFFLINE';
+  const tinted = !item?.isDemo; // only meetings stand out in the list
+  const pillStyle = tinted ? onTint : undefined;
 
   const startAsHost = async () => {
     setStarting(true);
@@ -882,17 +898,15 @@ const MeetingItem = ({item}: {item: LeadDemo}) => {
   };
 
   return (
-    <ActivityItem
-      icon={item?.isDemo ? Presentation : isOffline ? Handshake : Video}
-      tone={item?.isDemo ? 'warn' : 'info'}
-      createdAt={item?.createdAt}>
-      <T variant="label">{item?.title || (item?.isDemo ? 'Demo' : 'Meeting')}</T>
+    <ActivityItem icon={icon} tone={tone} tinted={tinted} createdAt={item?.createdAt}>
+      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8}}>
+        <Pill label={label} tone={tone} style={pillStyle} />
+        {isZoom || isOffline ? <Pill label={isZoom ? 'Zoom' : 'Offline'} style={pillStyle} /> : null}
+      </View>
+      <T variant="label">{item?.title || label}</T>
       <T variant="caption" style={{marginTop: 3, color: palette.body}}>
         {[meetingWhen(item), isZoom && item?.durationMin ? `${item.durationMin} min` : ''].filter(Boolean).join(' · ')}
       </T>
-      {isZoom || isOffline ? (
-        <Pill label={isZoom ? 'Zoom' : 'Offline'} tone={isZoom ? 'info' : 'neutral'} style={{marginTop: 8}} />
-      ) : null}
       {item?.remark ? (
         <T variant="caption" style={{marginTop: 8}}>
           {item.remark}
@@ -909,19 +923,32 @@ const MeetingItem = ({item}: {item: LeadDemo}) => {
   );
 };
 
-/** Lead ki meetings (ya demos) — sabse nayi upar */
-export const MeetingList = ({meetings, isDemo}: {meetings: LeadDemo[]; isDemo?: boolean}) => {
-  const sorted = [...(meetings || [])].sort(
-    (a, b) => moment(b?.dateTime || b?.createdAt).valueOf() - moment(a?.dateTime || a?.createdAt).valueOf(),
-  );
+/** Follow-ups, meetings and demos of a lead in one list, last added first */
+const ActivityList = ({
+  followups,
+  meetings,
+  demos,
+}: {
+  followups: Followups[];
+  meetings: LeadDemo[];
+  demos: LeadDemo[];
+}) => {
+  const rows = [
+    ...followups.map(item => ({createdAt: item?.createdAt, card: <FollowUpItem key={item?._id} item={item} />})),
+    ...[...meetings, ...demos].map(item => ({
+      createdAt: item?.createdAt,
+      card: <MeetingItem key={item?._id} item={item} />,
+    })),
+  ].sort((a, b) => moment(b.createdAt).valueOf() - moment(a.createdAt).valueOf());
   return (
     <View style={{gap: 12}}>
-      {size(sorted) > 0 ? (
-        sorted.map(item => <MeetingItem key={item?._id} item={item} />)
+      {size(rows) > 0 ? (
+        rows.map(row => row.card)
       ) : (
         <EmptyState
-          title={isDemo ? 'No Demo Scheduled' : 'No Meeting Scheduled'}
-          icon={isDemo ? Presentation : Handshake}
+          title="Nothing added yet"
+          subtitle="Follow-ups, meetings and demos of this lead show here."
+          icon={CalendarClock}
         />
       )}
     </View>
@@ -1014,6 +1041,31 @@ export const CustomFieldsModal = ({
   );
 };
 
+/** "Assigned To" — starts on the signed-in staff, and stays with them if the staff list cannot load */
+const AssignedToField = ({value, onChange}: {value: string; onChange: (id: string) => void}) => {
+  const {user} = useSessionContext();
+  const {data: staff, isLoading, isError} = getStaffList();
+  if (isError) return null;
+  const options = [
+    {value: user?._id, label: `${user?.name || 'Me'} (me)`},
+    ...(staff || []).filter(s => s._id !== user?._id).map(s => ({value: s._id, label: s.name})),
+  ];
+  return (
+    <>
+      <FieldLabel>Assigned To</FieldLabel>
+      <SelectInput
+        label="Assigned To"
+        value={value}
+        onChange={id => onChange(id || user?._id)}
+        options={options}
+        loading={isLoading}
+        placeholder="Select Assigned To"
+        style={fieldBox}
+      />
+    </>
+  );
+};
+
 /** In status pe dated follow-up lagne se status nahi badalta — lead apni jagah (Follow-Up / Meeting) dikhti rahe */
 const KEEP_STATUS_ON_FOLLOWUP: string[] = [
   LeadStatus.FOLLOWUP,
@@ -1028,13 +1080,24 @@ const KEEP_STATUS_ON_FOLLOWUP: string[] = [
 /** Follow-Up tab in status ki leads dikhata hai (backend FOLLOWUP_STATUSES) */
 const IN_FOLLOWUP_TAB: string[] = [LeadStatus.FOLLOWUP, LeadStatus.IN_PROCESS];
 
-export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: any) => {
+const AddFollowupModal = ({
+  onClose,
+  udpateLeadStatus,
+  refresh,
+  lead,
+}: {
+  onClose: () => void;
+  udpateLeadStatus: (payload: any, options?: any) => void;
+  refresh: () => void;
+  lead: any;
+}) => {
   const {user} = useSessionContext();
 
   const [isChecked, setIsChecked] = React.useState(false);
   const [showPicker, setShowPicker] = React.useState(false);
   const [date, setDate] = React.useState<any>();
   const [note, setNote] = React.useState<string>('');
+  const [assignee, setAssignee] = React.useState<string>(user?._id);
 
   const {mutate, isPending} = addFollowup({
     onSuccess: () => {
@@ -1060,8 +1123,8 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
       } else {
         done();
       }
-      refetch();
-      toggleVisible();
+      refresh();
+      onClose();
     },
     onError: () => showErrorToast('Could not add followup'),
   });
@@ -1072,7 +1135,9 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
   };
 
   const _onSubmit = () => {
-    let params: any = {leadId: lead?._id, remark: note, assignedTo: user?._id};
+    if (!note.trim()) return showErrorToast('Please enter remarks');
+    // the backend stores `staffId`; `assignedTo` is what the admin panel sends
+    let params: any = {leadId: lead?._id, remark: note.trim(), assignedTo: assignee, staffId: assignee};
     if (isChecked) {
       if (!date) return showErrorToast('Please select date time for followup');
       params = {...params, follow: true, dateTime: date.toDate()};
@@ -1080,7 +1145,7 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
     mutate(params);
   };
   return (
-    <SheetCard title="Add Followup" onClose={toggleVisible}>
+    <SheetCard title="Add Followup" subtitle={leadName(lead)} kind="followup" onClose={onClose}>
       <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
         <Press
           accessibilityRole="checkbox"
@@ -1092,7 +1157,7 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
           ) : (
             <Circle size={22} color={palette.faint} />
           )}
-          <T variant="label">Need Followup</T>
+          <T variant="label">Need to follow?</T>
         </Press>
 
         {isChecked ? (
@@ -1104,15 +1169,16 @@ export const ModalContent = ({toggleVisible, udpateLeadStatus, refetch, lead}: a
             />
           </View>
         ) : null}
-        <FieldLabel>Remark</FieldLabel>
+        <FieldLabel required>Remarks</FieldLabel>
         <TextInput
           style={[fieldStyle, {height: 110}]}
           multiline
-          placeholder="Enter remark"
+          placeholder="Enter remarks here"
           placeholderTextColor={palette.faint}
           value={note}
           onChangeText={setNote}
         />
+        {canAssignFollowUp(user) ? <AssignedToField value={assignee} onChange={setAssignee} /> : null}
       </KeyboardScrollView>
       <Button label="Add Followup" onPress={_onSubmit} loading={isPending} style={{marginTop: 20}} />
 
@@ -1161,7 +1227,8 @@ const OptionRow = <V extends string | number>({
             borderRadius: 13,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: on ? palette.ink : palette.field,
+            ...fieldBox,
+            ...(on ? {backgroundColor: palette.ink, borderColor: palette.ink} : null),
           }}>
           <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>{o.label}</Text>
         </Press>
@@ -1182,29 +1249,31 @@ const TextAction = ({label, onPress}: {label: string; onPress: () => void}) => (
  * Lead ka "Add Meeting" / "Add Demo". Org ka Zoom juda hai to link apne aap
  * banta hai (chaho to apna link bhi), nahi juda to link daalne ka box.
  */
-export const AddMeetingModal = ({
+const AddMeetingModal = ({
   isDemo = false,
-  toggleVisible,
+  onClose,
   udpateLeadStatus,
-  refetch,
+  refresh,
   lead,
 }: {
   isDemo?: boolean;
-  toggleVisible: () => void;
+  onClose: () => void;
   udpateLeadStatus: (payload: any) => void;
-  refetch: () => void;
+  refresh: () => void;
   lead: any;
 }) => {
   const {user} = useSessionContext();
-  const label = isDemo ? 'Demo' : 'Meeting';
+  const kind: ActivityKind = isDemo ? 'demo' : 'meeting';
+  const {label} = ACTIVITY[kind];
   const [showPicker, setShowPicker] = React.useState(false);
   const [date, setDate] = React.useState<moment.Moment>();
   const [note, setNote] = React.useState<string>('');
-  const [title, setTitle] = React.useState<string>('');
+  const [title, setTitle] = React.useState<string>(isDemo ? 'Demo set' : 'Meeting set');
   const [link, setLink] = React.useState<string>('');
   const [type, setType] = React.useState<'ONLINE' | 'OFFLINE'>('ONLINE');
   const [duration, setDuration] = React.useState<number>(30);
   const [ownLink, setOwnLink] = React.useState(false);
+  const [assignee, setAssignee] = React.useState<string>(user?._id);
   const [created, setCreated] = React.useState<LeadDemo>();
 
   // status na mile to link daalne wala form hi — meeting add karna na ruke
@@ -1221,10 +1290,10 @@ export const AddMeetingModal = ({
       } else if (BEFORE_MEETING.includes(lead?.status)) {
         udpateLeadStatus({id: lead?._id, status: LeadStatus.MEETING_SCHEDULED});
       }
-      refetch();
+      refresh();
       // Zoom ka link abhi bana hai — yahin se lead ko bhej sake
       if (response?.zoom?.meetingId) setCreated(response);
-      else toggleVisible();
+      else onClose();
     },
     onError: (error: any) => showErrorToast(error?.data?.message || `Could not add the ${label.toLowerCase()}`),
   });
@@ -1246,7 +1315,7 @@ export const AddMeetingModal = ({
       title: title.trim(),
       meetingtype: type,
       isDemo,
-      staffId: user?._id,
+      staffId: assignee,
       dateTime: date.format('YYYY-MM-DD'),
       time: date.format('HH:mm'),
       ...(autoZoom ? {meetingSource: 'ZOOM', durationMin: duration} : {}),
@@ -1257,9 +1326,9 @@ export const AddMeetingModal = ({
 
   if (created) {
     return (
-      <SheetCard title="Zoom meeting created" onClose={toggleVisible}>
+      <SheetCard title="Zoom meeting created" subtitle={leadName(lead)} kind={kind} onClose={onClose}>
         <T style={{marginTop: 6, color: palette.muted}}>{meetingWhen(created)}</T>
-        <View style={{marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: palette.field}}>
+        <View style={{marginTop: 14, padding: 14, borderRadius: 14, ...fieldBox}}>
           <Text selectable style={{fontFamily: fonts.medium, fontSize: 13, color: palette.text}}>
             {created.url}
           </Text>
@@ -1270,13 +1339,13 @@ export const AddMeetingModal = ({
           onPress={() => shareMeeting(created)}
           style={{marginTop: 20}}
         />
-        <Button label="Done" variant="outline" onPress={toggleVisible} style={{marginTop: 10}} />
+        <Button label="Done" variant="outline" onPress={onClose} style={{marginTop: 10}} />
       </SheetCard>
     );
   }
 
   return (
-    <SheetCard title={`Add ${label}`} onClose={toggleVisible} maxHeight="88%">
+    <SheetCard title={`Add ${label}`} subtitle={leadName(lead)} kind={kind} onClose={onClose}>
       <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
         <FieldLabel>Title</FieldLabel>
         <View style={{justifyContent: 'center'}}>
@@ -1332,7 +1401,7 @@ export const AddMeetingModal = ({
                 borderRadius: 16,
                 flexDirection: 'row',
                 gap: 12,
-                backgroundColor: palette.primarySoft,
+                ...fieldBox,
               }}>
               <Video size={20} color={palette.primaryText} />
               <View style={{flex: 1, minWidth: 0}}>
@@ -1373,6 +1442,8 @@ export const AddMeetingModal = ({
           </>
         ) : null}
 
+        <AssignedToField value={assignee} onChange={setAssignee} />
+
         <FieldLabel>Remark</FieldLabel>
         <TextInput
           style={[fieldStyle, {height: 80}]}
@@ -1395,94 +1466,6 @@ export const AddMeetingModal = ({
         isVisible={showPicker}
         mode="datetime"
         minimumDate={autoZoom ? new Date() : undefined}
-        onConfirm={handleDateChange}
-        onCancel={() => setShowPicker(false)}
-      />
-    </SheetCard>
-  );
-};
-
-const CALL_STATUSES = ['ANSWERED', 'INVALID_NUMBER', 'NO_ANSWER', 'BUSY'];
-
-export const AddCallLogModal = ({toggleVisible, refetch, lead}: any) => {
-  const {user} = useSessionContext();
-  const [showPicker, setShowPicker] = React.useState(false);
-  const [date, setDate] = React.useState<any>();
-  const [note, setNote] = React.useState<string>('');
-  const [selectedIndex, setSelectedIndex] = React.useState<any>();
-
-  const {mutate, isPending: updateLeadPending} = addCallLog({
-    onSuccess: (response: any) => {
-      refetch();
-      toggleVisible();
-    },
-    onError: (error: Error) => {},
-  });
-
-  const handleDateChange = (data: any) => {
-    setDate(moment(data));
-    setShowPicker(false);
-  };
-
-  const _onSubmit = () => {
-    if (selectedIndex && note) {
-      let params: any = {
-        assignedTo: user?._id,
-        callStatus: selectedIndex,
-        leadId: lead?._id,
-        remark: note,
-      };
-      mutate(params);
-    } else {
-      showErrorToast('All Fields are mendatory');
-    }
-  };
-  return (
-    <SheetCard title="Add Call Log" onClose={toggleVisible}>
-      <KeyboardScrollView style={{flexGrow: 0, flexShrink: 1}}>
-        <FieldLabel>Call status</FieldLabel>
-        <View accessibilityRole="radiogroup" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-          {CALL_STATUSES.map(s => {
-            const on = selectedIndex === s;
-            const tone = callLogStatusTone[s];
-            return (
-              <Press
-                key={s}
-                accessibilityRole="radio"
-                accessibilityState={{selected: on}}
-                onPress={() => setSelectedIndex(s)}
-                style={{
-                  height: 44,
-                  paddingHorizontal: 14,
-                  borderRadius: 13,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  backgroundColor: on ? palette.ink : palette.field,
-                }}>
-                {on ? <Check size={15} color="#fff" /> : <View style={{width: 8, height: 8, borderRadius: 4, backgroundColor: toneDot(tone)}} />}
-                <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>
-                  {callLogStatus[s]}
-                </Text>
-              </Press>
-            );
-          })}
-        </View>
-        <FieldLabel>Remark</FieldLabel>
-        <TextInput
-          style={[fieldStyle, {height: 110}]}
-          multiline
-          placeholder="Enter remark"
-          placeholderTextColor={palette.faint}
-          value={note}
-          onChangeText={setNote}
-        />
-      </KeyboardScrollView>
-      <Button label="Add Call Log" onPress={_onSubmit} loading={updateLeadPending} style={{marginTop: 20}} />
-
-      <DateTimePickerModal
-        isVisible={showPicker}
-        mode="datetime"
         onConfirm={handleDateChange}
         onCancel={() => setShowPicker(false)}
       />

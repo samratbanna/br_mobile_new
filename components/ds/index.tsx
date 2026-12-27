@@ -501,15 +501,12 @@ export function Segmented<V extends string>({
   value,
   onChange,
   tone = 'light',
-  fit,
   style,
 }: {
   options: {label: string; value: V}[];
   value: V;
   onChange: (v: V) => void;
   tone?: 'light' | 'dark';
-  /** Tab width follows its label — for 5 tabs, where equal widths cut the long ones */
-  fit?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const dark = tone === 'dark';
@@ -535,7 +532,7 @@ export function Segmented<V extends string>({
             accessibilityState={{selected: on}}
             onPress={() => onChange(o.value)}
             style={{
-              ...(fit ? {flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 4} : {flex: 1}),
+              flex: 1,
               height: 38,
               borderRadius: 12,
               alignItems: 'center',
@@ -588,18 +585,31 @@ export function Avatar({name, size = 44, tone}: {name?: string | null; size?: nu
   );
 }
 
-export function IconTile({icon: Icon, tone = 'neutral', size = 44}: {icon: LucideIcon; tone?: ToneName; size?: number}) {
+export function IconTile({
+  icon: Icon,
+  tone = 'neutral',
+  size = 44,
+  style,
+}: {
+  icon: LucideIcon;
+  tone?: ToneName;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   const t = tones[tone];
   return (
     <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.33,
-        backgroundColor: t.bg,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.33,
+          backgroundColor: t.bg,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        style,
+      ]}>
       <Icon size={size * 0.45} color={t.fg} strokeWidth={2} />
     </View>
   );
