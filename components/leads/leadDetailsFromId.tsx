@@ -61,7 +61,7 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
       }}
       fields={fields}
       phoneNumber={lead?.contact ? lead?.contact : lead?.whatsAppNumber || undefined}
-      whatsAppNumber={lead?.whatsAppNumber || undefined}
+      whatsAppNumber={lead?.whatsAppNumber || lead?.contact || undefined}
       activity={activity}
       udpateLeadStatus={udpateLeadStatus}
       onBack={onBack}

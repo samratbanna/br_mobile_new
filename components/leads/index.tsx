@@ -22,7 +22,7 @@ import {useLeadStore} from '~/store/lead.store';
 import {Clock, Mail, MessageCircle, Phone, Search, UserRound, X} from 'lucide-react-native';
 import {Avatar, Card, Chip, EmptyState, IconButton, Pill, Segmented, T} from '~/components/ds';
 import {fonts, leadStatusMeta, palette, shadows} from '~/lib/theme';
-import {maskPhone} from '~/lib/utils';
+import {maskPhone, toWhatsAppNumber} from '~/lib/utils';
 
 export const LeadList = ({
   type,
@@ -265,7 +265,7 @@ const openDialer = (phone: string) => {
 };
 
 const openWhatsApp = (phone: string) => {
-  Linking.openURL(`whatsapp://send?phone=${phone}`).catch(() => {
+  Linking.openURL(`whatsapp://send?phone=${toWhatsAppNumber(phone)}`).catch(() => {
     alert('Make sure WhatsApp is installed on your device');
   });
 };

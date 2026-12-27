@@ -26,3 +26,15 @@ export const extractYouTubeVideoID = (url: string) => {
 /** Hides every digit except the last 4: 9876543210 -> ******3210 */
 export const maskPhone = (phone?: string | number | null) =>
   String(phone ?? '').replace(/\d(?=(?:\D*\d){4})/g, '*');
+
+/**
+ * Number for a WhatsApp link: digits only, with the country code. A number
+ * saved without one is Indian, so it gets 91.
+ * 9876543210, 09876543210, +91 98765-43210 → 919876543210
+ */
+export const toWhatsAppNumber = (phone?: string | number | null) => {
+  const raw = String(phone ?? '');
+  const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
+  const hasCountryCode = /^\D*\+/.test(raw);
+  return digits.length === 10 && !hasCountryCode ? `91${digits}` : digits;
+};

@@ -76,12 +76,12 @@ import {Press,
 } from '~/components/ds';
 import {BottomSheet, KeyboardScrollView} from '~/components/ds/keyboard';
 import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
+import {toWhatsAppNumber} from '~/lib/utils';
 
 /* ------------------------------------------------------------ helpers */
 
 const sendWhatsApp = (phoneNumber: string) => {
-  // Ensure phone number is with country code, e.g., +91 for India
-  const url = `whatsapp://send?phone=${phoneNumber}`;
+  const url = `whatsapp://send?phone=${toWhatsAppNumber(phoneNumber)}`;
 
   Linking.openURL(url).catch(() => {
     alert('Make sure WhatsApp is installed on your device');
