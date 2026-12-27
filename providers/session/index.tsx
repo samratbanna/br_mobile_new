@@ -12,6 +12,7 @@ import {
 import { showErrorToast, isOrgInactiveError } from '~/lib/Toast';
 import { useLogin } from '~/services/auth.service';
 import { fetchMyOrganization } from '~/services/organization.service';
+import { unregisterPushToken } from '~/firbase';
 import { Task } from '~/interfaces/task.interface';
 import { Lead } from '~/interfaces/lead.interface';
 
@@ -25,6 +26,7 @@ export const SessionProvider = ({children}: {children?: React.ReactNode}) => {
   const [organization, setOrganization] = useState<any>(null);
 
   const logout = useCallback(() => {
+    unregisterPushToken(); // reads the login header first, so it must come before the lines below
     removeSecureValue('access');
     removeSecureValue('refresh');
     removeAuthorizationHeader();

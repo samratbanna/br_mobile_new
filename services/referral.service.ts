@@ -41,11 +41,11 @@ export const rangeParams = (key: RangeKey): {from?: string; to?: string} => {
 };
 
 export const RANGE_OPTIONS: {key: RangeKey; label: string}[] = [
+  {key: 'all', label: 'All time'},
   {key: 'month', label: 'This month'},
   {key: '30d', label: '30 days'},
   {key: '90d', label: '90 days'},
   {key: 'year', label: 'This year'},
-  {key: 'all', label: 'All time'},
 ];
 
 /**

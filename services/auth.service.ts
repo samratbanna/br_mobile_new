@@ -30,8 +30,8 @@ export interface ForgotPasswordError {
   code?: string;
 }
 
-const postForgotPassword = async <R>(uri: string, body: object): Promise<R> => {
-  const res: any = await apiClient.post(uri, body);
+/** Returns the response data, or throws an error with a message we can show */
+const unwrapPasswordResponse = (res: any) => {
   if (res.ok) {
     return res.data;
   }
@@ -46,6 +46,9 @@ const postForgotPassword = async <R>(uri: string, body: object): Promise<R> => {
   };
   throw error;
 };
+
+const postForgotPassword = async <R>(uri: string, body: object): Promise<R> =>
+  unwrapPasswordResponse(await apiClient.post(uri, body));
 
 /**
  * Forgot password — admin panel wali hi API. OTP account ki email pe jaata hai
@@ -96,6 +99,21 @@ export const useForgotPasswordReset = (
   useMutation({
     mutationKey: [URIS.FORGOT_PASSWORD_RESET],
     mutationFn: payload => postForgotPassword(URIS.FORGOT_PASSWORD_RESET, payload),
+    ...config,
+  });
+
+/** Logged-in staff change their own password. The backend checks the current one. */
+export const useChangePassword = (
+  config: MutationOptions<
+    {updated: boolean},
+    ForgotPasswordError,
+    {currentPassword: string; newPassword: string}
+  >,
+) =>
+  useMutation({
+    mutationKey: [URIS.CHANGE_PASSWORD],
+    mutationFn: async payload =>
+      unwrapPasswordResponse(await apiClient.patch(URIS.CHANGE_PASSWORD, payload)),
     ...config,
   });
 

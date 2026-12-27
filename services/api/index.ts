@@ -54,6 +54,7 @@ export const URIS = {
   FORGOT_PASSWORD_OTP: 'auth/forgot-password/otp',
   FORGOT_PASSWORD_VERIFY: 'auth/forgot-password/verify',
   FORGOT_PASSWORD_RESET: 'auth/forgot-password/reset',
+  CHANGE_PASSWORD: 'portal/password',
   PHYSICALLY_MEETINGS: 'lead/followup-meeting',
   LIVE: 'liveMeeting/all',
   MEETINGLEAD: 'liveMeeting/meetingLead',
@@ -82,6 +83,7 @@ export const URIS = {
   TEAM: 'staff/team',
   TEAM_DASHBOARD: 'lead/team-dashboard',
   UPDATE_TOKEN: 'staff/fcmToken',
+  REMOVE_TOKEN: 'staff/fcmToken/remove',
   LOGOUT: '/logout',
   ALL_CALL_LOGS: 'CallLogs/all',
   ADD_CALL_LOGS: 'CallLogs',
@@ -90,6 +92,7 @@ export const URIS = {
   MEETING_START_URL: 'liveMeeting/start-url',
   ALL_TASK: 'tasks/all',
   TASK: 'tasks',
+  TASK_DETAIL: 'tasks/detail',
   USER_NOTIFICATION: 'notifications/user',
   ORG_ME: 'organization/me',
 };

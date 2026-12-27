@@ -1,16 +1,16 @@
-import { getSecureValue } from '~/services/secure-store.service';
-import NotificationService from './Notification';
+import {getSecureValue} from '~/services/secure-store.service';
+import {showMessage} from './Notification';
 
-export const backgroundNotificationHandler=  async (message : any) => {
-  // handle your message
-  const credentials = await getSecureValue('access');
+const isLoggedIn = async () => !!(await getSecureValue('access'));
 
-  if (!credentials) {
-    return Promise.reject('Not logged in , cannot display notification');
-  }
-  // await saveValue('newnotification', 'yes');
-  NotificationService.displayNotification(message);
-
-  return Promise.resolve();
+/** App is open: the phone shows nothing by itself, so the app has to */
+export const foregroundNotificationHandler = async (message: any) => {
+  if (await isLoggedIn()) await showMessage(message);
 };
 
+/** App is in the background or closed */
+export const backgroundNotificationHandler = async (message: any) => {
+  // The phone has already shown a message that has a title and text
+  if (message?.notification) return;
+  if (await isLoggedIn()) await showMessage(message);
+};

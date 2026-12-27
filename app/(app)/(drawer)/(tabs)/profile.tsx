@@ -247,7 +247,7 @@ const Others = () => {
   );
 };
 
-/** Credentials — username / password (account settings) */
+/** Credentials — opens account settings (change password) */
 const Credentials = () => {
   const router = useRouter();
   return (
@@ -257,7 +257,7 @@ const Credentials = () => {
         <CardTab
           icon={KeyRound}
           tone="neutral"
-          title="Username & password"
+          title="Account settings"
           onPress={() => router.push('/account-settings')}
           first
         />

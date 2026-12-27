@@ -10,15 +10,14 @@ import {
   Notification,
 } from '~/services/notification.service';
 import {useSessionContext} from '~/providers/session/ctx';
+import {useOpenNotification} from '~/hooks/useNotificationNavigation';
 import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 import {NotificationLoader} from '../loader/notificationLoader';
 import {getTimeDifference} from '~/lib/constants';
 import {Press, EmptyState, IconTile, InkHeader, T} from '~/components/ds';
 import {fonts, palette, radius, shadows} from '~/lib/theme';
 
-/** Same clock shift getTimeDifference applies, so "New" matches the shown time */
-const isRecent = (createdAt?: string) =>
-  moment().add(5, 'hours').add(30, 'minutes').diff(moment(createdAt), 'hours') < 24;
+const isRecent = (createdAt?: string) => moment().diff(moment(createdAt), 'hours') < 24;
 
 type Row =
   | {kind: 'group'; key: string; label: string}
@@ -107,12 +106,15 @@ const RenderItems: React.FC<{
 }> = ({notification, recent}) => {
   const router = useRouter();
   const {setTask} = useSessionContext();
+  const openNotification = useOpenNotification();
   const n: any = notification;
 
   const _onNotification = () => {
     if (notification?.taskId) {
       setTask(notification?.taskId);
       router.push(`/(app)/(drawer)/screens/taskDetails`);
+    } else if (n?.leadId) {
+      openNotification({leadId: n.leadId});
     }
   };
   const title = n?.notificationTemplateId?.title
@@ -163,7 +165,7 @@ const RenderItems: React.FC<{
           </T>
         ) : null}
         <T variant="caption" style={{marginTop: 6, fontSize: 11, color: palette.faint}}>
-          {getTimeDifference(notification?.createdAt)}
+          {getTimeDifference(notification?.createdAt, true)}
         </T>
       </View>
       {recent ? (

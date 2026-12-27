@@ -1,17 +1,12 @@
 import React from 'react';
 import {Pressable, StyleSheet, Text} from 'react-native';
 import {Href, useRouter} from 'expo-router';
-import {AtSign, Bell, Building2, ChevronRight, KeyRound, LucideIcon} from 'lucide-react-native';
+import {Bell, Building2, ChevronRight, KeyRound, LucideIcon} from 'lucide-react-native';
 import {useSessionContext} from '~/providers/session/ctx';
 import {Press, Card, GlassButton, IconTile, InkHeader, Screen} from '~/components/ds';
 import {fonts, palette, ToneName} from '~/lib/theme';
 
 const Settings: {id: number; title: string; routeName: Href}[] = [
-  {
-    id: 1,
-    title: 'Change Username',
-    routeName: '/screens/settings/usernameChange',
-  },
   {
     id: 2,
     title: 'Change Password',
@@ -20,7 +15,6 @@ const Settings: {id: number; title: string; routeName: Href}[] = [
 ];
 
 const ICONS: Record<number, {icon: LucideIcon; tone: ToneName}> = {
-  1: {icon: AtSign, tone: 'info'},
   2: {icon: KeyRound, tone: 'warn'},
   3: {icon: Building2, tone: 'success'},
 };

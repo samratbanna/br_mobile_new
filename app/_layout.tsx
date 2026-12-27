@@ -16,7 +16,7 @@ import {toastConfig} from '../lib/Toast';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {BottomSheetProvider} from '~/components/BottomSheetProvider';
 import messaging from '@react-native-firebase/messaging';
-import { backgroundNotificationHandler } from '~/firbase/backGroundService';
+import {foregroundNotificationHandler} from '~/firbase/backGroundService';
 import UpdateGate from '~/components/UpdateGate';
 import * as ScreenCapture from 'expo-screen-capture';
 import {APP_CONFIG} from '~/lib/appConfig';
@@ -73,8 +73,8 @@ export default function RootLayout() {
     ScreenCapture.preventScreenCaptureAsync('app').catch(() => {});
   }, []);
 
-  // Foreground message (app khula ho). Background handler index.js me hai.
-  useEffect(() => messaging().onMessage(backgroundNotificationHandler), []);
+  // Messages while the app is open. The background handler is in index.js.
+  useEffect(() => messaging().onMessage(foregroundNotificationHandler), []);
 
   // App sirf light theme me chalti hai (phone dark mode me bhi). Pehle ye
   // platformScheme milne par hi chalta tha — null aaya to app khali rehti.

@@ -210,6 +210,14 @@ export const getAllDemoList = (payload: Payload) => {
   });
 };
 
+export const fetchLead = async (id: string): Promise<Lead> => {
+  const res = await apiClient.get(URIS.LEAD, {id});
+  if (res.ok && res.data) {
+    return res.data as Lead;
+  }
+  throw res?.data;
+};
+
 export const getLead = (payload: {id: string}) => {
   return useQuery<Lead, Error, Lead, [string, {id: string}]>({
     queryKey: [URIS.LEAD, payload],

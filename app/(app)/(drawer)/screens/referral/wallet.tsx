@@ -55,7 +55,7 @@ const DUE_LABEL: Record<string, string> = {DUE: 'Due', OVERDUE: 'Overdue', RECEI
 /** Apna wallet — kamaai, EMI pe aane wala hissa, payout request */
 export default function ReferralWallet() {
   const router = useRouter();
-  const [range, setRange] = useState<RangeKey>('month');
+  const [range, setRange] = useState<RangeKey>('all');
   const [tab, setTab] = useState<Tab>('ALL');
   const [withdraw, setWithdraw] = useState(false);
 

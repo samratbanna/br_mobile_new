@@ -1,96 +1,64 @@
-import { useEffect, useRef, useState } from 'react';
+import {useEffect, useState} from 'react';
+import {Platform} from 'react-native';
 import messaging from '@react-native-firebase/messaging';
-import { RegisterNotificationHandler } from './Notification';
-import { requestNotifications } from 'react-native-permissions';
-import { Platform } from 'react-native';
+import {requestNotifications} from 'react-native-permissions';
+import {apiClient, URIS} from '~/services/api';
+import {registerNotificationChannel} from './Notification';
 
 async function requestUserPermission() {
   const authStatus = await messaging().requestPermission();
-  const enabled =
+  if (Platform.OS === 'android') {
+    await requestNotifications(['alert', 'badge', 'sound']);
+  }
+  return (
     authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-    authStatus === messaging.AuthorizationStatus.PROVISIONAL;
-  if (Platform.OS === "android") {
-
-    const permissionResult = await requestNotifications([
-      'alert',
-      'badge',
-      'sound',
-    ]);
-    console.log({ permissionResult });
-  }
-
-  if (enabled) {
-    return true;
-  }
-  return false;
+    authStatus === messaging.AuthorizationStatus.PROVISIONAL
+  );
 }
 
-// export const useFirebase =  () => {
-//   const [fcmToken, setFcmToken] : any = useState();
-//   //start
-//   useEffect(() => {
-//     requestUserPermission()
-//       .then(f => {
-  
-//         messaging()
-//           .getToken()
-//           .then(token => {
-//             RegisterNotificationHandler();
-//             console.log('helloo-------->');
-//             setFcmToken(token);
-//           });
-//       })
-//       .catch(er => {
-//         console.log('[messaging] permission error', er);
-//       });
-//     // Get the device token
-
-//     return () => {
-//       // Listen to whether the token changes
-//       messaging().onTokenRefresh(token => {
-//         setFcmToken(token);
-//       });
-//     };
-//   }, []);
-
-//   return [fcmToken];
-// };
-
-
+/** Asks for permission and returns this phone's push token */
 export const useFirebase = () => {
-  const [fcmToken, setFcmToken] = useState(null); 
-
-  const initializeFCM = async () => {
-    try {
-      // Request notification permission from the user
-      const permissionGranted = await requestUserPermission();
-      if (!permissionGranted) {
-        console.warn('Notification permission not granted');
-        return;
-      }
-
-      // Get the FCM token
-      const token : any = await messaging().getToken();
-      setFcmToken(token);
-
-      // Register notification handler if necessary
-      RegisterNotificationHandler();
-    } catch (error) {
-      console.error('[useFirebase] Error initializing FCM:', error);
-    }
-  };
+  const [fcmToken, setFcmToken] = useState<string | null>(null);
 
   useEffect(() => {
-    initializeFCM();
+    const init = async () => {
+      try {
+        await registerNotificationChannel();
+      } catch (error) {
+        console.warn('[useFirebase] Notification channel was not created', error);
+      }
+      try {
+        if (await requestUserPermission()) {
+          setFcmToken(await messaging().getToken());
+        }
+      } catch (error) {
+        console.error('[useFirebase] Error initializing FCM:', error);
+      }
+    };
+    init();
 
-    // Set up a listener for FCM token refresh
-    const unsubscribeTokenRefresh = messaging().onTokenRefresh((newToken : any) => {
-      setFcmToken(newToken);
-    });
-
-    // Cleanup the listener on unmount
-    return unsubscribeTokenRefresh;
+    return messaging().onTokenRefresh(setFcmToken);
   }, []);
 
   return [fcmToken];
+};
+
+/**
+ * Logout: this phone must stop getting this person's notifications. Call it
+ * before the login token is cleared; the header is read right away.
+ */
+export const unregisterPushToken = async () => {
+  const authorization = apiClient.headers.Authorization;
+  if (!authorization) return;
+  try {
+    const fcmToken = await messaging().getToken();
+    await apiClient.patch(
+      URIS.REMOVE_TOKEN,
+      {fcmToken},
+      {headers: {Authorization: authorization}},
+    );
+  } catch (error) {
+    // Offline or no Play Services. The next person to log in here takes the token over.
+    console.warn('[logout] Push token was not removed', error);
+  }
 };

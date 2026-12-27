@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {Pressable, RefreshControl, View} from 'react-native';
 import {useFocusEffect, useRouter} from 'expo-router';
 import {useQueryClient} from '@tanstack/react-query';
-import * as Notifications from 'expo-notifications';
 import {Bell} from 'lucide-react-native';
 import {
   DashboardHero,
@@ -15,6 +14,7 @@ import {
 import {ReferralHomeCard} from '~/components/referral/ReferralHomeCard';
 import {Avatar, GlassButton, InkHeader, Screen, T} from '~/components/ds';
 import {useFirebase} from '~/firbase';
+import {useNotificationNavigation} from '~/hooks/useNotificationNavigation';
 import {useTaskVisibility} from '~/hooks/useTaskVisibility';
 import {palette} from '~/lib/theme';
 import {useSessionContext} from '~/providers/session/ctx';
@@ -38,24 +38,11 @@ export default function HomeScreen() {
   const {mutate} = updateFcmToken({onSuccess: () => {}, onError: () => {}});
   const [fcmToken]: any = useFirebase();
 
-  useEffect(() => {
-    // App opened from killed state via a notification
-    Notifications.getLastNotificationResponseAsync().then(response => {
-      if (response) handleNotificationNavigation(response);
-    });
-    // App already running (foreground/background)
-    const subscription = Notifications.addNotificationResponseReceivedListener(handleNotificationNavigation);
-    return () => subscription.remove();
-  }, []);
-
-  const handleNotificationNavigation = (response: Notifications.NotificationResponse) => {
-    const data = response.notification.request.content.data;
-    console.log('App opened from notification with data:', data);
-  };
+  useNotificationNavigation();
 
   useEffect(() => {
-    if (fcmToken) mutate({id: user?._id, fcmToken});
-  }, [fcmToken]);
+    if (fcmToken && user?._id) mutate({id: user._id, fcmToken});
+  }, [fcmToken, user?._id]);
 
   const onRefresh = async () => {
     setRefreshing(true);

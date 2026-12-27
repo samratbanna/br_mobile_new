@@ -43,6 +43,15 @@ export const getAllTasks = (baseParams: Omit<Params, 'page'>) => {
   });
 };
 
+/** One task, opened from a notification */
+export const fetchTask = async (id: string): Promise<any> => {
+  const res = await apiClient.get(URIS.TASK_DETAIL, {id});
+  if (res.ok && res.data) {
+    return res.data;
+  }
+  throw res?.data;
+};
+
 export const updateStatus = (config: MutationOptions) => {
   return useMutation({
     mutationKey: [URIS.TASK],
