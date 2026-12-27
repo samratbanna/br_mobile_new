@@ -33,6 +33,9 @@ export interface Notification {
   createdAt: string;
   updatedAt: string;
   taskId: Task;
+  leadId?: string;
+  /** "wallet" or "bank" on money alerts */
+  screen?: string;
   __v: number;
 }
 export const getAllNotifications = (baseParams: Omit<Params, 'page'>) => {

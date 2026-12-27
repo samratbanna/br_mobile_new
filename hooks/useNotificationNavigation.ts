@@ -7,18 +7,25 @@ import {useSessionContext} from '~/providers/session/ctx';
 import {fetchLead} from '~/services/lead.service';
 import {fetchTask} from '~/services/task.service';
 
+/** Screens the backend can name in a notification */
+const SCREENS = {
+  wallet: '/(app)/(drawer)/screens/referral/wallet',
+  bank: '/(app)/(drawer)/screens/referral/bank',
+} as const;
+
 interface NotificationTarget {
   taskId?: string;
   leadId?: string;
+  screen?: string;
 }
 
-/** Opens the task or lead a notification is about. Without one, the notifications list. */
+/** Opens the task, lead or screen a notification is about. Without one, the notifications list. */
 export const useOpenNotification = () => {
   const router = useRouter();
   const {setTask, setLead} = useSessionContext();
 
   return useCallback(
-    async ({taskId, leadId}: NotificationTarget) => {
+    async ({taskId, leadId, screen}: NotificationTarget) => {
       try {
         if (taskId) {
           setTask(await fetchTask(taskId));
@@ -28,6 +35,10 @@ export const useOpenNotification = () => {
         if (leadId) {
           setLead(await fetchLead(leadId));
           router.push('/(app)/(drawer)/screens/leadDetailFromTask');
+          return;
+        }
+        if (screen === 'wallet' || screen === 'bank') {
+          router.push(SCREENS[screen]);
           return;
         }
       } catch (error) {
@@ -53,7 +64,7 @@ export const useNotificationNavigation = () => {
         if (handled.has(id)) return;
         handled.add(id);
       }
-      open({taskId: data?.taskId, leadId: data?.leadId});
+      open({taskId: data?.taskId, leadId: data?.leadId, screen: data?.screen});
     };
 
     // Shown by the phone (app was in the background or closed)
