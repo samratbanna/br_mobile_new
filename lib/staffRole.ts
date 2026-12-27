@@ -6,15 +6,6 @@ const titleCase = (text?: string | null) =>
     .replace(/[_\s]+/g, ' ')
     .replace(/\b\w/g, c => c.toUpperCase());
 
-/** Callers and trainers keep their own follow-ups (same rule as the admin panel) */
-export const canAssignFollowUp = (user: any): boolean => {
-  if (user?.isOrgAdmin) return true;
-  const role = String(user?.role?.name || '')
-    .toUpperCase()
-    .replace(/[^A-Z]/g, '');
-  return !['CALLER', 'TELECALLER', 'TRAINER'].includes(role);
-};
-
 /**
  * Role name to show for the signed-in staff. Org admins, school / trainer
  * logins and referral users usually have no `role` record, so their label comes

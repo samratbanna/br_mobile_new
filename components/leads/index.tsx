@@ -22,6 +22,7 @@ import {useLeadStore} from '~/store/lead.store';
 import {Clock, Mail, MessageCircle, Phone, Search, UserRound, X} from 'lucide-react-native';
 import {Avatar, Card, Chip, EmptyState, IconButton, Pill, Segmented, T} from '~/components/ds';
 import {fonts, leadStatusMeta, palette, shadows} from '~/lib/theme';
+import {maskPhone} from '~/lib/utils';
 
 export const LeadList = ({
   type,
@@ -298,7 +299,7 @@ const LeadItem: React.FC<{lead: Lead; _onPress: () => void}> = ({lead, _onPress}
           {lead?.contact ? (
             <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
               <Phone size={14} color={palette.muted} />
-              <T variant="caption" style={{color: palette.body}}>{`M.No.: ${lead.contact}`}</T>
+              <T variant="caption" style={{color: palette.body}}>{`M.No.: ${maskPhone(lead.contact)}`}</T>
             </View>
           ) : null}
           {lead?.email ? (

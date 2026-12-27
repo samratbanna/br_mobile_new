@@ -17,7 +17,6 @@ import {
   Info,
   Landmark,
   Languages,
-  Link,
   Mail,
   Map as MapIcon,
   MapPin,
@@ -40,7 +39,7 @@ import {
   X,
 } from 'lucide-react-native';
 import {findIndex, size} from 'lodash';
-import {ActivityIndicator, Keyboard, Linking, Pressable, Share, Text, TextInput, TextStyle, View} from 'react-native';
+import {Keyboard, Linking, Pressable, Share, Text, TextInput, TextStyle, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   getFollowUps,
@@ -48,11 +47,9 @@ import {
   updateLead,
   getAllCallLogList,
   getAllDemoList,
-  getStaffList,
   addDemo,
   AddDemoParams,
   fetchMeetingStartUrl,
-  getMeetingZoomStatus,
 } from '~/services/lead.service';
 import moment from 'moment';
 import {showErrorToast, showSuccessToast} from '~/lib/Toast';
@@ -78,8 +75,6 @@ import {Press,
   T,
 } from '~/components/ds';
 import {BottomSheet, KeyboardScrollView} from '~/components/ds/keyboard';
-import {SelectInput} from '~/components/referral/LeadFormFields';
-import {canAssignFollowUp} from '~/lib/staffRole';
 import {fonts, leadStatusMeta, palette, tones, ToneName} from '~/lib/theme';
 
 /* ------------------------------------------------------------ helpers */
@@ -106,10 +101,19 @@ const openDirections = (address: string) => {
 type ActivityKind = 'followup' | 'meeting' | 'demo';
 
 /** What staff can add to a lead. Each has its own icon and colour on its form and list card. */
-const ACTIVITY: Record<ActivityKind, {label: string; icon: LucideIcon; tone: ToneName; cardBg: string}> = {
-  followup: {label: 'Follow-up', icon: CalendarClock, tone: 'info', cardBg: tones.info.bg},
-  meeting: {label: 'Meeting', icon: Handshake, tone: 'green', cardBg: palette.primarySoft},
-  demo: {label: 'Demo', icon: Presentation, tone: 'warn', cardBg: tones.warn.bg},
+const ACTIVITY: Record<
+  ActivityKind,
+  {label: string; dateLabel: string; icon: LucideIcon; tone: ToneName; cardBg: string}
+> = {
+  followup: {
+    label: 'Follow-up',
+    dateLabel: 'Next Followup Date',
+    icon: CalendarClock,
+    tone: 'info',
+    cardBg: tones.info.bg,
+  },
+  meeting: {label: 'Meeting', dateLabel: 'Meeting At', icon: Handshake, tone: 'green', cardBg: palette.primarySoft},
+  demo: {label: 'Demo', dateLabel: 'Demo At', icon: Presentation, tone: 'warn', cardBg: tones.warn.bg},
 };
 
 /** Moving a lead to one of these stages also opens its form, like the admin panel */
@@ -793,8 +797,8 @@ export const LeadDetails = ({onBack}: {onBack?: () => void}) => {
 
 const fmt = (d?: string) => moment(d).format('DD MMM, YYYY hh:mm a');
 
-/** "Next follow-up" chip shown under an activity item */
-const NextDate = ({value, tinted}: {value: string; tinted?: boolean}) => (
+/** Highlighted date on an activity card, like "Meeting At: 28 Dec, 2026 04:30 pm" */
+const DateHighlight = ({label, value, tinted}: {label: string; value: string; tinted?: boolean}) => (
   <View
     style={{
       flexDirection: 'row',
@@ -809,7 +813,7 @@ const NextDate = ({value, tinted}: {value: string; tinted?: boolean}) => (
     }}>
     <CalendarClock size={14} color={palette.primaryText} />
     <Text style={{fontFamily: fonts.bold, fontSize: 12, color: palette.primaryText}}>
-      {`Next Followup Date: ${fmt(value)}`}
+      {`${label}: ${value}`}
     </Text>
   </View>
 );
@@ -822,6 +826,7 @@ const ActivityItem = ({
   tone,
   cardBg,
   children,
+  createdLabel,
   createdAt,
 }: {
   icon: LucideIcon;
@@ -829,6 +834,7 @@ const ActivityItem = ({
   /** Light colour behind the card; white when left out */
   cardBg?: string;
   children: React.ReactNode;
+  createdLabel?: string;
   createdAt?: string;
 }) => (
   <Card
@@ -837,27 +843,59 @@ const ActivityItem = ({
     <View style={{flex: 1, minWidth: 0}}>
       {children}
       <T variant="caption" style={{marginTop: 8, color: cardBg ? palette.body : palette.faint}}>
-        {fmt(createdAt)}
+        {createdLabel ? `${createdLabel}: ${fmt(createdAt)}` : fmt(createdAt)}
       </T>
     </View>
   </Card>
 );
 
-const FollowUpItem = ({item}: {item: Followups}) => {
-  const {label, icon, tone, cardBg} = ACTIVITY.followup;
+/** One look for follow-ups, meetings and demos: remark, highlighted date, added date */
+const ActivityCard = ({
+  kind,
+  title,
+  remark,
+  date,
+  createdAt,
+  children,
+}: {
+  kind: ActivityKind;
+  title?: string;
+  remark?: string;
+  date?: string;
+  createdAt?: string;
+  children?: React.ReactNode;
+}) => {
+  const {label, dateLabel, icon, tone, cardBg} = ACTIVITY[kind];
   return (
-    <ActivityItem icon={icon} tone={tone} cardBg={cardBg} createdAt={item?.createdAt}>
-      <Pill label={label} tone={tone} style={{marginBottom: 8, ...onTint}} />
+    <ActivityItem icon={icon} tone={tone} cardBg={cardBg} createdLabel="Added" createdAt={createdAt}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8}}>
+        <Pill label={label} tone={tone} style={onTint} />
+        {title ? (
+          <T variant="caption" numberOfLines={1} style={{flex: 1, color: palette.body}}>
+            {title}
+          </T>
+        ) : null}
+      </View>
       <T variant="caption" style={{color: palette.body}}>
         Remark
       </T>
       <T variant="label" style={{marginTop: 2, fontFamily: fonts.semibold}}>
-        {item?.remark || '—'}
+        {remark || '—'}
       </T>
-      {item?.dateTime ? <NextDate value={item?.dateTime} tinted /> : null}
+      {date ? <DateHighlight label={dateLabel} value={date} tinted /> : null}
+      {children}
     </ActivityItem>
   );
 };
+
+const FollowUpItem = ({item}: {item: Followups}) => (
+  <ActivityCard
+    kind="followup"
+    remark={item?.remark}
+    date={item?.dateTime ? fmt(item.dateTime) : undefined}
+    createdAt={item?.createdAt}
+  />
+);
 
 /** Din `dateTime` me, ghadi `time` me ("15:30", purani entries me "03:30 pm") */
 const meetingWhen = (item: LeadDemo) => {
@@ -867,7 +905,7 @@ const meetingWhen = (item: LeadDemo) => {
     clock.isValid() ? clock.format('hh:mm a') : '',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(' ');
 };
 
 const shareMeeting = (item: LeadDemo) =>
@@ -882,9 +920,7 @@ const openMeetingUrl = (url: string) =>
 
 const MeetingItem = ({item}: {item: LeadDemo}) => {
   const [starting, setStarting] = useState(false);
-  const {label, icon, tone, cardBg} = ACTIVITY[item?.isDemo ? 'demo' : 'meeting'];
   const isZoom = !!item?.zoom?.meetingId;
-  const isOffline = item?.meetingtype === 'OFFLINE';
 
   const startAsHost = async () => {
     setStarting(true);
@@ -898,20 +934,13 @@ const MeetingItem = ({item}: {item: LeadDemo}) => {
   };
 
   return (
-    <ActivityItem icon={icon} tone={tone} cardBg={cardBg} createdAt={item?.createdAt}>
-      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8}}>
-        <Pill label={label} tone={tone} style={onTint} />
-        {isZoom || isOffline ? <Pill label={isZoom ? 'Zoom' : 'Offline'} style={onTint} /> : null}
-      </View>
-      <T variant="label">{item?.title || label}</T>
-      <T variant="caption" style={{marginTop: 3, color: palette.body}}>
-        {[meetingWhen(item), isZoom && item?.durationMin ? `${item.durationMin} min` : ''].filter(Boolean).join(' · ')}
-      </T>
-      {item?.remark ? (
-        <T variant="caption" style={{marginTop: 8, color: palette.body}}>
-          {item.remark}
-        </T>
-      ) : null}
+    <ActivityCard
+      kind={item?.isDemo ? 'demo' : 'meeting'}
+      title={item?.title}
+      remark={item?.remark}
+      date={meetingWhen(item)}
+      createdAt={item?.createdAt}>
+      {/* Only online ones added from the admin panel have a link */}
       {item?.url ? (
         <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12}}>
           {isZoom ? <Button label="Start as host" size="sm" onPress={startAsHost} loading={starting} /> : null}
@@ -919,7 +948,7 @@ const MeetingItem = ({item}: {item: LeadDemo}) => {
           <Button label="Share" size="sm" variant="outline" icon={Share2} onPress={() => shareMeeting(item)} />
         </View>
       ) : null}
-    </ActivityItem>
+    </ActivityCard>
   );
 };
 
@@ -992,7 +1021,7 @@ export const CallLogLists = ({callLogs}: {callLogs: Followups[]}) => {
               <T variant="label" style={{marginTop: 2, fontFamily: fonts.semibold}}>
                 {item?.remark || '—'}
               </T>
-              {item?.dateTime ? <NextDate value={item?.dateTime} /> : null}
+              {item?.dateTime ? <DateHighlight label={ACTIVITY.followup.dateLabel} value={fmt(item.dateTime)} /> : null}
             </ActivityItem>
           );
         })
@@ -1041,31 +1070,6 @@ export const CustomFieldsModal = ({
   );
 };
 
-/** "Assigned To" — starts on the signed-in staff, and stays with them if the staff list cannot load */
-const AssignedToField = ({value, onChange}: {value: string; onChange: (id: string) => void}) => {
-  const {user} = useSessionContext();
-  const {data: staff, isLoading, isError} = getStaffList();
-  if (isError) return null;
-  const options = [
-    {value: user?._id, label: `${user?.name || 'Me'} (me)`},
-    ...(staff || []).filter(s => s._id !== user?._id).map(s => ({value: s._id, label: s.name})),
-  ];
-  return (
-    <>
-      <FieldLabel>Assigned To</FieldLabel>
-      <SelectInput
-        label="Assigned To"
-        value={value}
-        onChange={id => onChange(id || user?._id)}
-        options={options}
-        loading={isLoading}
-        placeholder="Select Assigned To"
-        style={fieldBox}
-      />
-    </>
-  );
-};
-
 /** In status pe dated follow-up lagne se status nahi badalta — lead apni jagah (Follow-Up / Meeting) dikhti rahe */
 const KEEP_STATUS_ON_FOLLOWUP: string[] = [
   LeadStatus.FOLLOWUP,
@@ -1097,7 +1101,6 @@ const AddFollowupModal = ({
   const [showPicker, setShowPicker] = React.useState(false);
   const [date, setDate] = React.useState<any>();
   const [note, setNote] = React.useState<string>('');
-  const [assignee, setAssignee] = React.useState<string>(user?._id);
 
   const {mutate, isPending} = addFollowup({
     onSuccess: () => {
@@ -1136,8 +1139,8 @@ const AddFollowupModal = ({
 
   const _onSubmit = () => {
     if (!note.trim()) return showErrorToast('Please enter remarks');
-    // the backend stores `staffId`; `assignedTo` is what the admin panel sends
-    let params: any = {leadId: lead?._id, remark: note.trim(), assignedTo: assignee, staffId: assignee};
+    // saved under the signed-in staff; the backend stores `staffId`, the admin panel sends `assignedTo`
+    let params: any = {leadId: lead?._id, remark: note.trim(), assignedTo: user?._id, staffId: user?._id};
     if (isChecked) {
       if (!date) return showErrorToast('Please select date time for followup');
       params = {...params, follow: true, dateTime: date.toDate()};
@@ -1178,7 +1181,6 @@ const AddFollowupModal = ({
           value={note}
           onChangeText={setNote}
         />
-        {canAssignFollowUp(user) ? <AssignedToField value={assignee} onChange={setAssignee} /> : null}
       </KeyboardScrollView>
       <Button label="Add Followup" onPress={_onSubmit} loading={isPending} style={{marginTop: 20}} />
 
@@ -1200,56 +1202,7 @@ const BEFORE_MEETING: string[] = [
   LeadStatus.IN_PROCESS,
 ];
 
-const MEETING_DURATIONS = [15, 30, 45, 60, 90];
-
-/** Small options in one row (demo duration) */
-const OptionRow = <V extends string | number>({
-  options,
-  value,
-  onChange,
-}: {
-  options: {label: string; value: V}[];
-  value: V;
-  onChange: (v: V) => void;
-}) => (
-  <View accessibilityRole="radiogroup" style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
-    {options.map(o => {
-      const on = o.value === value;
-      return (
-        <Press
-          key={String(o.value)}
-          accessibilityRole="radio"
-          accessibilityState={{checked: on}}
-          onPress={() => onChange(o.value)}
-          style={{
-            height: 44,
-            paddingHorizontal: 14,
-            borderRadius: 13,
-            alignItems: 'center',
-            justifyContent: 'center',
-            ...fieldBox,
-            ...(on ? {backgroundColor: palette.ink, borderColor: palette.ink} : null),
-          }}>
-          <Text style={{fontFamily: fonts.semibold, fontSize: 13, color: on ? '#fff' : palette.body}}>{o.label}</Text>
-        </Press>
-      );
-    })}
-  </View>
-);
-
-const TextAction = ({label, onPress}: {label: string; onPress: () => void}) => (
-  <Press accessibilityRole="button" onPress={onPress} hitSlop={10} style={{alignSelf: 'flex-start', marginTop: 10}}>
-    <T variant="caption" color={palette.primaryText} style={{fontFamily: fonts.bold, fontSize: 13}}>
-      {label}
-    </T>
-  </Press>
-);
-
-/**
- * "Add Meeting" / "Add Demo" for a lead. Meetings added here are always offline
- * (in person). Demos are online: the link is created automatically when the
- * org's Zoom is connected (staff can still use their own), otherwise they paste it.
- */
+/** "Add Meeting" / "Add Demo" for a lead: title, date and remark. Both are always offline (in person). */
 const AddMeetingModal = ({
   isDemo = false,
   onClose,
@@ -1270,18 +1223,9 @@ const AddMeetingModal = ({
   const [date, setDate] = React.useState<moment.Moment>();
   const [note, setNote] = React.useState<string>('');
   const [title, setTitle] = React.useState<string>(isDemo ? 'Demo set' : 'Meeting set');
-  const [link, setLink] = React.useState<string>('');
-  const [duration, setDuration] = React.useState<number>(30);
-  const [ownLink, setOwnLink] = React.useState(false);
-  const [assignee, setAssignee] = React.useState<string>(user?._id);
-  const [created, setCreated] = React.useState<LeadDemo>();
-
-  // If the status cannot load, the form asks for a link, so a demo can still be added
-  const {data: zoomStatus, isLoading: zoomLoading} = getMeetingZoomStatus(isDemo);
-  const autoZoom = isDemo && !!zoomStatus?.connected && !ownLink;
 
   const {mutate, isPending} = addDemo({
-    onSuccess: (response: LeadDemo) => {
+    onSuccess: () => {
       showSuccessToast(`${label} added successfully`);
       if (isDemo) {
         if (lead?.status === LeadStatus.PENDING)
@@ -1290,9 +1234,7 @@ const AddMeetingModal = ({
         udpateLeadStatus({id: lead?._id, status: LeadStatus.MEETING_SCHEDULED});
       }
       refresh();
-      // Zoom ka link abhi bana hai — yahin se lead ko bhej sake
-      if (response?.zoom?.meetingId) setCreated(response);
-      else onClose();
+      onClose();
     },
     onError: (error: any) => showErrorToast(error?.data?.message || `Could not add the ${label.toLowerCase()}`),
   });
@@ -1303,45 +1245,20 @@ const AddMeetingModal = ({
   };
 
   const _onSubmit = () => {
-    const url = link.trim();
     if (!title.trim()) return showErrorToast('Please enter a title');
     if (!date) return showErrorToast('Please select date and time');
-    if (isDemo && !autoZoom && !/^https?:\/\/\S+$/i.test(url))
-      return showErrorToast(url ? 'The link must start with https://' : `Please enter the ${label.toLowerCase()} link`);
     const params: AddDemoParams = {
       leadId: lead?._id,
       remark: note.trim(),
       title: title.trim(),
-      meetingtype: isDemo ? 'ONLINE' : 'OFFLINE',
+      meetingtype: 'OFFLINE',
       isDemo,
-      staffId: assignee,
+      staffId: user?._id,
       dateTime: date.format('YYYY-MM-DD'),
       time: date.format('HH:mm'),
-      ...(autoZoom ? {meetingSource: 'ZOOM', durationMin: duration} : {}),
-      ...(isDemo && !autoZoom ? {meetingSource: 'MANUAL', url} : {}),
     };
     mutate(params);
   };
-
-  if (created) {
-    return (
-      <SheetCard title="Zoom meeting created" subtitle={leadName(lead)} kind={kind} onClose={onClose}>
-        <T style={{marginTop: 6, color: palette.muted}}>{meetingWhen(created)}</T>
-        <View style={{marginTop: 14, padding: 14, borderRadius: 14, ...fieldBox}}>
-          <Text selectable style={{fontFamily: fonts.medium, fontSize: 13, color: palette.text}}>
-            {created.url}
-          </Text>
-        </View>
-        <Button
-          label="Share link with lead"
-          icon={Share2}
-          onPress={() => shareMeeting(created)}
-          style={{marginTop: 20}}
-        />
-        <Button label="Done" variant="outline" onPress={onClose} style={{marginTop: 10}} />
-      </SheetCard>
-    );
-  }
 
   return (
     <SheetCard title={`Add ${label}`} subtitle={leadName(lead)} kind={kind} onClose={onClose}>
@@ -1367,68 +1284,6 @@ const AddMeetingModal = ({
           onPress={() => setShowPicker(true)}
         />
 
-        {isDemo && zoomLoading ? (
-          <ActivityIndicator color={palette.primary} style={{marginTop: 20}} />
-        ) : null}
-
-        {isDemo && !zoomLoading && autoZoom ? (
-          <>
-            <FieldLabel>Duration</FieldLabel>
-            <OptionRow
-              options={MEETING_DURATIONS.map(d => ({label: `${d} min`, value: d}))}
-              value={duration}
-              onChange={setDuration}
-            />
-            <View
-              style={{
-                marginTop: 16,
-                padding: 14,
-                borderRadius: 16,
-                flexDirection: 'row',
-                gap: 12,
-                ...fieldBox,
-              }}>
-              <Video size={20} color={palette.primaryText} />
-              <View style={{flex: 1, minWidth: 0}}>
-                <T variant="label">Zoom link is created automatically</T>
-                <T variant="caption" style={{marginTop: 2}}>
-                  {`You get the link as soon as you save.${
-                    zoomStatus?.plan === 'BASIC' ? ' Free Zoom plan: meetings stop at 40 minutes.' : ''
-                  }`}
-                </T>
-                <TextAction label="Use my own link" onPress={() => setOwnLink(true)} />
-              </View>
-            </View>
-          </>
-        ) : null}
-
-        {isDemo && !zoomLoading && !autoZoom ? (
-          <>
-            <FieldLabel>{`${label} link`}</FieldLabel>
-            <View style={{justifyContent: 'center'}}>
-              <TextInput
-                style={[fieldStyle, {paddingLeft: 42}]}
-                multiline
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                placeholder="Paste the Zoom or Google Meet link"
-                placeholderTextColor={palette.faint}
-                value={link}
-                onChangeText={setLink}
-              />
-              <View pointerEvents="none" style={{position: 'absolute', left: 14, top: 14}}>
-                <Link size={18} color={palette.muted} />
-              </View>
-            </View>
-            {zoomStatus?.connected ? (
-              <TextAction label="Create Zoom link automatically" onPress={() => setOwnLink(false)} />
-            ) : null}
-          </>
-        ) : null}
-
-        <AssignedToField value={assignee} onChange={setAssignee} />
-
         <FieldLabel>Remark</FieldLabel>
         <TextInput
           style={[fieldStyle, {height: 80}]}
@@ -1439,18 +1294,11 @@ const AddMeetingModal = ({
           onChangeText={setNote}
         />
       </KeyboardScrollView>
-      <Button
-        label={`Add ${label}`}
-        onPress={_onSubmit}
-        loading={isPending}
-        disabled={isDemo && zoomLoading}
-        style={{marginTop: 20}}
-      />
+      <Button label={`Add ${label}`} onPress={_onSubmit} loading={isPending} style={{marginTop: 20}} />
 
       <DateTimePickerModal
         isVisible={showPicker}
         mode="datetime"
-        minimumDate={autoZoom ? new Date() : undefined}
         onConfirm={handleDateChange}
         onCancel={() => setShowPicker(false)}
       />

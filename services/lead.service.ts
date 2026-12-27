@@ -98,23 +98,6 @@ export const getAllMeetingList = (config: getAllLeadConfig) => {
   });
 };
 
-/** Staff for the "Assigned To" pickers (same list as the admin panel) */
-export const getStaffList = () => {
-  return useQuery<{_id: string; name: string}[], Error>({
-    queryKey: [URIS.STAFF_LIST],
-    queryFn: async () => {
-      const res: any = await apiClient.get(URIS.STAFF_LIST, {noPaginate: true});
-      if (res.ok) {
-        // keep only what the picker needs, not the full staff records
-        return (res.data?.docs || []).map((s: any) => ({_id: s._id, name: s.name}));
-      }
-      throw res?.data;
-    },
-    retry: false,
-    staleTime: 60000,
-  });
-};
-
 export const addFollowup = (config: MutationOptions) => {
   return useMutation<any, Error, any>({
     mutationKey: [URIS.ADD_FOLLOWUP],
@@ -154,9 +137,6 @@ export interface AddDemoParams {
   time: string
   title: string
   remark?: string
-  url?: string
-  meetingSource?: 'ZOOM' | 'MANUAL'
-  durationMin?: number
 }
 
 export const addDemo = (config: any) => {
@@ -171,23 +151,6 @@ export const addDemo = (config: any) => {
       throw res;
     },
     ...config,
-  });
-};
-
-/** Is the org's Zoom connected? If so the demo link is created automatically. */
-export const getMeetingZoomStatus = (enabled = true) => {
-  return useQuery<{connected: boolean; plan: string}, Error>({
-    queryKey: [URIS.MEETING_ZOOM_STATUS],
-    enabled,
-    queryFn: async () => {
-      const res: any = await apiClient.get(URIS.MEETING_ZOOM_STATUS);
-      if (res.ok) {
-        return res.data;
-      }
-      throw res?.data;
-    },
-    retry: false,
-    staleTime: 60000,
   });
 };
 

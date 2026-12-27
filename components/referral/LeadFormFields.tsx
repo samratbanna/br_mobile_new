@@ -1,16 +1,5 @@
 import React, {useMemo, useState} from 'react';
-import {
-  ActivityIndicator,
-  Keyboard,
-  ScrollView,
-  StyleProp,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-  ViewStyle,
-} from 'react-native';
+import {ActivityIndicator, Keyboard, ScrollView, StyleSheet, Switch, Text, TextInput, View} from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
 import moment from 'moment';
 import {CalendarDays, Check, ChevronDown, ChevronUp} from 'lucide-react-native';
@@ -207,7 +196,6 @@ export const SelectInput = ({
   loading,
   disabled,
   placeholder,
-  style,
 }: {
   label: string;
   value: string;
@@ -216,7 +204,6 @@ export const SelectInput = ({
   loading?: boolean;
   disabled?: boolean;
   placeholder: string;
-  style?: StyleProp<ViewStyle>;
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -239,7 +226,7 @@ export const SelectInput = ({
         accessibilityState={{expanded: open && !disabled, disabled: !!disabled}}
         disabled={disabled}
         onPress={() => setOpen(o => !o)}
-        style={[st.input, st.rowInput, style, disabled && {opacity: 0.6}]}>
+        style={[st.input, st.rowInput, disabled && {opacity: 0.6}]}>
         <Text style={[st.inputText, !picked && {color: palette.faint}]} numberOfLines={1}>
           {picked?.label || placeholder}
         </Text>

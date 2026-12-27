@@ -22,3 +22,7 @@ export const extractYouTubeVideoID = (url: string) => {
   const match = url?.match(regex);
   return match ? match[1] : null;
 };
+
+/** Hides every digit except the last 4: 9876543210 -> ******3210 */
+export const maskPhone = (phone?: string | number | null) =>
+  String(phone ?? '').replace(/\d(?=(?:\D*\d){4})/g, '*');

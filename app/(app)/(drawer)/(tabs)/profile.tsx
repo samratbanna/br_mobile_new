@@ -28,7 +28,7 @@ import {openUrl} from '~/constants/helper';
 import {APP_CONFIG} from '~/lib/appConfig';
 import {staffRoleLabel} from '~/lib/staffRole';
 import {Press, Button, Card, IconTile, InfoRow, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
-import {fonts, initialsOf, palette, tones, ToneName} from '~/lib/theme';
+import {fonts, initialsOf, palette, ToneName} from '~/lib/theme';
 
 export default function UpdatesScreen() {
   return <Profile />;
@@ -288,7 +288,6 @@ const OrganizationBanner = () => {
           {organization?.name}
         </T>
       </View>
-      {organization?.plan ? <Text style={st.plan}>{String(organization.plan).toLowerCase()}</Text> : null}
     </Card>
   );
 };
@@ -348,16 +347,6 @@ const st = StyleSheet.create({
   rowTitle: {flex: 1, fontFamily: fonts.bold, fontSize: 14, color: palette.text},
   rowValue: {fontFamily: fonts.semibold, fontSize: 13, color: palette.muted},
   orgLogo: {height: 48, width: 48, borderRadius: 16, backgroundColor: palette.field},
-  plan: {
-    fontFamily: fonts.extrabold,
-    fontSize: 11,
-    color: tones.success.fg,
-    backgroundColor: tones.success.bg,
-    borderRadius: 8,
-    overflow: 'hidden',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
   avatarRing: {
     width: 80,
     height: 80,
