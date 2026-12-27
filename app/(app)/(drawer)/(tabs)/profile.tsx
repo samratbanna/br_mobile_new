@@ -26,6 +26,7 @@ import {useOpenResource} from '~/components/training/ResourceList';
 import {useReferralMe} from '~/services/referral.service';
 import {openUrl} from '~/constants/helper';
 import {APP_CONFIG} from '~/lib/appConfig';
+import {staffRoleLabel} from '~/lib/staffRole';
 import {Press, Button, Card, IconTile, InfoRow, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
 import {fonts, initialsOf, palette, tones, ToneName} from '~/lib/theme';
 
@@ -44,15 +45,16 @@ export const Profile = () => {
   const {data: resources} = useResourceLibrary();
   const {data: rewards} = getRewards({});
 
-  const roleLine = [user?.role?.name, organization?.name].filter(Boolean).join(' · ');
+  const role = staffRoleLabel(user);
+  const roleLine = [role, organization?.name].filter(Boolean).join(' · ');
   const stats: {value: string; label: string}[] = [
     {value: String(size(resources || [])), label: 'Resources'},
     {value: String(size(rewards || [])), label: 'Rewards'},
   ];
   if (referral.data?.enabled && referral.data?.code) {
     stats.push({value: String(referral.data.code), label: 'Partner code'});
-  } else if (user?.role?.name) {
-    stats.push({value: String(user.role.name), label: 'Role'});
+  } else if (role) {
+    stats.push({value: role, label: 'Role'});
   }
 
   return (
@@ -209,7 +211,7 @@ const MyAttendance = () => {
       <Card style={{paddingVertical: 6}}>
         <InfoRow icon={Phone} label="Contact" value={user?.contact} first />
         {user?.email ? <InfoRow icon={Mail} label="Email" value={user?.email} /> : null}
-        <InfoRow icon={BadgeCheck} label="Role" value={user?.role?.name} />
+        <InfoRow icon={BadgeCheck} label="Role" value={staffRoleLabel(user)} />
       </Card>
     </>
   );
