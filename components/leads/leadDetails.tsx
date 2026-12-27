@@ -998,10 +998,10 @@ export const callLogStatusColors: Record<string, string> = {
   BUSY: 'red', // error / busy
 };
 
-/** Call status → pill tone (design-system colours) */
-export const callLogStatusTone: Record<string, ToneName> = {
-  ANSWERED: 'success',
-  INVALID_NUMBER: 'neutral',
+/** Call status → colour of its card, icon and pill. Each status has its own. */
+export const callLogStatusTone: Record<string, ToneName | undefined> = {
+  ANSWERED: 'green',
+  INVALID_NUMBER: 'info',
   NO_ANSWER: 'warn',
   BUSY: 'danger',
 };
@@ -1011,17 +1011,26 @@ export const CallLogLists = ({callLogs}: {callLogs: Followups[]}) => {
     <View style={{gap: 12}}>
       {callLogs && size(callLogs) > 0 ? (
         callLogs.map((item: any) => {
-          const tone = callLogStatusTone[item?.callStatus] ?? 'neutral';
+          const tone = callLogStatusTone[item?.callStatus];
           return (
-            <ActivityItem key={item?._id} icon={PhoneCall} tone={tone} createdAt={item?.createdAt}>
-              {callLogStatus[item?.callStatus] ? (
-                <Pill label={callLogStatus[item?.callStatus]} tone={tone} style={{marginBottom: 8}} />
+            <ActivityItem
+              key={item?._id}
+              icon={PhoneCall}
+              tone={tone ?? 'neutral'}
+              cardBg={tone ? tones[tone].bg : undefined}
+              createdAt={item?.createdAt}>
+              {tone ? (
+                <Pill label={callLogStatus[item?.callStatus]} tone={tone} style={[onTint, {marginBottom: 8}]} />
               ) : null}
-              <T variant="caption">Remark</T>
+              <T variant="caption" style={{color: palette.body}}>
+                Remark
+              </T>
               <T variant="label" style={{marginTop: 2, fontFamily: fonts.semibold}}>
                 {item?.remark || '—'}
               </T>
-              {item?.dateTime ? <DateHighlight label={ACTIVITY.followup.dateLabel} value={fmt(item.dateTime)} /> : null}
+              {item?.dateTime ? (
+                <DateHighlight label={ACTIVITY.followup.dateLabel} value={fmt(item.dateTime)} tinted={!!tone} />
+              ) : null}
             </ActivityItem>
           );
         })
