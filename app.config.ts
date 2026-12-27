@@ -153,6 +153,14 @@ export default ({config}: ConfigContext): ExpoConfig => {
         backgroundColor: iconBackground,
       },
       googleServicesFile: brandFile('google-services.json'),
+      // Google Play rejects apps that ask for photo/video access without a core
+      // need for it. expo-screen-capture adds READ_MEDIA_IMAGES to detect
+      // screenshots on Android 13; we only block them, which needs no permission.
+      blockedPermissions: [
+        'android.permission.READ_MEDIA_IMAGES',
+        'android.permission.READ_MEDIA_VIDEO',
+        'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+      ],
     },
     web: {
       bundler: 'metro',
