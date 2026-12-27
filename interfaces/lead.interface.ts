@@ -66,7 +66,7 @@ export interface CallLogs {
 export interface LeadDemo {
   _id: string;
   leadId: string;
-  title: string;
+  title?: string;
   url: string;
   dateTime: string;
   time: string;

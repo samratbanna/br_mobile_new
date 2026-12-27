@@ -135,7 +135,7 @@ export interface AddDemoParams {
   leadId: string
   meetingtype: string
   time: string
-  title: string
+  title?: string
   remark?: string
 }
 

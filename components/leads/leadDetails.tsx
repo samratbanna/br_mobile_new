@@ -1202,7 +1202,7 @@ const BEFORE_MEETING: string[] = [
   LeadStatus.IN_PROCESS,
 ];
 
-/** "Add Meeting" / "Add Demo" for a lead: title, date and remark. Both are always offline (in person). */
+/** "Add Meeting" / "Add Demo" for a lead: optional title, date and remark. Both are always offline (in person). */
 const AddMeetingModal = ({
   isDemo = false,
   onClose,
@@ -1222,7 +1222,7 @@ const AddMeetingModal = ({
   const [showPicker, setShowPicker] = React.useState(false);
   const [date, setDate] = React.useState<moment.Moment>();
   const [note, setNote] = React.useState<string>('');
-  const [title, setTitle] = React.useState<string>(isDemo ? 'Demo set' : 'Meeting set');
+  const [title, setTitle] = React.useState<string>('');
 
   const {mutate, isPending} = addDemo({
     onSuccess: () => {
@@ -1245,12 +1245,11 @@ const AddMeetingModal = ({
   };
 
   const _onSubmit = () => {
-    if (!title.trim()) return showErrorToast('Please enter a title');
     if (!date) return showErrorToast('Please select date and time');
     const params: AddDemoParams = {
       leadId: lead?._id,
       remark: note.trim(),
-      title: title.trim(),
+      title: title.trim() || undefined,
       meetingtype: 'OFFLINE',
       isDemo,
       staffId: user?._id,
@@ -1268,7 +1267,7 @@ const AddMeetingModal = ({
           <TextInput
             style={[fieldStyle, {paddingLeft: 42}]}
             multiline
-            placeholder="Enter Title"
+            placeholder="Enter title (optional)"
             placeholderTextColor={palette.faint}
             value={title}
             onChangeText={setTitle}
