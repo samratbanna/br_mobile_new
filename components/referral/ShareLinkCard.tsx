@@ -67,7 +67,7 @@ export const ShareLinkCard = ({me, compact}: {me: any; compact?: boolean}) => {
             <Press
               accessibilityRole="button"
               accessibilityLabel="Share lead link"
-              onPress={() => shareText(leadLink)}
+              onPress={() => shareText(leadMsg)}
               style={({pressed}) => [st.linkBox, pressed && {opacity: 0.8}]}>
               <Text style={st.linkText} numberOfLines={1}>
                 {leadLink.replace(/^https?:\/\//, '')}

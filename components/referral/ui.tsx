@@ -106,9 +106,15 @@ export const shareOnWhatsApp = async (message: string) => {
   return shareText(message);
 };
 
-export const leadInviteMessage = (link: string, name?: string) =>
-  `Hi! ${name ? `${name} here. ` : ''}I'd love to help you get started with ${APP_CONFIG.companyName}. ` +
-  `Share your details here and our team will call you back:\n${link}`;
+/** Lead invite: `name` and `link` belong to the partner who is sharing */
+export const leadInviteMessage = (link: string, name?: string) => {
+  const sender = String(name || '').trim();
+  return (
+    `Hi! ${sender ? `I’m ${sender}. ` : ''}👋\n\n` +
+    `I’d love to be a part of your growth journey and welcome you to the ${APP_CONFIG.companyName} Family. ❤️\n\n` +
+    `Share your details below for a personal call.\n${link}`
+  );
+};
 
 export const siteInviteMessage = (link: string) =>
   `Explore courses and programs at ${APP_CONFIG.companyName}:\n${link}`;
