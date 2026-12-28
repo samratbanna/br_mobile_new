@@ -34,7 +34,8 @@ export interface Notification {
   updatedAt: string;
   taskId: Task;
   leadId?: string;
-  /** "wallet" or "bank" on money alerts */
+  trainingId?: string;
+  /** "wallet" or "bank" on money alerts, "leads" when several leads came at once */
   screen?: string;
   __v: number;
 }

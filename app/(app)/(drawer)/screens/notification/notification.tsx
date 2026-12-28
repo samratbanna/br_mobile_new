@@ -3,7 +3,7 @@ import {useRouter} from 'expo-router';
 import {ActivityIndicator, Pressable, View} from 'react-native';
 import {FlatList} from 'react-native-gesture-handler';
 import moment from 'moment';
-import {Bell, ClipboardList, Wallet} from 'lucide-react-native';
+import {Bell, ClipboardList, GraduationCap, UsersRound, Wallet} from 'lucide-react-native';
 import NetworkStatusBanner from '../networkStatus';
 import {
   getAllNotifications,
@@ -113,8 +113,12 @@ const RenderItems: React.FC<{
     if (notification?.taskId) {
       setTask(notification?.taskId);
       router.push(`/(app)/(drawer)/screens/taskDetails`);
-    } else if (notification?.leadId || notification?.screen) {
-      openNotification({leadId: notification.leadId, screen: notification.screen});
+    } else if (notification?.leadId || notification?.trainingId || notification?.screen) {
+      openNotification({
+        leadId: notification.leadId,
+        trainingId: notification.trainingId,
+        screen: notification.screen,
+      });
     }
   };
   const title = n?.notificationTemplateId?.title
@@ -124,7 +128,15 @@ const RenderItems: React.FC<{
     ? n?.notificationTemplateId?.description
     : notification?.description;
   const isTask = !!notification?.taskId;
-  const icon = isTask ? ClipboardList : notification?.screen ? Wallet : Bell;
+  const icon = isTask
+    ? ClipboardList
+    : notification?.trainingId
+      ? GraduationCap
+      : notification?.screen === 'leads'
+        ? UsersRound
+        : notification?.screen
+          ? Wallet
+          : Bell;
 
   return (
     <Press

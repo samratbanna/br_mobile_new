@@ -11,21 +11,23 @@ import {fetchTask} from '~/services/task.service';
 const SCREENS = {
   wallet: '/(app)/(drawer)/screens/referral/wallet',
   bank: '/(app)/(drawer)/screens/referral/bank',
+  leads: '/(app)/(drawer)/(tabs)/leads',
 } as const;
 
 interface NotificationTarget {
   taskId?: string;
   leadId?: string;
+  trainingId?: string;
   screen?: string;
 }
 
-/** Opens the task, lead or screen a notification is about. Without one, the notifications list. */
+/** Opens the task, lead, training or screen a notification is about. Without one, the notifications list. */
 export const useOpenNotification = () => {
   const router = useRouter();
   const {setTask, setLead} = useSessionContext();
 
   return useCallback(
-    async ({taskId, leadId, screen}: NotificationTarget) => {
+    async ({taskId, leadId, trainingId, screen}: NotificationTarget) => {
       try {
         if (taskId) {
           setTask(await fetchTask(taskId));
@@ -37,8 +39,12 @@ export const useOpenNotification = () => {
           router.push('/(app)/(drawer)/screens/leadDetailFromTask');
           return;
         }
-        if (screen === 'wallet' || screen === 'bank') {
-          router.push(SCREENS[screen]);
+        if (trainingId) {
+          router.push({pathname: '/screens/trainings/[id]', params: {id: trainingId}});
+          return;
+        }
+        if (screen && screen in SCREENS) {
+          router.push(SCREENS[screen as keyof typeof SCREENS]);
           return;
         }
       } catch (error) {
@@ -64,7 +70,7 @@ export const useNotificationNavigation = () => {
         if (handled.has(id)) return;
         handled.add(id);
       }
-      open({taskId: data?.taskId, leadId: data?.leadId, screen: data?.screen});
+      open({taskId: data?.taskId, leadId: data?.leadId, trainingId: data?.trainingId, screen: data?.screen});
     };
 
     // Shown by the phone (app was in the background or closed)
