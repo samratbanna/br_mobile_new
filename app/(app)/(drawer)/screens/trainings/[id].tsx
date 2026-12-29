@@ -107,7 +107,7 @@ export default function TrainingDetailScreen() {
             <WhiteButton
               label={startLabel}
               onPress={() => (next ? openSession(next) : showInfoToast('Sessions are on their way'))}
-              style={{marginTop: 0}}
+              style={{marginTop: 20}}
             />
 
             {training.shortDescription ? (

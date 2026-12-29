@@ -26,6 +26,7 @@ import type {PlayerEvent, PlayerHandle, PlayerItem} from '~/components/training/
 import {TrainingResources} from '~/components/training/rows';
 import {BRAND, TS, clockTime, flex} from '~/components/training/theme';
 import {useRootBackground} from '~/hooks/useRootBackground';
+import {useFullscreenPage} from '~/store/fullscreen.store';
 import {showInfoToast} from '~/lib/Toast';
 import {flattenSessions, sessionNumbers, toRichHtml} from '~/lib/training';
 import {flushWatchQueue, hasWaitingWatch, onWatchSaved, queueWatch} from '~/lib/watchQueue';
@@ -380,6 +381,12 @@ const SessionView = ({trainingId, lessonId, from}: {trainingId: string; lessonId
   };
 
   useRootBackground(full ? '#000000' : '#ffffff');
+  // the iPhone keeps its safe area: there the picture is turned inside the portrait screen
+  const wholeScreen = full && Platform.OS === 'android';
+  useEffect(() => {
+    useFullscreenPage.setState({on: wholeScreen});
+    return () => useFullscreenPage.setState({on: false});
+  }, [wholeScreen]);
 
   // ── page ──
 
@@ -391,7 +398,7 @@ const SessionView = ({trainingId, lessonId, from}: {trainingId: string; lessonId
         setBox(b => (b.w === w && b.h === h ? b : {w, h}));
       }}>
       <Stack.Screen options={{gestureEnabled: !full}} />
-      {focused ? <StatusBar style={full ? 'light' : 'dark'} hidden={full} /> : null}
+      {focused ? <StatusBar style={full || panelOpen ? 'light' : 'dark'} hidden={full} /> : null}
       {children}
       {full ? null : <NetworkStatusBanner top={64} />}
     </View>
@@ -475,7 +482,11 @@ const SessionView = ({trainingId, lessonId, from}: {trainingId: string; lessonId
         paddingLeft: insets.top,
         paddingRight: Math.max(0, insets.top - insets.bottom),
       }
-    : {flex: audioCard && !useWeb ? undefined : 1};
+    : {
+        flex: audioCard && !useWeb ? undefined : 1,
+        // the same space on both sides: clear of the camera, and the picture stays in the middle
+        paddingHorizontal: wholeScreen ? Math.max(insets.left, insets.right) : 0,
+      };
 
   const stage = () => {
     if (playback?.noVideo)

@@ -20,6 +20,7 @@ import {foregroundNotificationHandler} from '~/firbase/backGroundService';
 import UpdateGate from '~/components/UpdateGate';
 import * as ScreenCapture from 'expo-screen-capture';
 import {APP_CONFIG} from '~/lib/appConfig';
+import {useFullscreenPage} from '~/store/fullscreen.store';
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -39,6 +40,7 @@ export {
 export default function RootLayout() {
   const {colorScheme, setColorScheme, isDarkColorScheme} = useColorScheme();
   const [isColorSchemeLoaded, setIsColorSchemeLoaded] = React.useState(false);
+  const wholeScreen = useFullscreenPage(s => s.on);
 
   // console.log({isDarkColorScheme, colorScheme});
 
@@ -129,7 +131,7 @@ export default function RootLayout() {
               backgroundColor={NAV_THEME[colorScheme ?? 'light'].header}
               translucent
             />
-            <SafeAreaView edges={['bottom', 'left', 'right']} style={{flex: 1}}>
+            <SafeAreaView edges={wholeScreen ? [] : ['bottom', 'left', 'right']} style={{flex: 1}}>
               <BottomSheetProvider>
                 <Slot />
               </BottomSheetProvider>
