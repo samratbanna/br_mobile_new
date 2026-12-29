@@ -76,6 +76,7 @@ export const URIS = {
   TRAINING_CURRICULUM: 'training/my/curriculum',
   TRAINING_PLAYBACK: 'training/my/playback',
   TRAINING_PROGRESS: 'training/my/progress',
+  TRAINING_BOOKMARK: 'training/my/bookmark',
   TRAINING_RESOURCES: 'training/my/resources',
   TRAINING_LIBRARY: 'training/my/library',
   TRAINING_RESOURCE_VIEW: 'training/my/resources/view',

@@ -11,6 +11,7 @@ import {useSessionContext} from '~/providers/session/ctx';
 import {openUrl} from '~/constants/helper';
 import {APP_CONFIG} from '~/lib/appConfig';
 import {useReferralMe} from '~/services/referral.service';
+import {WatchQueueRunner} from '~/components/training/WatchQueueRunner';
 import {
   Check,
   CircleUserRound,
@@ -27,7 +28,14 @@ export default function TabLayout() {
   if (!isLoggedIn) {
     return <Redirect href="/onboarding" />;
   }
-  return isAppReady ? <MainDrawer /> : <Redirect href="/loading" />;
+  return isAppReady ? (
+    <>
+      <WatchQueueRunner />
+      <MainDrawer />
+    </>
+  ) : (
+    <Redirect href="/loading" />
+  );
 }
 
 function CustomDrawerContent(props: any) {

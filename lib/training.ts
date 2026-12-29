@@ -31,31 +31,25 @@ export const sessionNumbers = (sections: any[] = [], loose: any[] = []) => {
   return numbers;
 };
 
-/** "1 hr 5 min" / "12 min" */
-export const durationText = (sec?: number) => {
-  const mins = Math.round(Number(sec || 0) / 60);
-  if (!mins) return '';
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return [h ? `${h} hr` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Older descriptions are plain text, newer ones HTML. Both come out as HTML (web: `toRichHtml`). */
+export const toRichHtml = (value?: string) => {
+  const text = String(value || '').trim();
+  if (!text || /<\/?[a-z][\s\S]*?>/i.test(text)) return text;
+  return text
+    .split(/\n{2,}/)
+    .map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('');
 };
 
-/** Editor ka HTML → sada text (description ke liye) */
-export const htmlToText = (html?: string) =>
-  String(html || '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-
-const DEFAULT_GROUP: Record<string, string> = {PDF: 'PDFs', IMAGE: 'Images', DOC: 'Documents'};
+const DEFAULT_GROUP: Record<string, string> = {
+  AUDIO: 'Audios',
+  VIDEO: 'Videos',
+  PDF: 'PDFs',
+  IMAGE: 'Images',
+  DOC: 'Documents',
+};
 
 /** Admin ka group, warna type se — list jis kram me aayi, group usi kram me */
 export const groupResources = (resources: any[] = []) => {
@@ -114,7 +108,7 @@ const openInShareSheet = async (resource: any, mode: 'share' | 'download') => {
   busy = true;
   try {
     showInfoToast(mode === 'share' ? 'Preparing to share…' : 'Downloading…');
-    const url = await fetchResourceDownloadUrl(resource._id);
+    const url = await fetchResourceDownloadUrl(resource._id, mode === 'share');
     if (!url) throw new Error('File missing');
     const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
     const name = `${safeName(resource.title)}${ext && ext.length <= 5 ? `.${ext}` : ''}`;

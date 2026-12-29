@@ -59,6 +59,12 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
+    // Training pages: the font of the web (components/training/theme.ts)
+    GoogleSansFlex: require('../assets/fonts/GoogleSansFlex-Regular.ttf'),
+    GoogleSansFlexMedium: require('../assets/fonts/GoogleSansFlex-Medium.ttf'),
+    GoogleSansFlexSemiBold: require('../assets/fonts/GoogleSansFlex-SemiBold.ttf'),
+    GoogleSansFlexText: require('../assets/fonts/GoogleSansFlexText-Regular.ttf'),
+    GoogleSansFlexCondensed: require('../assets/fonts/GoogleSansFlexCondensed-Bold.ttf'),
   });
 
   useEffect(() => {

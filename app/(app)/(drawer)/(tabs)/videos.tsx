@@ -4,12 +4,12 @@ import {useRouter} from 'expo-router';
 import {ChevronRight, FolderOpen, GraduationCap} from 'lucide-react-native';
 import {size} from 'lodash';
 import {CommonLoader} from '~/components/commonLoader';
-import {Press, Card, EmptyState, IconTile, InkHeader, Pill, Screen, SectionHeader, T} from '~/components/ds';
+import {Press, Card, EmptyState, IconTile, InkHeader, Screen, SectionHeader, T} from '~/components/ds';
+import {TrainingCard} from '~/components/training/TrainingCard';
 import {CourseTile, ProgressBar} from '~/components/training/ui';
 import {fonts, palette, shadows} from '~/lib/theme';
 import {useSessionContext} from '~/providers/session/ctx';
 import {useTrainings} from '~/services/training.service';
-import {durationText} from '~/lib/training';
 
 const SCREEN_W = Dimensions.get('screen').width;
 const HERO_W = Math.min(SCREEN_W - 32, 420);
@@ -19,9 +19,8 @@ const isDone = (item: any) => (item.progressPercent || 0) >= 100;
 const isStarted = (item: any) => item.completedLessons > 0 || !!item.lastLessonId;
 
 /**
- * Learn tab (purana Videos) — dark header me summary (sirf loaded data se),
- * upar "Continue" card(s), phir saari trainings ki list: tile, sessions,
- * progress, Done / Not started pill.
+ * Learn tab (once "Videos"): dark header with a summary, "Continue" cards on
+ * top, then all trainings as the web's cards.
  */
 export default function TrainingsScreen() {
   const router = useRouter();
@@ -120,7 +119,12 @@ export default function TrainingsScreen() {
           </T>
         </View>
         {list.map(item => (
-          <CourseCard key={String(item.course?._id)} item={item} onPress={() => open(item)} />
+          <TrainingCard
+            key={String(item.course?._id)}
+            item={item}
+            onOpen={() => open(item)}
+            onContinue={() => resume(item)}
+          />
         ))}
       </View>
     </Screen>
@@ -196,43 +200,5 @@ const ContinueCard = ({item, onOpen, onResume}: {item: any; onOpen: () => void; 
         <ChevronRight size={16} color={palette.primaryText} />
       </Press>
     </View>
-  );
-};
-
-/** Training ka list card — tile, title, sessions · duration, progress, pill */
-const CourseCard = ({item, onPress}: {item: any; onPress: () => void}) => {
-  const t = item.course || {};
-  const done = isDone(item);
-  const started = isStarted(item);
-  const percent = item.progressPercent || 0;
-  const meta = [
-    `${item.totalLessons || 0} ${item.totalLessons === 1 ? 'session' : 'sessions'}`,
-    done ? 'Completed' : durationText(t.totalDurationSec),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <Card onPress={onPress} style={{padding: 12}}>
-      <View style={{flexDirection: 'row', alignItems: 'center', gap: 14}}>
-        <CourseTile uri={t.thumbnail} title={t.title} size={76} />
-        <View style={{flex: 1, minWidth: 0}}>
-          <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 8}}>
-            <T variant="label" numberOfLines={2} style={{flex: 1, fontSize: 15}}>
-              {t.title}
-            </T>
-            {done ? <Pill label="Done" tone="success" /> : !started ? <Pill label="Not started" tone="info" /> : null}
-          </View>
-          <T variant="caption" numberOfLines={1} style={{marginTop: 3, fontFamily: fonts.medium}}>
-            {meta}
-          </T>
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10}}>
-            <ProgressBar percent={percent} done={done} />
-            <T variant="caption" style={{fontSize: 11, fontFamily: fonts.bold, color: palette.body}}>
-              {percent}%
-            </T>
-          </View>
-        </View>
-      </View>
-    </Card>
   );
 };

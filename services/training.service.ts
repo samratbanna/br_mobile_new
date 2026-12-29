@@ -1,4 +1,5 @@
 import {useQuery} from '@tanstack/react-query';
+import {newId} from '~/lib/newId';
 import {apiClient, BASE_URL, URIS} from './api';
 
 /**
@@ -48,29 +49,64 @@ export const useResourceLibrary = () =>
 export const fetchTrainingPlayback = async (lessonId: string, refresh = false) =>
   unwrap(await apiClient.get(URIS.TRAINING_PLAYBACK, {lessonId, ...(refresh ? {refresh: 1} : {})}));
 
-/** Best-effort — fail ho to player nahi rukna chahiye */
-export const saveTrainingProgress = async (payload: {
+export type TrainingProgressPayload = {
   lessonId: string;
+  saveId?: string;
+  visitId?: string;
+  /** AUDIO = the audio under a video; without it the session's own video / audio */
+  media?: 'AUDIO';
+  device?: 'APP';
+  agoSec?: number;
   positionSec?: number;
+  durationSec?: number;
   watchedSec?: number;
+  buckets?: number[];
+  skips?: number;
+  skippedSec?: number;
+  rewinds?: number;
   isCompleted?: boolean;
-}) => {
+  opened?: boolean;
+};
+
+/**
+ * Sends one save. Never throws; `status` is missing without internet.
+ * Screens don't call this: they use `lib/watchQueue.ts`, which keeps the data
+ * on the phone until it is sent.
+ */
+export const postTrainingProgress = async (
+  payload: TrainingProgressPayload,
+): Promise<{ok: boolean; status?: number; data?: any}> => {
   try {
     const res: any = await apiClient.post(URIS.TRAINING_PROGRESS, payload);
-    return res.ok ? res.data : null;
+    return {ok: !!res.ok, status: res.status || undefined, data: res.data};
   } catch (e) {
-    return null;
+    return {ok: false};
   }
 };
 
-export const fetchResourceDownloadUrl = async (resourceId: string): Promise<string> =>
-  unwrap(await apiClient.get(URIS.TRAINING_RESOURCE_DOWNLOAD, {resourceId}))?.url;
+/** Bookmark of an audio (heart in the player) */
+export const saveTrainingBookmark = async (lessonId: string, saved: boolean) =>
+  unwrap(await apiClient.post(URIS.TRAINING_BOOKMARK, {lessonId, saved}));
+
+/** The admin's report counts downloads and shares apart */
+export const fetchResourceDownloadUrl = async (resourceId: string, share = false): Promise<string> =>
+  unwrap(
+    await apiClient.get(URIS.TRAINING_RESOURCE_DOWNLOAD, {
+      resourceId,
+      ...(share ? {share: 1} : {}),
+      useId: newId(),
+      device: 'APP',
+    }),
+  )?.url;
 
 /**
  * View-only file — bytes isi route se, login ke header ke saath (koi share
  * hone wala link nahi). react-native-pdf / expo-image ka `source` yahi hai.
+ *
+ * `useId` = one id for one opening, so the admin's report counts it once, also
+ * when the file is asked for again. It must stay the same while the viewer is open.
  */
-export const resourceViewSource = (resourceId: string) => ({
-  uri: `${BASE_URL}${URIS.TRAINING_RESOURCE_VIEW}?resourceId=${encodeURIComponent(resourceId)}`,
+export const resourceViewSource = (resourceId: string, useId: string) => ({
+  uri: `${BASE_URL}${URIS.TRAINING_RESOURCE_VIEW}?resourceId=${encodeURIComponent(resourceId)}&useId=${useId}&device=APP`,
   headers: {Authorization: String((apiClient.headers as any)?.Authorization || '')},
 });

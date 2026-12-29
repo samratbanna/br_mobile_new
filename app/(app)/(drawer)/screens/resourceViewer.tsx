@@ -6,6 +6,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {ArrowLeft, Download, Share2} from 'lucide-react-native';
 import {Box} from '~/components/ui/box';
 import {Text} from '~/components/ui/text';
+import {newId} from '~/lib/newId';
 import {downloadTrainingResource, shareTrainingResource} from '~/lib/training';
 import {resourceViewSource} from '~/services/training.service';
 import {StaffPdf} from '~/components/StaffPdf';
@@ -23,7 +24,8 @@ export default function ResourceViewerScreen() {
   const {id, type, title, dl} = useLocalSearchParams<{id: string; type: string; title: string; dl: string}>();
   const [page, setPage] = useState({current: 0, total: 0});
   const [error, setError] = useState('');
-  const source = resourceViewSource(String(id));
+  const [openingId] = useState(newId);
+  const source = resourceViewSource(String(id), openingId);
 
   return (
     <SafeAreaView style={{flex: 1, backgroundColor: '#121212'}} edges={['top']}>
